@@ -19,6 +19,8 @@ static var order_index := 0
 static var used := []          # 중고 창고: {id, cond(실제 상태 %), paid, known, note}
 static var bought := {}        # 오늘 중고 장터에서 산 매물 키 -> true
 static var dex := {}           # 도감: "p:부품id" · "f:고장" -> true
+static var skill := {}         # 숙련: 자리(MB·COOLER·GPU·SSD·PSU) -> 직접 다 조인 횟수. SKILL_AT번이면 다음부터 나사 자동
+const SKILL_AT := 3
 static var stats := {}         # 업적용 누적 기록
 static var achv := {}          # 달성한 업적 -> true
 static var visits := {}        # 손님 이름 -> [방문마다 받은 별]
@@ -75,6 +77,7 @@ static func new_game() -> void:
 	history = {}
 	used = []
 	dex = {}
+	skill = {}
 	stats = {}
 	achv = {}
 	visits = {}
@@ -625,7 +628,7 @@ static func save(mode: String) -> void:
 	if mode in ["shop", "desk", "build", "wire"]:
 		order = pack().merged({"cart": cart, "mod": order_mod})
 	var d := {"mode": mode, "money": money, "day": day, "stock": stock, "upgrades": upgrades.keys(), "stars_total": stars_total,
-		"history": history, "streak": streak, "ledger": ledger, "order_index": oi, "order": order, "used": used, "bought": bought, "dex": dex, "stats": stats, "achv": achv, "visits": visits,
+		"history": history, "streak": streak, "ledger": ledger, "order_index": oi, "order": order, "used": used, "bought": bought, "dex": dex, "skill": skill, "stats": stats, "achv": achv, "visits": visits,
 		"shelf": shelf, "my_desk": my_desk}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
@@ -659,6 +662,7 @@ static func load_save() -> String:
 	used = d.get("used", [])
 	bought = d.get("bought", {})
 	dex = d.get("dex", {})
+	skill = d.get("skill", {})
 	stats = d.get("stats", {})
 	achv = d.get("achv", {})
 	visits = d.get("visits", {})

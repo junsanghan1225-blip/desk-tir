@@ -32,6 +32,7 @@ var seat := {}         # 덜 꽂힌 것: "RAM0"~"RAM3" · "GPU" · "SSD" · 선 
 var press := {}        # 키 → 누른 시각 (쑥 들어가고 딸깍 연출)
 const SEAT_MS := 240.0
 const SEAT_SFX := {"GPU": "latch", "SSD": "snap", "24pin": "push"}   # RAM은 걸쇠 두 번(latch), 나머지 선은 snap
+var fresh := {}         # 방금 끼워서 아직 직접 다 안 조인 자리 (숙련 횟수 세기용, 풀었다 조이기로 못 올림)
 var spin := {}         # 나사 키 -> 돌리기 시작한 시각 (돌아가는 연출)
 var showcase := false  # 완성 모습 보는 중
 var hold_t := 0        # 누르기 시작한 시각 · 자리 (폰: 길게 누르면 부품 이름)
@@ -166,6 +167,11 @@ func use_tool(x: float, y: float) -> bool:
 			spin["%s%d" % [s[0], s[1]]] = Time.get_ticks_msec()
 			sfx("screw" if ResourceLoader.exists("res://resource/sfx/screw.wav") else "place")
 			toast = ("%s 나사 조임 (%d/%d)" if on else "%s 나사 풀림 (%d/%d)") % [TYPE_NAMES[s[0]], pc.tight(s[0]), PCBuild.SCREWS[s[0]]]
+			if on and fresh.has(s[0]) and pc.tight(s[0]) == PCBuild.SCREWS[s[0]]:
+				fresh.erase(s[0])
+				Game.skill[s[0]] = Game.skill.get(s[0], 0) + 1
+				if Game.skill[s[0]] == Game.SKILL_AT:
+					toast = "%s 나사가 손에 익었어요! 다음부터는 끼우면 바로 조여져요" % TYPE_NAMES[s[0]]
 			post = []
 			return true
 		toast = "나사(동그라미)를 눌러 조여요"
@@ -414,6 +420,7 @@ func up(x: float, y: float) -> void:
 		m.shake(2.0, 90)
 		mark_seat(pid, slot)
 		toast = Game.OVER if over_u else "중고 %s (%s) 장착" % [DB.PARTS[pid]["name"], used_label(e)]
+		auto_screw(pid)
 	elif not Game.take(pid):
 		toast = "재고가 없어요"
 	else:
@@ -422,8 +429,21 @@ func up(x: float, y: float) -> void:
 		sfx("place")
 		m.shake(2.0, 90)
 		mark_seat(pid, slot)
+		auto_screw(pid)
 		if over:
 			toast = Game.OVER
+
+
+## 숙련: 손에 익은 자리면 끼우자마자 나사를 다 조임. 아니면 직접 조인 횟수를 셀 자리로 표시
+func auto_screw(pid: String) -> void:
+	var t: String = DB.PARTS[pid]["type"]
+	if not Game.pc.screws.has(t):
+		return
+	if Game.skill.get(t, 0) >= Game.SKILL_AT:
+		Game.pc.screws[t].fill(true)
+		toast = "익숙한 손놀림으로 %s 나사를 바로 조였어요" % TYPE_NAMES[t]
+	else:
+		fresh[t] = true
 
 
 ## 끼운 직후엔 반쯤 걸쳐 있음 → 눌러야 딸깍 (RAM · 그래픽카드 · M.2)

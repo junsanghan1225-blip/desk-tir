@@ -165,6 +165,13 @@ func run() -> void:
 	check(b.post[0] == 3 and "SSD" in b.post[1], "나사 안 조이면 SSD 들뜸: %s" % [b.post])
 	await screw_all(b)
 	check(Game.pc.loose().is_empty(), "나사 다 조임 %s %s" % [Game.pc.screws, b.screw_points()])
+	check(Game.skill.get("SSD", 0) == 1, "직접 다 조이면 숙련 +1: %s" % [Game.skill])
+	Game.skill["SSD"] = Game.SKILL_AT   # 숙련: 손에 익은 자리는 다시 끼우면 바로 조여짐
+	Game.pc.remove("SSD")
+	Game.pc.place("ssd1")
+	b.auto_screw("ssd1")
+	check(Game.pc.loose().is_empty() and "익숙한" in b.toast, "숙련이면 나사 자동: %s" % [Game.pc.screws])
+	await shot("8k_skill_auto")
 	check("전원" in b.next_step()[0], "다 조립하면 안내는 전원: " + b.next_step()[0])
 	tap(b.BTN_POST)
 	var wob: String = Game.pc.wobbly
