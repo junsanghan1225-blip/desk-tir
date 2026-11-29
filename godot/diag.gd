@@ -69,6 +69,8 @@ func fixed(f: String, msg: String) -> void:
 	faults().erase(f)
 	toast = msg
 	sfx("place")
+	if f == Game.hidden and Game.hidden_state == "":
+		Game.hidden_state = "due"   # 손님이 말 안 한 고장 → 팝업이 닫힌 뒤 전화 (draw에서)
 
 
 ## 힌트: 남은 고장 중 첫 번째를 3단계로 (1 어느 쪽 · 2 어느 화면(탭 깜빡) · 3 정확히 어디). 안 쓰고 고치면 '명탐정 보너스'
@@ -704,6 +706,8 @@ func draw_windows() -> void:
 
 
 func draw() -> void:
+	if Game.hidden_state == "due" and m.top() == self:
+		m.push("call")
 	grid()
 	if solder:
 		draw_solder()

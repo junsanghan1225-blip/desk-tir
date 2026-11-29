@@ -21,6 +21,11 @@ static var bought := {}        # 오늘 중고 장터에서 산 매물 키 -> tr
 static var dex := {}           # 도감: "p:부품id" · "f:고장" -> true
 static var skill := {}         # 숙련: 자리(MB·COOLER·GPU·SSD·PSU) -> 직접 다 조인 횟수. SKILL_AT번이면 다음부터 나사 자동
 const SKILL_AT := 3
+## 숨은 고장: 수리 PC에 손님이 말 안 한 고장이 하나 더 있을 때가 있다. 고치면 손님에게 전화로 추가 수리비를 청함 (받아 줄 수도, 거절할 수도)
+const HIDDEN_CHANCE := 50
+const HIDDEN_POOL := {"dust": 2, "bloat": 2}   # 고장 -> 추가 수리비(만). 둘 다 켜지긴 해서 증상(열 · 소음 · 느림)으로만 눈치챔
+static var hidden := ""        # 이번 수리의 숨은 고장 ("" = 없음)
+static var hidden_state := ""  # "" 아직 · "due" 고침(전화 대기) · "yes" 받아 줌 · "no" 거절
 static var stats := {}         # 업적용 누적 기록
 static var achv := {}          # 달성한 업적 -> true
 static var visits := {}        # 손님 이름 -> [방문마다 받은 별]
@@ -177,6 +182,8 @@ static func reset_order() -> void:
 	power = false
 	cart = {}
 	placed = []
+	hidden = ""
+	hidden_state = ""
 	pc = repair_pc()
 	cables = []
 
@@ -197,7 +204,37 @@ static func repair_pc() -> PCBuild:
 			b.used["RAM%d" % i] = {"id": b.ram[i], "cond": 100 - age * 8, "paid": 0, "known": false, "note": "손님 PC에서 뺀 부품"}
 	for f in rep.get("break", []):
 		b.faults[f] = true
+	if request().has("repair"):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = day * 523 + order_index * 17   # 같은 손님이면 늘 같음
+		var pool := HIDDEN_POOL.keys().filter(func(f): return not b.faults.has(f))
+		if rng.randi() % 100 < HIDDEN_CHANCE and not pool.is_empty():
+			hidden = pool[rng.randi() % pool.size()]
+			b.faults[hidden] = true
 	return b
+
+
+## 숨은 고장을 고친 뒤 손님에게 거는 전화: 받아 주면 추가 수리비. 손님 말을 돌려줌
+static func take_upsell() -> String:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = day * 131 + order_index * 7
+	hidden_state = "yes" if rng.randi() % 100 < 70 else "no"
+	var what: String = {"dust": "속에 먼지가 꽉 차 있어서 싹 털었어요", "bloat": "몰래 돌던 이상한 프로그램도 지웠어요"}[hidden]
+	if hidden_state == "yes":
+		return "%s? 어쩐지 시끄럽더라니! 그만큼 더 드릴게요." % what
+	return "%s? 음… 그건 부탁 안 했는데요. 추가 비용은 좀 곤란해요." % what
+
+
+## 숨은 고장 정산 줄 [이름, 금액]: 받아 줌 +수리비 · 놓침 -1(나중에 A/S) · 거절 · 없음은 0
+static func hidden_bill() -> Array:
+	if hidden == "":
+		return ["숨은 고장", 0]
+	var name: String = PCBuild.FAULT_INFO[hidden][0]
+	if hidden_state == "yes":
+		return ["추가 수리 (숨은 고장: %s)" % name, HIDDEN_POOL[hidden]]
+	if hidden_state == "" and pc.faults.has(hidden):
+		return ["숨은 고장 놓침 (%s, 나중에 A/S)" % name, -1]
+	return ["숨은 고장", 0]
 
 
 ## 손님에게 갈 컴퓨터: 조립한 PC, 없으면 책상 위 노트북(그 자체가 컴퓨터)
@@ -395,13 +432,14 @@ static func settle(result: Dictionary) -> Array:
 	var sleuth: int = 2 if request().has("repair") and result["stars"] > 0 and hints_used == 0 else 0
 	var look_fee := look_cost()
 	var burn_v := burn_money(budget)
-	money += pay + tip + combo + sleuth - look_fee + burn_v
+	var hid := hidden_bill()
+	money += pay + tip + combo + sleuth - look_fee + burn_v + hid[1]
 	last_gift = gift() if result["stars"] == 3 else ""
 	if last_gift != "":
 		stock[last_gift] = stock.get(last_gift, 0) + 1
 	bill = [["손님 예산", budget], ["만족도 별 %d개 (%d%%)" % [result["stars"], PAY_RATE[result["stars"]]], sat],
 		["팁", tip], ["연속 만점 %d번째 (팁 보너스)" % streak, combo], ["명탐정 보너스 (힌트 없이 수리)", sleuth], ["점검 시간 (무료 %d곳 넘게 열어 봄)" % FREE_LOOKS, -look_fee],
-		[BURN.get(burn, "번인 테스트"), burn_v], ["물건 값", -spent()]]
+		[BURN.get(burn, "번인 테스트"), burn_v], hid, ["물건 값", -spent()]]
 	if ship_paid > 0:
 		bill.append(["나눠 산 배송비 (%d번)" % (checkouts - 1), -ship_paid])
 	stars_total += result["stars"]
@@ -416,6 +454,8 @@ static func settle(result: Dictionary) -> Array:
 			dex["p:" + id] = true
 		for f in request().get("repair", {}).get("break", []):
 			dex["f:" + f] = true
+		if hidden != "" and not pc.faults.has(hidden):
+			dex["f:" + hidden] = true
 		_add("deliver", 1)
 		_add("three", 1 if result["stars"] == 3 else 0)
 		_add("used", n_used)
@@ -628,7 +668,7 @@ static func save(mode: String) -> void:
 	if mode in ["shop", "desk", "build", "wire"]:
 		order = pack().merged({"cart": cart, "mod": order_mod})
 	var d := {"mode": mode, "money": money, "day": day, "stock": stock, "upgrades": upgrades.keys(), "stars_total": stars_total,
-		"history": history, "streak": streak, "ledger": ledger, "order_index": oi, "order": order, "used": used, "bought": bought, "dex": dex, "skill": skill, "stats": stats, "achv": achv, "visits": visits,
+		"history": history, "streak": streak, "ledger": ledger, "order_index": oi, "order": order, "used": used, "bought": bought, "dex": dex, "skill": skill, "hidden_state": hidden_state, "stats": stats, "achv": achv, "visits": visits,
 		"shelf": shelf, "my_desk": my_desk}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
@@ -674,6 +714,7 @@ static func load_save() -> String:
 		cart = d["order"]["cart"]
 		unpack(d["order"])
 		order_mod = d["order"].get("mod", {})
+		hidden_state = d.get("hidden_state", "")   # 숨은 고장 자체는 같은 시드로 reset_order가 다시 정함
 	return d["mode"]
 
 

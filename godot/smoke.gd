@@ -172,6 +172,13 @@ func run() -> void:
 	b.auto_screw("ssd1")
 	check(Game.pc.loose().is_empty() and "익숙한" in b.toast, "숙련이면 나사 자동: %s" % [Game.pc.screws])
 	await shot("8k_skill_auto")
+	check(not b.messy().is_empty() and not Game.pc.tidy(), "꽂은 선은 처음엔 엉켜 있음")
+	await shot("8l_cable_messy")
+	for c in b.messy():   # 선 정리: 늘어진 선을 잡아 보드 옆 구멍으로
+		var p: Vector2 = b.messy_mid(c)
+		drag([p.x - 1, p.y - 1, p.x + 1, p.y + 1], b.grommet())
+	check(Game.pc.tidy() and "선 정리 끝" in b.toast, "선 정리: %s %s" % [b.messy(), b.toast])
+	await shot("8m_cable_tidy")
 	check("전원" in b.next_step()[0], "다 조립하면 안내는 전원: " + b.next_step()[0])
 	tap(b.BTN_POST)
 	var wob: String = Game.pc.wobbly
@@ -264,7 +271,7 @@ func run() -> void:
 	tap([0, 0, 100, 100])
 	on("result")
 	check(main.modes["result"].result["boot"] == "" or true)
-	check(main.modes["result"].craft().size() == 4, "솜씨표 %s" % [main.modes["result"].craft()])
+	check(main.modes["result"].craft().size() == 5 and main.modes["result"].craft()[3][0] == "선 정리", "솜씨표 %s" % [main.modes["result"].craft()])
 	await shot("10_result")
 	var money := Game.money
 	tap([0, 0, 100, 100])
@@ -371,6 +378,8 @@ func run() -> void:
 	check(Game.look_cost() == Game.LOOK_FEE, "점검비 %d" % Game.look_cost())
 	await shot("8d_diag_fee")
 	Game.pc.faults["dust"] = true             # 먼지 청소 팝업: 꾹 누른 채 문지르기
+	Game.hidden = "dust"                       # 손님이 말 안 한 숨은 고장으로 → 고치면 추가 수리 전화
+	Game.hidden_state = ""
 	tap(dg.view_rect(2))
 	tap(dg.TILES[3])
 	on("dust")
@@ -387,6 +396,13 @@ func run() -> void:
 	check(not Game.pc.faults.has("dust"), "먼지 다 털면 고쳐짐")
 	await shot("8k_dust_clean")
 	du.done_t -= 1000
+	tap([0, 0, 1, 1])
+	on("diag")
+	for i in 3:
+		await process_frame
+	check(main.top() == main.modes["call"] and Game.hidden_state in ["yes", "no"], "숨은 고장 고치면 손님에게 전화")
+	main.modes["call"].t0 -= 1000
+	await shot("8n_hidden_call")
 	tap([0, 0, 1, 1])
 	on("diag")
 	print("godot smoke ok  (가게 돈 %d만)" % money)

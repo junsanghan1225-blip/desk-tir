@@ -227,6 +227,7 @@ func _initialize() -> void:
 			b.faults.erase("ram_channel"),
 		"첫 조립한 공대생": func(b: PCBuild): b.faults.clear(),
 		"세무사 사무실 실장님": func(b: PCBuild): b.faults.erase("cmos_battery")}
+	var hidden_seen := 0
 	for i in DB.REQUESTS.size():
 		var q: Dictionary = DB.REQUESTS[i]
 		if not q.has("repair"):
@@ -238,6 +239,13 @@ func _initialize() -> void:
 		fixes[q["customer"]].call(Game.pc)
 		var rs := Rules.score(q, [], Game.pc, [])
 		ok(rs["stars"] == 3 and Game.spent() <= q["budget"], "수리 후 %s %s 비용 %d" % [q["customer"], rs, Game.spent()])
+		if Game.hidden != "" and Game.pc.faults.has(Game.hidden):   # 숨은 고장: 놓치면 -1, 고치고 손님이 받아 주면 +수리비
+			ok(Game.pc.faults.has(Game.hidden) and Game.hidden_bill()[1] == -1, "숨은 고장 놓침 감점: " + q["customer"])
+			Game.pc.faults.erase(Game.hidden)
+			Game.hidden_state = "yes"
+			ok(Game.hidden_bill()[1] == Game.HIDDEN_POOL[Game.hidden], "숨은 고장 추가 수리비")
+			hidden_seen += 1
+	ok(hidden_seen >= 1, "숨은 고장이 나오는 수리 의뢰가 하나 이상")
 	var old: Dictionary = Game.pc.remove("RAM", 0)[0]   # 손님 헌 RAM은 상태째로 나옴 → 중고 창고에 남아 다음에 씀
 	ok(old["id"] in ["ram1", "ram2"] and old["paid"] == 0 and old["cond"] < 100, "손님 헌 부품 %s" % [old])
 

@@ -195,6 +195,8 @@ class Result extends Mode:
 			out.append(["클럭 +%d칸%s" % [pc.oc, " 불안정" if pc.unstable() else ""], PINK if pc.unstable() else GREEN])
 		if pc.has("CPU") and pc.chip != 0:
 			out.append([PCBuild.CHIP_NAMES[pc.chip].replace("!", ""), GREEN if pc.chip > 0 else PINK])
+		if pc.has("PSU") and not pc.has_meta("laptop") and not pc.cables.is_empty():
+			out.append(["선 정리" if pc.tidy() else "선 엉킴", GREEN if pc.tidy() else PINK])
 		if Game.burn != "":
 			out.append([{"good": "번인 적정", "early": "번인 부족", "hot": "번인 과열", "crash": "번인 멈춤"}[Game.burn], GREEN if Game.burn == "good" else PINK])
 		return out
@@ -1383,8 +1385,11 @@ class Call extends Mode:
 	func _init() -> void:
 		overlay = true
 
+	var mine := false   # 숨은 고장을 고치고 내가 거는 전화 (추가 수리비 제안)
+
 	func enter() -> void:
-		said = Game.take_call()
+		mine = Game.hidden_state == "due"
+		said = Game.take_upsell() if mine else Game.take_call()
 		t0 = Time.get_ticks_msec()
 		sfx("door")
 
@@ -1398,7 +1403,7 @@ class Call extends Mode:
 		var r := [240, 170, 1040, 560]
 		panel(r, true)
 		var shake := sin(Time.get_ticks_msec() / 40.0) * 3.0 if Time.get_ticks_msec() - t0 < 700 else 0.0   # 전화벨 흔들림
-		chip(r[0] + 30 + shake, r[3] - 40, "따르릉! 손님 전화", PINK)
+		chip(r[0] + 30 + shake, r[3] - 40, "손님에게 전화: 추가 수리 제안" if mine else "따르릉! 손님 전화", PINK)
 		put("face_%s_neutral" % req["face"], [r[0] + 30, r[1] + 60, r[0] + 230, r[1] + 260])
 		text(r[0] + 260, r[3] - 100, req["customer"], 22, CYAN)
 		var y: float = r[3] - 150
@@ -1406,7 +1411,8 @@ class Call extends Mode:
 			text(r[0] + 260, y, ln, 24, INK)
 			y -= 34
 		var after := {"budget": "예산이 %d만으로 줄었어요." % req["budget"], "extra": "꼭 필요한 게 하나 늘었어요."}
-		text(r[0] + 260, y - 10, after[req["call"]], 22, GOLD)
+		var note: String = ("추가 수리비 +%d만 (정산 때)" % Game.HIDDEN_POOL[Game.hidden] if Game.hidden_state == "yes" else "추가 수리비는 못 받지만, 손님 PC는 좋아졌어요") if mine else after[req["call"]]
+		text(r[0] + 260, y - 10, note, 22, GOLD)
 		text_c([r[0], r[1] + 10, r[2], r[1] + 50], "누르면 계속", 22, QUIET)
 
 
