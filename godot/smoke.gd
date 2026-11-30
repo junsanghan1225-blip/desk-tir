@@ -405,5 +405,21 @@ func run() -> void:
 	await shot("8n_hidden_call")
 	tap([0, 0, 1, 1])
 	on("diag")
+	Game.day = 5                               # 수리를 조립 화면에서 직접: 반쯤 빠진 RAM · 빠진 CPU 8핀 · 전원 버튼선
+	Game.order_index = Game.todays_requests().find(Game.todays_requests().filter(func(q): return q.get("repair", {}).get("break", []) == ["ram_seat"])[0])
+	main.go("request")
+	main.go("build")
+	Game.pc.faults.erase(Game.hidden)   # 숨은 고장(먼지 · 채굴)은 이 장면과 무관
+	Game.pc.faults["eps_power"] = true
+	Game.pc.faults["front_panel"] = true
+	Game.pc.break_hands()
+	var rb = main.modes["build"]
+	check(not Game.pc.boots() and Game.pc.wobbly.begins_with("RAM") and not Game.pc.cables.has("cpu8"), "수리 PC는 실제로 빠진 채로 옴")
+	await shot("8o_repair_hands")
+	tap(rb.seat_rect(Game.pc.wobbly))
+	Game.pc.plug("front")
+	Game.pc.plug("cpu8")
+	check(Game.pc.boots() and Game.pc.faults.is_empty(), "조립 화면에서 직접 꽂으면 고장도 풀림 %s" % [Game.pc.faults])
+	await shot("8p_repair_hands_done")
 	print("godot smoke ok  (가게 돈 %d만)" % money)
 	quit()

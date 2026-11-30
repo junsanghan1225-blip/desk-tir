@@ -107,6 +107,11 @@ static func todays_requests() -> Array:
 	return DB.REQUESTS.filter(func(r): return r["day"] == day)
 
 
+## 지금 수리 의뢰를 하는 중인지 (손님이 없을 때도 안전)
+static func repairing() -> bool:
+	return not mine and order_index < todays_requests().size() and request().has("repair")
+
+
 ## 지금 손님 의뢰. 주문 중 걸려 온 전화(예산 깎기 · 추가 요청)가 있으면 그걸 덮어쓴 것
 static func request() -> Dictionary:
 	if mine:
@@ -204,6 +209,7 @@ static func repair_pc() -> PCBuild:
 			b.used["RAM%d" % i] = {"id": b.ram[i], "cond": 100 - age * 8, "paid": 0, "known": false, "note": "손님 PC에서 뺀 부품"}
 	for f in rep.get("break", []):
 		b.faults[f] = true
+	b.break_hands()
 	if request().has("repair"):
 		var rng := RandomNumberGenerator.new()
 		rng.seed = day * 523 + order_index * 17   # 같은 손님이면 늘 같음

@@ -372,8 +372,37 @@ func shake() -> void:
 	wobbly = c.pick_random()
 
 
+## 수리: 손으로 고치는 고장은 실제로 빠지거나 잘못 꽂힌 상태로 맡겨짐 → 조립 화면에서 맞게 고치면 고장도 사라짐
+const HANDS := {"eps_power": "cpu8", "front_panel": "front"}   # 고장 → 빠진 선
+
+
+func break_hands() -> void:
+	for f in HANDS:
+		if faults.has(f):
+			cables.erase(HANDS[f])
+	if faults.has("ram_channel") and ram_slots() == 4 and ram[1] != "" and ram[3] != "":   # A2 · B2 → A1 · B1
+		ram = [ram[1], "", ram[3], ""]
+		for k in [[1, 0], [3, 2]]:
+			if used.has("RAM%d" % k[0]):
+				used["RAM%d" % k[1]] = used["RAM%d" % k[0]]
+				used.erase("RAM%d" % k[0])
+	if faults.has("ram_seat"):   # 반쯤 빠진 RAM: 꾹 눌러 딸깍 · 다시 꽂기
+		wobbly = "RAM%d" % ram.find(ram.filter(func(r): return r != "")[0])
+
+
+func sync_hands() -> void:
+	for f in HANDS:
+		if cables.has(HANDS[f]):
+			faults.erase(f)
+	if faults.has("ram_channel") and dual_channel():
+		faults.erase("ram_channel")
+	if faults.has("ram_seat") and not wobbly.begins_with("RAM"):
+		faults.erase("ram_seat")
+
+
 ## [통과한 단계 수(-1~4), 메시지]. 4면 부팅 성공.
 func post() -> Array:
+	sync_hands()
 	if not has("CASE") or not has("MB"):
 		return [-1, "메인보드가 없어요"]
 	if faults.has("cap_bulge"):
@@ -386,6 +415,8 @@ func post() -> Array:
 		return [-1, "전원 버튼을 눌러도 반응이 없어요 (케이스 전원 버튼선)"]
 	if dead("PSU") or dead("MB"):   # 고장 난 중고: 증상만
 		return [-1, "전원 버튼을 눌러도 아무 반응이 없어요"]
+	if faults.has("eps_power"):   # 수리: 원인은 직접 찾기 (증상만)
+		return [0, "CPU 불이 켜진 채로 멈춰요"]
 	if not has("CPU") or not cables.has("cpu8"):
 		return [0, "CPU 불이 켜졌어요 (CPU · CPU 8핀 확인)"]
 	if lever_open:

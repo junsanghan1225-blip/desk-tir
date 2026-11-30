@@ -16,6 +16,7 @@ const BTN_POST := [930, 70, 1096, 116]
 const BTN_DIAG := [1104, 70, 1270, 116]
 const BTN_SHOW := [690, 6, 900, 60]   # 완성 모습 (옆판 유리 너머로 본 PC)
 const BTN_BENCH := [930, 6, 1270, 62]
+const BTN_REPAIR_DONE := [1104, 6, 1270, 62]   # 수리: 성능 테스트 옆 납품하기
 const PER := 14
 const BTN_PREV := [14, 70, 64, 100]
 const BTN_NEXT := [206, 70, 256, 100]
@@ -264,7 +265,7 @@ func down(x: float, y: float, right: bool) -> void:
 			return
 	if tool != "" and inside(x, y, CASE_AREA) and use_tool(x, y):
 		return
-	if deliver_here() and inside(x, y, BTN_DIAG):
+	if deliver_here() and inside(x, y, BTN_DIAG) or Game.repairing() and inside(x, y, BTN_REPAIR_DONE):
 		m.done()
 		return
 	if Game.request().has("repair") and inside(x, y, BTN_DIAG):
@@ -572,7 +573,7 @@ func next_step() -> Array:
 		n = ["파워를 왼쪽 아래 칸에", PSU_BAY, "PSU"]
 	else:
 		var left := pc.cable_targets().filter(func(c): return not pc.cables.has(c))
-		if not left.is_empty():
+		if not left.is_empty() and not Game.repairing():   # 수리: 빠진 선은 직접 찾기
 			n = ["선 꽂기: " + CABLE_NAMES[left[0]], psu_port(left[0]), ""]
 		elif not pc.loose().is_empty():
 			n = ["나사 조이기: " + TYPE_NAMES[pc.loose()[0]], zone(pc.loose()[0]), "driver"]
@@ -674,7 +675,7 @@ func draw_parts() -> void:
 		var r := psu_port(c)
 		var on: bool = pc.cables.has(c)
 		box(r, Color8(60, 50, 100) if on else DARK)
-		outline(r, CYAN if c in pc.cable_targets() and not on else DIM)
+		outline(r, CYAN if c in pc.cable_targets() and not on and not Game.repairing() else DIM)
 		text(r[0] + 4, (r[1] + r[3]) / 2.0, CABLE_NAMES[c], 11, INK if on else QUIET if c in pc.cable_targets() else Color(1, 1, 1, 0.25))   # 지금 필요 없는 선은 흐리게
 
 
@@ -717,7 +718,7 @@ func cable_start(c: String) -> Vector2:
 func draw_cables() -> void:
 	var pc := Game.pc
 	box(FRONT_SRC, Color8(60, 50, 100) if pc.cables.has("front") else DARK)   # 케이스 앞면 전원 버튼선 출발점
-	outline(FRONT_SRC, CYAN if "front" in pc.cable_targets() else DIM)
+	outline(FRONT_SRC, CYAN if "front" in pc.cable_targets() and not Game.repairing() else DIM)
 	text(FRONT_SRC[0] + 4, 98, "버튼선", 11)
 	if not pc.cables.is_empty():   # 보드 옆 고무 선정리 구멍 (선이 뒤로 돌아 나옴)
 		box(grommet(), Color8(14, 12, 20))
@@ -909,6 +910,17 @@ func draw_side() -> void:
 		["그래픽 (내장 OK)" if pc.igpu() and not pc.has("GPU") else "그래픽카드", pc.has("GPU") or pc.igpu()], ["파워", pc.has("PSU")],
 		["전원선", pc.has("PSU") and pc.cable_targets().all(func(c): return c == "front" or pc.cables.has(c))], ["전원 버튼선", pc.cables.has("front")],
 		["나사 조이기", not pc.screws.is_empty() and pc.loose().is_empty()]]
+	if Game.repairing():   # 수리: 진행 막대 · 예상 성능은 답을 알려 주니 숨김 (증상 → 직접 찾기)
+		var rl := wrap_text("수리 중: 전원을 켜서 증상을 보고, 원인을 찾아 직접 고쳐요. 증상이 헷갈리면 '진단'", 1270 - x0)
+		for i in min(rl.size(), 4):
+			text(x0, 600 - i * 30, rl[i], 22, GOLD)
+	else:
+		draw_progress(steps, x0)
+	draw_leds(x0)
+
+
+func draw_progress(steps: Array, x0: int) -> void:
+	var pc := Game.pc
 	var done := steps.filter(func(s): return s[1]).size()   # 진행 막대 (할 일은 아래 '다음'이 알려 줌)
 	text(x0, 610, "조립 %d / %d" % [done, steps.size()], 22, PINK)
 	box([x0, 566, 1258, 584], DARK)
@@ -926,6 +938,10 @@ func draw_side() -> void:
 	if pc.throttled():
 		extra.append("쿨러 부족 -3")
 	text(x0, 396, "  ·  ".join(extra), 14, GOLD)
+
+
+func draw_leds(x0: int) -> void:
+	var pc := Game.pc
 	text(x0, 256, "디버그 LED", 15, QUIET)
 	var stage: int = post[0] if not post.is_empty() else -9
 	for i in 4:
@@ -944,7 +960,10 @@ func draw_side() -> void:
 			text(x0, 168 - i * 25, pl[i], 22, GREEN if stage == 4 else PINK)
 	button(BTN_POST, "전원", GOLD)
 	if Game.request().has("repair"):   # 수리 화면은 수리 의뢰에서만
-		button(BTN_DIAG, "수리", PINK)
+		button(BTN_DIAG, "진단", PINK)
+		button([930, 6, 1096, 62], "성능 테스트", CYAN)
+		button(BTN_REPAIR_DONE, "납품하기", PINK)
+		return
 	elif deliver_here():
 		button(BTN_DIAG, "납품하기", PINK)
 	button(BTN_BENCH, "성능 테스트", CYAN)

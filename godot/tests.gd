@@ -215,7 +215,7 @@ func _initialize() -> void:
 	# --- 수리 의뢰: 고장 난 채로 와서, 원인을 고치면 별 3개 ---
 	var fixes := {"재택근무 회사원": func(b: PCBuild): b.faults.erase("monitor_mb"),
 		"웹소설 작가": func(b: PCBuild): b.faults.erase("cpu_fan"),
-		"동네 카페 사장님": func(b: PCBuild): b.faults.erase("ram_seat"),
+		"동네 카페 사장님": func(b: PCBuild): b.wobbly = "",   # 반쯤 빠진 RAM을 꾹 (조립 화면)
 		"손녀 바보 할머니": func(b: PCBuild): b.faults.clear(),
 		"은퇴한 교수님": func(b: PCBuild): b.faults.erase("cap_bulge"),
 		"프로게이머 지망생": func(b: PCBuild):   # 쿨러 떼기 → 굳은 구리스 닦기 → 새로 바르기 → 쿨러 → BIOS XMP
@@ -224,8 +224,11 @@ func _initialize() -> void:
 			b.place("cool2")
 			b.screws["COOLER"].fill(true)
 			b.faults.erase("xmp_off")
-			b.faults.erase("ram_channel"),
-		"첫 조립한 공대생": func(b: PCBuild): b.faults.clear(),
+			for k in [[0, 1], [2, 3]]:   # A1 · B1 → A2 · B2로 옮겨 꽂기 (조립 화면)
+				b.place_used(b.remove("RAM", k[0])[0], k[1]),
+		"첫 조립한 공대생": func(b: PCBuild):   # 빠진 전원 버튼선 · CPU 8핀을 직접 꽂기 (조립 화면)
+			b.plug("front")
+			b.plug("cpu8"),
 		"세무사 사무실 실장님": func(b: PCBuild): b.faults.erase("cmos_battery")}
 	var hidden_seen := 0
 	for i in DB.REQUESTS.size():
@@ -283,6 +286,7 @@ func _initialize() -> void:
 	Game.ledger = []
 	Game.reset_order()
 	Game.pc.faults.clear()
+	Game.pc.wobbly = ""   # 반쯤 빠진 RAM 꾹
 	var m0 := Game.money
 	Game.settle(Rules.score(Game.request(), [], Game.pc, []))
 	ok(Game.dex.has("f:ram_seat") and Game.dex.has("p:cpu6") and Game.achv.has("first") and "first" in Game.new_achv, "도감 · 첫 납품 업적 %s" % [Game.new_achv])
