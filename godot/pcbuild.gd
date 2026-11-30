@@ -24,7 +24,9 @@ var xmp := true               # RAM 제 속도(XMP). 끄면 기본 속도라 조
 var oc := 0                   # CPU 클럭 다이얼 0~3칸: 칸마다 +4% · +5°C. 칩 한계(하급 1 · 보통 2 · 상급 3)를 넘으면 불안정
 var paste_amt := 0.5           # 짠 서멀 구리스 양 0~1 (0.4~0.65 = 콩알만큼이 가장 시원함)
 var screws := {}               # 자리 -> [조였나, …] (끼우면 헐거운 상태로 시작, 드라이버로 하나씩 조임)
-var ties := {}                 # 케이블 타이로 묶은 전원선: 이름 -> true
+var ties := {}                 # 보드 뒤로 정리한 전원선: 이름 -> true
+var routes := {}               # 정리한 선이 지나는 길 (손가락으로 그린 점들): 이름 -> [Vector2…]
+var snarl := {}                # 정리는 했지만 팬 앞을 지나거나 다른 선과 꼬임: 이름 -> 이유
 const SCREWS := {"MB": 4, "COOLER": 4, "GPU": 1, "SSD": 1, "PSU": 2}
 var used := {}                 # 중고 부품이 꽂힌 자리("GPU" · "RAM1" …) -> {id, cond(상태 %), paid(산 값), known(상태 확인함)}
 var socket_bent := false       # CPU를 방향 틀리게 눌러 소켓 핀이 휨 → CPU 불 (보드를 바꿔야 풀림)
@@ -211,7 +213,7 @@ func tight(slot: String) -> int:
 ## 꽂힌 전원선을 모두 케이블 타이로 묶었는지 (바람길이 트여 조금 시원해짐)
 func tidy() -> bool:
 	var power := cables.keys().filter(func(c): return c != "front")
-	return not power.is_empty() and power.all(func(c): return ties.has(c))
+	return not power.is_empty() and power.all(func(c): return ties.has(c) and not snarl.has(c))
 
 
 ## 부품을 뺀다. 그 위에 올라가 있던 부품 · 전원선도 같이 빠진다. 빠진 부품 id 목록을 돌려준다.
@@ -251,6 +253,8 @@ func remove(slot: String, ram_slot := -1) -> Array:
 		if c not in ok:
 			cables.erase(c)
 			ties.erase(c)
+			routes.erase(c)
+			snarl.erase(c)
 	return out
 
 
@@ -479,7 +483,7 @@ static func level_of(fs: Array) -> int:
 
 
 func to_dict() -> Dictionary:
-	return {"parts": parts, "ram": ram, "cables": cables.keys(), "lever_open": lever_open, "paste": paste, "paste_amt": paste_amt, "chip": chip, "chip_known": chip_known, "bios_done": bios_done, "wobbly": wobbly, "shaken": shaken, "xmp": xmp, "oc": oc, "faults": faults.keys(), "screws": screws, "ties": ties.keys(), "used": used, "new_cmos": new_cmos, "pin_bent": pin_bent, "socket_bent": socket_bent, "cmos_out": cmos_out}
+	return {"parts": parts, "ram": ram, "cables": cables.keys(), "lever_open": lever_open, "paste": paste, "paste_amt": paste_amt, "chip": chip, "chip_known": chip_known, "bios_done": bios_done, "wobbly": wobbly, "shaken": shaken, "xmp": xmp, "oc": oc, "faults": faults.keys(), "screws": screws, "ties": ties.keys(), "routes": routes.keys().map(func(c): return [c, routes[c].map(func(p): return [p.x, p.y])]), "snarl": snarl, "used": used, "new_cmos": new_cmos, "pin_bent": pin_bent, "socket_bent": socket_bent, "cmos_out": cmos_out}
 
 
 static func from_dict(d: Dictionary) -> PCBuild:
@@ -513,6 +517,9 @@ static func from_dict(d: Dictionary) -> PCBuild:
 				b.screws[t].fill(true)
 	for c in d.get("ties", []):
 		b.ties[c] = true
+	for r in d.get("routes", []):
+		b.routes[r[0]] = r[1].map(func(p): return Vector2(p[0], p[1]))
+	b.snarl = d.get("snarl", {})
 	b.used = d.get("used", {})
 	return b
 

@@ -205,10 +205,25 @@ func run() -> void:
 	await shot("8k_skill_auto")
 	check(not b.messy().is_empty() and not Game.pc.tidy(), "꽂은 선은 처음엔 엉켜 있음")
 	await shot("8l_cable_messy")
-	for c in b.messy():   # 선 정리: 늘어진 선을 잡아 보드 옆 구멍으로
-		var p: Vector2 = b.messy_mid(c)
-		drag([p.x - 1, p.y - 1, p.x + 1, p.y + 1], b.grommet())
-	check(Game.pc.tidy() and "선 정리 끝" in b.toast, "선 정리: %s %s" % [b.messy(), b.toast])
+	var c0: String = b.messy()[0]              # 선 정리: 늘어진 선을 잡아 아래 구멍 → 소켓 옆 구멍으로 길 그리기
+	var p0: Vector2 = b.messy_mid(c0)
+	b.down(p0.x, p0.y, false)
+	main.mouse = Vector2(850, 420)             # 일부러 팬 앞으로 → 꼬임
+	b.draw_drag()
+	for q in [b.center(b.hole(0)), b.center(b.hole(b.exit_hole(c0)))]:
+		main.mouse = q
+		b.draw_drag()
+	b.up(main.mouse.x, main.mouse.y)
+	check(Game.pc.snarl.has(c0) and not Game.pc.tidy(), "팬 앞을 지나면 꼬임: " + b.toast)
+	for c in b.messy():
+		var p: Vector2 = b.messy_mid(c) if not Game.pc.routes.has(c) else Game.pc.routes[c][0]
+		b.down(p.x, p.y, false)
+		var hy: float = b.center(b.hole(0)).y + 12 - b.CABLE_NAMES.keys().find(c) * 8   # 겹치지 않게: 위로 올렸다 각자 높이로 구멍에
+		for q in [Vector2(p.x, hy), Vector2(b.hole(0)[0] + 10, hy), b.center(b.hole(b.exit_hole(c)))]:
+			main.mouse = q
+			b.draw_drag()
+		b.up(main.mouse.x, main.mouse.y)
+	check(Game.pc.tidy() and "선 정리 끝" in b.toast, "선 정리: %s %s %s" % [b.messy(), Game.pc.snarl, b.toast])
 	await shot("8m_cable_tidy")
 	check("전원" in b.next_step()[0], "다 조립하면 안내는 전원: " + b.next_step()[0])
 	tap(b.BTN_POST)

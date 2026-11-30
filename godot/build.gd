@@ -347,7 +347,7 @@ func down(x: float, y: float, right: bool) -> void:
 	var hit := placed_at(x, y)
 	var mc := messy_at(Vector2(x, y))
 	if tool == "" and mc != "" and (hit.is_empty() or hit[0] in ["MB", "CASE"]):   # 선 정리: 엉킨 선을 잡아 옆 선정리 구멍으로 (부품 위에선 부품이 먼저)
-		held = ["tie", mc]
+		held = ["tie", mc, [Vector2(x, y)]]
 		toast = ""
 		return
 	if hit.is_empty():
@@ -419,14 +419,24 @@ func up(x: float, y: float) -> void:
 			toast = "팬 선을 보드의 CPU_FAN 단자(쿨러 오른쪽 위)까지 끌어요"
 		return
 	if h[0] == "tie":
-		if inside(x, y, grow(grommet(), 24)):
-			pc.ties[h[1]] = true
-			sfx("plug")
-			m.shake(1.5, 80)
-			var n := messy().size()
-			toast = "선 정리 끝! 바람길이 트여 조금 시원해져요" if n == 0 else "선을 뒤로 넘겨 묶었어요 (남은 선 %d개)" % n
-		else:
-			toast = "엉킨 선은 보드 옆 검은 구멍으로 끌어다 놓아요"
+		var tr: Array = h[2] + [Vector2(x, y)]
+		var j := judge_route(h[1], tr)
+		if not j[0]:
+			toast = "아래 구멍으로 넣고, 소켓 옆 구멍으로 빼는 길을 그려요"
+			sfx("error")
+			return
+		pc.ties[h[1]] = true
+		pc.routes[h[1]] = tr
+		if j[1] != "":
+			pc.snarl[h[1]] = j[1]
+			toast = "정리는 했는데 %s → 다시 그리면 풀려요" % j[1]
+			sfx("click")
+			return
+		pc.snarl.erase(h[1])
+		sfx("plug")
+		m.shake(1.5, 80)
+		var n := messy().size()
+		toast = "선 정리 끝! 바람길이 트여 조금 시원해져요" if n == 0 else "깔끔하게 뒤로 넘겼어요 (남은 선 %d개)" % n
 		return
 	if h[0] == "out":
 		if x < INV_W:
@@ -708,13 +718,51 @@ func draw_parts() -> void:
 		text(r[0] + 4, (r[1] + r[3]) / 2.0, CABLE_NAMES[c], 11, INK if on else QUIET if c in pc.cable_targets() else Color(1, 1, 1, 0.25))   # 지금 필요 없는 선은 흐리게
 
 
-## 선 정리: 꽂았지만 아직 안 묶은 전원선 (버튼선은 가늘어서 제외)
+## 선 정리: 꽂았지만 아직 정리 안 한(또는 꼬인) 전원선 (버튼선은 가늘어서 제외)
 func messy() -> Array:
-	return Game.pc.cables.keys().filter(func(c): return c != "front" and not Game.pc.ties.has(c))
+	return Game.pc.cables.keys().filter(func(c): return c != "front" and (not Game.pc.ties.has(c) or Game.pc.snarl.has(c)))
 
 
-func grommet() -> Array:   # 보드 옆 고무 선정리 구멍
+func grommet() -> Array:   # 보드 옆 고무 선정리 구멍 줄 (구멍 3개가 세로로)
 	return [mb_rect()[2] + 18, mb_rect()[1] + 20, mb_rect()[2] + 62, mb_rect()[3] - 20]
+
+
+func hole(i: int) -> Array:   # 0 아래(파워 쪽 들어가는 구멍) · 1 가운데 · 2 위
+	var g := grommet()
+	var yc: float = lerpf(g[1] + 34, g[3] - 34, i / 2.0)
+	return [g[0], yc - 24, g[2], yc + 24]
+
+
+func exit_hole(c: String) -> int:   # 소켓 높이에 가장 가까운 구멍으로 나와야 선이 짧고 깔끔
+	var sy: float = center(socket_rect(c)).y
+	var best := 0
+	for i in 3:
+		if absf(center(hole(i)).y - sy) < absf(center(hole(best)).y - sy):
+			best = i
+	return best
+
+
+func fan_rects() -> Array:   # 뒷면 케이스 팬 (앞을 지나면 바람길이 막힘)
+	return [[810, 380, 890, 460], [810, 500, 890, 580]]
+
+
+## 손가락으로 그린 길을 평가: [성공?, 꼬임 이유("" = 깔끔)]
+func judge_route(c: String, trail: Array) -> Array:
+	var hit := func(i: int): return trail.any(func(p): return inside(p.x, p.y, grow(hole(i), 6)))
+	if not hit.call(0) or not hit.call(exit_hole(c)):
+		return [false, ""]
+	if trail.any(func(p): return fan_rects().any(func(f): return inside(p.x, p.y, f))):
+		return [true, "팬 앞을 지나요"]
+	for o in Game.pc.routes:
+		if o == c:
+			continue
+		var r: Array = Game.pc.routes[o]
+		for i in trail.size() - 1:
+			for j in r.size() - 1:
+				var x = Geometry2D.segment_intersects_segment(trail[i], trail[i + 1], r[j], r[j + 1])
+				if x != null and not inside(x.x, x.y, grow(grommet(), 12)):   # 구멍 안에서 겹치는 건 괜찮음
+					return [true, "다른 선과 꼬였어요"]
+	return [true, ""]
 
 
 func messy_mid(c: String) -> Vector2:   # 축 처진 선의 가장 낮은 곳 (잡는 곳)
@@ -749,16 +797,28 @@ func draw_cables() -> void:
 	box(FRONT_SRC, Color8(60, 50, 100) if pc.cables.has("front") else DARK)   # 케이스 앞면 전원 버튼선 출발점
 	outline(FRONT_SRC, CYAN if "front" in pc.cable_targets() and not Game.repairing() else DIM)
 	text(FRONT_SRC[0] + 4, 98, "버튼선", 11)
-	if not pc.cables.is_empty():   # 보드 옆 고무 선정리 구멍 (선이 뒤로 돌아 나옴)
-		box(grommet(), Color8(14, 12, 20))
-		outline(grommet(), Color8(50, 46, 62), 2)
+	if not pc.cables.is_empty():   # 보드 옆 고무 선정리 구멍 3개 (선이 뒤로 돌아 나옴)
+		for i in 3:
+			box(hole(i), Color8(14, 12, 20))
+			outline(hole(i), Color8(50, 46, 62), 2)
 	for c in pc.cables:   # 파워 포트 → 오른쪽 통로 → 소켓 높이 → 소켓 (실제 선 정리처럼, 모서리는 둥글게)
 		var r := socket_rect(c)
 		var a := cable_start(c)
 		var b := center(r)
 		var lane: float = mb_rect()[2] + 24 + CABLE_NAMES.keys().find(c) * 9
 		var d := out_dir(c) * lift(c)   # 반쯤 꽂혔으면 커넥터가 빠져나와 있음
-		if c in messy():   # 안 묶은 선: 보드 위로 축 늘어져 바람길을 막음
+		if not held.is_empty() and held[0] == "tie" and held[1] == c:   # 지금 그리는 중 (draw_drag)
+			pass
+		elif pc.routes.has(c):   # 정리한 선: 그린 길대로 (구멍 사이는 보드 뒤라 안 보임)
+			var tr: Array = pc.routes[c]
+			var i0 := 0   # 처음 아래 구멍에 닿은 점까지는 보드 앞
+			while i0 < tr.size() - 1 and not inside(tr[i0].x, tr[i0].y, grow(hole(0), 6)):
+				i0 += 1
+			real_cable(c, [a] + tr.slice(0, i0 + 1))
+			real_cable(c, [center(hole(exit_hole(c))), b + d])   # 소켓 옆 구멍에서 나와 소켓으로
+			if pc.snarl.has(c):
+				real_cable(c, tr.slice(i0, tr.size()))   # 꼬인 선은 겉으로 다 보임
+		elif c in messy():   # 안 묶은 선: 보드 위로 축 늘어져 바람길을 막음
 			real_cable(c, [a, messy_mid(c), b + d])
 		else:
 			real_cable(c, [a, Vector2(lane, a.y), Vector2(lane, b.y + d.y), b + d])
@@ -889,9 +949,13 @@ func draw_drag() -> void:
 	var pc := Game.pc
 	var x := m.mouse.x
 	var y := m.mouse.y
-	if held[0] == "tie":
-		outline(grow(grommet(), 6), CYAN, 3)
-		line(messy_mid(held[1]), m.mouse, cable_color(held[1]), 6)
+	if held[0] == "tie":   # 선 경로 그리기: 손가락이 지나간 길을 따라 선이 따라옴
+		var tr: Array = held[2]
+		if tr.is_empty() or tr[-1].distance_to(m.mouse) > 14:
+			tr.append(m.mouse)
+		for i in [0, exit_hole(held[1])]:
+			outline(grow(hole(i), 4), CYAN, 3)
+		real_cable(held[1], [cable_start(held[1])] + tr)
 		return
 	if held[0] == "cable":
 		outline(grow(socket_rect(held[1]), 6), CYAN, 2)
