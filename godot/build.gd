@@ -491,6 +491,8 @@ func mark_seat(pid: String, slot: int) -> void:
 	var t: String = DB.PARTS[pid]["type"]
 	if t == "CPU":   # 직접 꽂은 CPU는 칩 등급을 뽑음 (테스트해야 보임)
 		Game.pc.roll_chip()
+		if m.modes.has("orient"):   # 확대 팝업: 금색 삼각형을 소켓 표시에 맞춰 돌려 놓기
+			m.push("orient")
 	if t == "RAM":
 		seat["RAM%d" % slot] = true
 		if Game.pc.wobbly == "RAM%d" % slot:   # 다시 꽂으면 헐거움도 풀림

@@ -138,6 +138,16 @@ func run() -> void:
 	part.call("mb1", b.mb_rect())
 	tap(b.lever_rect())
 	part.call("cpu1", b.cpu_rect())
+	on("orient")                               # CPU 방향: 눌러 돌려서 금색 삼각형을 소켓 표시에 맞추기
+	var orr = main.modes["orient"]
+	await shot("6o_cpu_orient")
+	while orr.rot != orr.mark:
+		tap(orr.CPU)
+	tap(orr.BTN_DROP)
+	check(not Game.pc.socket_bent and Game.pc.has("CPU"), "CPU 방향 맞춤: " + orr.msg)
+	orr.done_t -= 1000
+	tap([0, 0, 100, 100])
+	on("build")
 	tap(b.lever_rect())
 	tap(b.PASTE_ROW)                           # 서멀 구리스 확대 팝업: 꾹 누르다 콩알만큼에서 떼기
 	on("paste")

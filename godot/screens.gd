@@ -1697,3 +1697,73 @@ class Slot extends Mode:
 			text_c([300, 70, 980, 104], msg, 22, GREEN if msg.begins_with("딸깍") else PINK)
 		if done_t > 0:
 			text_c([300, 150, 980, 180], "눌러서 닫기", 22, QUIET)
+
+
+
+class Orient extends Mode:
+	## CPU 방향 맞추기 (조립 화면 위 확대 팝업): CPU를 눌러 90°씩 돌려서, 모서리 금색 삼각형을 소켓의 삼각형 표시에 맞춘 뒤 내려놓기.
+	## 틀린 방향으로 내려놓으면 소켓 핀이 휨(PCBuild.socket_bent → CPU 불, 보드를 바꿔야 풀림)
+	const CPU := [490, 230, 790, 530]
+	const BTN_DROP := [520, 90, 760, 146]
+	var rot := 0          # CPU 삼각형 모서리 0~3 (0 왼아래 · 1 왼위 · 2 오른위 · 3 오른아래)
+	var mark := 0         # 소켓 표시 모서리
+	var done_t := 0
+	var msg := ""
+
+	func _init() -> void:
+		overlay = true
+
+	func enter() -> void:
+		mark = randi() % 4
+		rot = (mark + 1 + randi() % 3) % 4   # 처음엔 늘 틀린 방향
+		done_t = 0
+		msg = ""
+
+	func corner(r: Array, i: int, inset: float) -> Vector2:
+		return Vector2(r[0] + inset if i < 2 else r[2] - inset, r[1] + inset if i in [0, 3] else r[3] - inset)
+
+	func down(x: float, y: float, _right: bool) -> void:
+		if done_t > 0:
+			if Time.get_ticks_msec() - done_t > 500:
+				m.pop()
+			return
+		if inside(x, y, CPU):
+			rot = (rot + 1) % 4
+			sfx("click")
+		elif inside(x, y, BTN_DROP):
+			done_t = Time.get_ticks_msec()
+			var ok := rot == mark
+			Game.pc.socket_bent = Game.pc.socket_bent or not ok
+			msg = "쏙, 딱 맞게 앉았어요" if ok else "콱… 방향이 틀려서 소켓 핀이 휘었어요 (보드 교체)"
+			m.modes["build"].toast = msg
+			sfx("place" if ok else "error")
+			m.shake(3.0 if ok else 8.0)
+
+	func draw() -> void:
+		dim()
+		panel([360, 60, 920, 680], true)
+		text(390, 640, "CPU 올리기", 33, PINK)
+		text(390, 600, "눌러 돌려서 금색 ▲를 소켓의 흰 ▲에 맞추기", 22, INK)
+		var sock := grow(CPU, 26)
+		box(sock, Color8(50, 46, 40))   # 소켓 (임시 그림)
+		for i in 12:
+			for j in 12:
+				box([sock[0] + 14 + i * 28, sock[1] + 14 + j * 28, sock[0] + 18 + i * 28, sock[1] + 18 + j * 28], Color8(150, 130, 70))
+		var sm := corner(sock, mark, 6)
+		var sx := 1.0 if mark < 2 else -1.0
+		var sy := 1.0 if mark in [0, 3] else -1.0
+		poly([sm, sm + Vector2(22 * sx, 0), sm + Vector2(0, 22 * sy)], Color.WHITE)   # 소켓 삼각형 표시
+		if done_t == 0 or rot == mark:
+			box(CPU, Color8(150, 150, 160))
+			outline(CPU, Color8(60, 60, 70), 4)
+			var c := corner(CPU, rot, 10)
+			var cx := 1.0 if rot < 2 else -1.0
+			var cy := 1.0 if rot in [0, 3] else -1.0
+			poly([c, c + Vector2(26 * cx, 0), c + Vector2(0, 26 * cy)], GOLD)   # CPU 금색 삼각형
+		else:
+			box(CPU, Color8(150, 150, 160, 160))
+		if done_t == 0:
+			button(BTN_DROP, "내려놓기", PINK)
+		else:
+			text_c([360, 90, 920, 150], msg, 22, GREEN if rot == mark else PINK)
+			text_c([360, 160, 920, 200], "눌러서 닫기", 22, QUIET)
