@@ -1598,7 +1598,7 @@ class Slot extends Mode:
 	const HALF := 180.0         # 카드 반폭
 	const TOL := 16.0           # 줄 허용 오차(px)
 	const SPEED := 1100.0       # 이보다 빨리 꽂으면 핀이 휨 (px/s)
-	const WOBBLE := 34.0        # 손 흔들림 폭
+	const WOBBLE := 26.0        # 1일차 손 흔들림 폭. 날마다 +5 (최대 50): 매번 하니까 날이 갈수록 조금씩 어렵게
 	var cx := SLOT_X
 	var cy := 520.0             # 카드 아래(금색 단자) 높이
 	var grab := Vector2.ZERO    # 잡은 곳 - 카드
@@ -1622,7 +1622,7 @@ class Slot extends Mode:
 
 	func wob() -> float:   # 손 흔들림: 느린 사인 두 개를 겹쳐 박자를 못 외우게
 		var t := Time.get_ticks_msec() / 1000.0
-		return WOBBLE * (0.65 * sin(t * 2.1) + 0.35 * sin(t * 5.3 + 1.0))
+		return minf(50.0, WOBBLE + 5.0 * (Game.day - 1)) * (0.65 * sin(t * 2.1) + 0.35 * sin(t * 5.3 + 1.0))
 
 	func down(x: float, y: float, _right: bool) -> void:
 		if done_t > 0:
