@@ -208,6 +208,11 @@ func _initialize() -> void:
 	Game.burn = "hot"
 	ok(Game.burn_money(100) == -4, "번인 과열 감점")
 	Game.burn = ""
+	Game.computer().oc = 9   # 칩이 못 버티는 클럭에서 번인을 건너뛰면 반드시 A/S
+	Game.skip_burn()
+	ok(Game.burn == "skip_as" and Game.burn_money(100) == -8, "번인 생략: 불안정하면 A/S %s" % Game.burn)
+	Game.computer().oc = 0
+	Game.burn = ""
 	Game.history["자취 1년차 대학생"] = 3
 	var regular: Dictionary = DB.REQUESTS.filter(func(q): return q.get("returns", false) and q["customer"] == "자취 1년차 대학생")[0]
 	ok("학점" in Game.lines(regular)[0], "단골 대사")

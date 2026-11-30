@@ -407,7 +407,8 @@ static func look_cost() -> int:
 
 
 ## 번인 테스트: 바늘이 0 → 1로 가는 동안 [lo, hi] 안에서 멈추면 적정. hi는 CPU가 뜨거울수록 빨리 옴 (쿨러 · 케이스)
-const BURN := {"good": "번인 테스트 통과 (불량 미리 잡음)", "early": "번인 부족 → 숨은 불량 A/S", "hot": "번인 과열 → 부품 열화 보상", "crash": "오버클럭 불안정 → 번인 중 멈춤"}
+const BURN := {"good": "번인 테스트 통과 (불량 미리 잡음)", "early": "번인 부족 → 숨은 불량 A/S", "hot": "번인 과열 → 부품 열화 보상", "crash": "오버클럭 불안정 → 번인 중 멈춤", "skip": "번인 생략 (시간 아낌)", "skip_as": "번인 생략 → 며칠 뒤 A/S 출장"}
+const SKIP_AS := 25   # 번인을 건너뛰면 A/S가 날 확률(%). 칩이 못 버티는 클럭이면 반드시
 
 
 static func burn_zone(cpu_temp: int, jitter: float) -> Array:
@@ -421,7 +422,14 @@ static func burn_grade(k: float, zone: Array) -> String:
 
 static func burn_money(budget: int) -> int:   # 좋으면 +, 나쁘면 − (예산의 4%, 최소 2만)
 	var v := maxi(2, budget * 4 / 100)
-	return {"good": v, "early": -v, "hot": -v, "crash": -v}.get(burn, 0)
+	return {"good": v, "early": -v, "hot": -v, "crash": -v, "skip_as": -2 * v}.get(burn, 0)
+
+
+## 번인을 건너뛰고 바로 납품: 대부분 괜찮지만 가끔(또는 불안정한 오버클럭이면 반드시) A/S
+static func skip_burn() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = day * 911 + order_index * 31
+	burn = "skip_as" if computer().unstable() or rng.randi() % 100 < SKIP_AS else "skip"
 
 
 ## 납품 정산: 손님은 예산만큼 내고 별 1개당 팁. 별 0개면 0원. [대금, 팁]

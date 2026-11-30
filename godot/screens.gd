@@ -198,7 +198,7 @@ class Result extends Mode:
 		if pc.has("PSU") and not pc.has_meta("laptop") and not pc.cables.is_empty():
 			out.append(["선 정리" if pc.tidy() else "선 엉킴", GREEN if pc.tidy() else PINK])
 		if Game.burn != "":
-			out.append([{"good": "번인 적정", "early": "번인 부족", "hot": "번인 과열", "crash": "번인 멈춤"}[Game.burn], GREEN if Game.burn == "good" else PINK])
+			out.append([{"good": "번인 적정", "early": "번인 부족", "hot": "번인 과열", "crash": "번인 멈춤", "skip": "번인 생략", "skip_as": "번인 생략 → A/S"}[Game.burn], GREEN if Game.burn in ["good", "skip"] else PINK])
 		return out
 
 	func down(_x: float, _y: float, _right: bool) -> void:
@@ -1056,6 +1056,9 @@ class Burn extends Mode:
 	const DUR := 9.0   # 바늘이 끝까지 가는 시간(초)
 	const GAUGE := [120, 330, 1160, 390]
 	const BTN_STOP := [500, 150, 780, 240]
+	const BTN_RUN := [260, 260, 620, 360]    # 고르기: 번인 돌리기
+	const BTN_SKIP := [660, 260, 1020, 360]  # 고르기: 바로 납품
+	var picking := true   # 처음엔 돌릴지 말지 고름
 	var t0 := 0
 	var zone := [0.45, 0.85]
 	var temp := 60
@@ -1074,9 +1077,12 @@ class Burn extends Mode:
 		zone = Game.burn_zone(temp, randf_range(-0.06, 0.06))
 		Game.burn = ""
 		stop_k = -1.0
+		picking = true
 		t0 = Time.get_ticks_msec()
 
 	func k() -> float:
+		if picking:
+			return 0.0
 		return clampf((Time.get_ticks_msec() - t0) / 1000.0 / DUR, 0.0, 1.0) if stop_k < 0 else stop_k
 
 	func stop() -> void:
@@ -1085,7 +1091,17 @@ class Burn extends Mode:
 		Game.burn = Game.burn_grade(stop_k, zone)
 		sfx("star" if Game.burn == "good" else "sad")
 
-	func down(_x: float, _y: float, _right: bool) -> void:
+	func down(x: float, y: float, _right: bool) -> void:
+		if picking:
+			if inside(x, y, BTN_RUN):
+				picking = false
+				t0 = Time.get_ticks_msec()
+				sfx("click")
+			elif inside(x, y, BTN_SKIP):
+				Game.skip_burn()
+				sfx("click")
+				m.go("trial")
+			return
 		if stop_k < 0:
 			if Time.get_ticks_msec() - t0 > 300:
 				stop()
@@ -1093,6 +1109,17 @@ class Burn extends Mode:
 			m.go("trial")
 
 	func draw() -> void:
+		if picking:
+			box([0, 0, 1280, H], BG)
+			text(40, 670, "출고 전 번인 테스트, 할까요?", 33, PINK)
+			var v := maxi(2, Game.pay_base() * 4 / 100)   # burn_money와 같은 4%
+			text(40, 620, "돌리면: 초록 구간에서 멈추면 +%d만, 너무 일찍 · 늦게 멈추면 -%d만." % [v, v], 22, INK)
+			text(40, 580, "건너뛰면: 바로 납품. 대부분 괜찮지만 %d%%쯤은 며칠 뒤 A/S 출장 (-%d만)." % [Game.SKIP_AS, 2 * maxi(2, Game.pay_base() * 4 / 100)], 22, QUIET)
+			if Game.computer().oc > 0:
+				text(40, 540, "클럭을 올린 PC는 건너뛰면 위험해요.", 22, GOLD)
+			button(BTN_RUN, "번인 돌리기", VIOLET, 33)
+			button(BTN_SKIP, "바로 납품", PINK, 33)
+			return
 		if stop_k < 0 and k() >= 1.0:   # 끝까지 두면 과열로 꺼짐
 			stop()
 		if stop_k < 0 and Game.computer().unstable() and k() >= zone[0] * 0.8:   # 칩이 못 버티는 클럭: 초록 직전에 멈춤

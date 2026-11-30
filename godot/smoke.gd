@@ -302,6 +302,8 @@ func run() -> void:
 		await process_frame
 	if main.top() == main.modes["burn"]:       # 번인 테스트: 초록 구간 가운데서 멈추기
 		var bn = main.modes["burn"]
+		await shot("10y_burn_pick")
+		tap(bn.BTN_RUN)                        # 고르기: 번인 돌리기 (건너뛰면 가끔 A/S)
 		bn.t0 -= int((bn.zone[0] + bn.zone[1]) / 2.0 * bn.DUR * 1000)
 		await shot("10z_burn_run")
 		tap(bn.BTN_STOP)
