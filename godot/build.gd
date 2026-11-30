@@ -495,6 +495,9 @@ func mark_seat(pid: String, slot: int) -> void:
 		seat["RAM%d" % slot] = true
 		if Game.pc.wobbly == "RAM%d" % slot:   # 다시 꽂으면 헐거움도 풀림
 			Game.pc.wobbly = ""
+	elif t == "GPU" and m.modes.has("slot"):   # 그래픽카드: 확대 팝업에서 슬롯 줄에 맞춰 내리기
+		seat[t] = true
+		m.push("slot")
 	elif t in ["GPU", "SSD"]:
 		seat[t] = true
 	if seat.size() > 0 and toast == "":

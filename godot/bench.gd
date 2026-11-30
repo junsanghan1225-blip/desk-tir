@@ -12,7 +12,7 @@ const KIND_NAMES := {"office": "문서 · 화상회의", "code": "코딩(빌드)
 ## 조립 상태 → 계산에 쓰는 부품 묶음 {CPU, GPU, COOLER, CASE: id, RAM: [id...]}
 static func parts_of(pc: PCBuild) -> Dictionary:
 	pc.sync_hands()
-	var d := {"RAM": pc.ram.filter(func(r): return r != ""), "faults": pc.faults, "loose": pc.loose(), "tidy": pc.tidy(), "paste_heat": pc.paste_heat(), "chip": pc.chip, "xmp": pc.xmp, "oc": pc.oc, "laptop": pc.has_meta("laptop")}
+	var d := {"RAM": pc.ram.filter(func(r): return r != ""), "faults": pc.faults, "loose": pc.loose(), "tidy": pc.tidy(), "paste_heat": pc.paste_heat(), "chip": pc.chip, "xmp": pc.xmp, "oc": pc.oc, "laptop": pc.has_meta("laptop"), "pin_bent": pc.pin_bent}
 	for t in ["CPU", "GPU", "COOLER", "CASE", "MB", "PSU", "SSD"]:
 		d[t] = pc.parts.get(t, "")
 	d["dead_cooler"] = pc.dead("COOLER")   # 고장 난 중고 쿨러: 팬이 안 돎
@@ -122,7 +122,7 @@ static func run(d: Dictionary, use: Dictionary) -> Dictionary:
 			var cpu_fps: float = _s(d["CPU"], "game") * w * cpu_thr * soft * ram_f * ram_speed * (1.05 if dual else 1.0) * ((0.93 if enc else 0.8) if use.get("stream", false) else 1.0)
 			var vram_need: int = {"1080p": 6, "1440p": 8, "4K": 12}[use["res"]] + (2 if use["genre"] == "open" else 0)   # 해상도 · 오픈월드일수록 텍스처가 큼
 			var vram_short: bool = not d.has("IGPU") and _s(d["GPU"], "vram", 8) < vram_need
-			var gpu_fps: float = d.get("IGPU", _s(d["GPU"], "fps")) * (0.88 if cd.get("GPU", 100) < 60 else 1.0) * w * RES[use["res"]] * gpu_thr * (0.85 if vram_short else 1.0)
+			var gpu_fps: float = d.get("IGPU", _s(d["GPU"], "fps")) * (0.9 if d.get("pin_bent", false) else 1.0) * (0.88 if cd.get("GPU", 100) < 60 else 1.0) * w * RES[use["res"]] * gpu_thr * (0.85 if vram_short else 1.0)
 			r["cpu_fps"] = roundi(cpu_fps)
 			r["gpu_fps"] = roundi(gpu_fps)
 			r["value"] = min(cpu_fps, gpu_fps)
@@ -147,6 +147,8 @@ static func run(d: Dictionary, use: Dictionary) -> Dictionary:
 				r["notes"].append("그래픽 메모리 %dGB < 필요 %dGB → 텍스처가 늦게 떠서 끊겨요" % [_s(d["GPU"], "vram", 0), vram_need])
 			if not dual:
 				r["notes"].append("RAM이 싱글 채널이라 최저 프레임이 낮아요 → 같은 RAM 2개를 A2 · B2에")
+			if d.get("pin_bent", false):
+				r["notes"].append("그래픽카드 슬롯 핀이 휘어서 제 속도가 안 나요 (-10%) → 보드 교체")
 			if sata and use["genre"] == "open":
 				r["notes"].append("SATA SSD라 맵 불러올 때 멈칫해요 → NVMe(M.2) SSD")
 			if use.get("stream", false):

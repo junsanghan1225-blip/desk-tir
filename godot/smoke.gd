@@ -35,6 +35,17 @@ func shot(name: String) -> void:
 		root.get_texture().get_image().save_png("res://docs/screens/godot_%s.png" % name)
 
 
+## 그래픽카드 장착 팝업: 카드를 잡아 슬롯 줄에 맞춰 내림 (dx = 줄에서 어긋난 정도, sec = 내리는 데 걸린 시간)
+func slot_in(dx: float, sec: float) -> void:
+	on("slot")
+	var sl = main.modes["slot"]
+	main.mouse = Vector2(sl.cx, sl.cy + 50)
+	sl.down(main.mouse.x, main.mouse.y, false)
+	main.mouse = Vector2(sl.SLOT_X + sl.grab.x - sl.wob() + dx, sl.SLOT_Y + sl.grab.y)
+	sl.last = [Time.get_ticks_msec() - int(sec * 1000), sl.cy]
+	sl.step()
+
+
 ## 실패하면 이유를 찍고 바로 끝낸다 (assert는 헤드리스에서 멈춰 버림)
 func check(cond: bool, what := "") -> void:
 	if not cond:
@@ -145,6 +156,16 @@ func run() -> void:
 	part.call("ram1", b.ram_rect(0))
 	part.call("ssd1", b.ssd_rect())
 	part.call("gpu1", b.gpu_rect())
+	slot_in(60, 1.0)                           # 그래픽카드 확대 팝업: 줄이 어긋나면 탁 튕김
+	var sl = main.modes["slot"]
+	check(sl.done_t == 0 and "어긋" in sl.msg, "슬롯 줄 어긋남: " + sl.msg)
+	await shot("6s_slot_miss")
+	slot_in(0, 1.0)                            # 줄 맞춰 천천히 → 딸깍
+	check(sl.done_t > 0 and not Game.pc.pin_bent and not b.seat.has("GPU"), "슬롯 딸깍: " + sl.msg)
+	await shot("6t_slot_ok")
+	sl.done_t -= 1000
+	tap([0, 0, 100, 100])
+	on("build")
 	part.call("psu1", b.PSU_BAY)
 	for c in Game.pc.cable_targets():
 		drag(b.psu_port(c), b.socket_rect(c))
@@ -220,6 +241,13 @@ func run() -> void:
 	drag(b.zone("GPU"), b.inv_row(0))          # 재고 쪽으로 끌어내기 = 빼기 → 다시 꽂기
 	check(not Game.pc.has("GPU") and Game.stock["gpu1"] == 1)
 	part.call("gpu1", b.gpu_rect())
+	slot_in(0, 0.05)                           # 너무 빨리 쾅 → 슬롯 핀 휨 (그래픽 -10%)
+	check(Game.pc.pin_bent, "세게 꽂으면 핀 휨")
+	await shot("6u_slot_bent")
+	Game.pc.pin_bent = false
+	sl.done_t -= 1000
+	tap([0, 0, 100, 100])
+	on("build")
 	await screw_all(b)
 	for c in Game.pc.cable_targets():
 		drag(b.psu_port(c), b.socket_rect(c))

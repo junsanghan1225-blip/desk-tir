@@ -1587,3 +1587,113 @@ class Ending extends Mode:
 			text(80, y, names[i], 22, CYAN if good else QUIET)
 			text(380, y, Game.epilogue(names[i]), 22, INK if good else DIM)
 		text(80, 30, "단골 %d명  ·  고장 도감 %d/%d  ·  업적 %d/%d     화면을 눌러 타이틀로" % [happy(), Game.faults_known(), PCBuild.FAULTS.size(), Game.achv.size(), Game.ACHV.size()], 22, QUIET)
+
+
+
+class Slot extends Mode:
+	## 그래픽카드 장착 (조립 화면 위 확대 팝업): 손에 든 카드가 좌우로 조금씩 흔들림. 손가락으로 끌어 내려 PCIe 슬롯 줄에 맞추면 딸깍.
+	## 줄이 어긋나면 탁 튕겨 다시 · 너무 빨리 쾅 내리면 슬롯 핀이 휨(PCBuild.pin_bent → 그래픽 -10%)
+	const SLOT_X := 640.0
+	const SLOT_Y := 200.0       # 슬롯 윗면
+	const HALF := 180.0         # 카드 반폭
+	const TOL := 16.0           # 줄 허용 오차(px)
+	const SPEED := 1100.0       # 이보다 빨리 꽂으면 핀이 휨 (px/s)
+	const WOBBLE := 34.0        # 손 흔들림 폭
+	var cx := SLOT_X
+	var cy := 520.0             # 카드 아래(금색 단자) 높이
+	var grab := Vector2.ZERO    # 잡은 곳 - 카드
+	var pressing := false
+	var last := [0, 0.0]        # [시각, cy] (속도 계산)
+	var speed := 0.0
+	var done_t := 0             # 끝난 시각 (0 = 아직)
+	var bounce_t := 0
+	var msg := ""
+
+	func _init() -> void:
+		overlay = true
+
+	func enter() -> void:
+		cy = 520.0
+		pressing = false
+		done_t = 0
+		bounce_t = 0
+		msg = ""
+		speed = 0.0
+
+	func wob() -> float:   # 손 흔들림: 느린 사인 두 개를 겹쳐 박자를 못 외우게
+		var t := Time.get_ticks_msec() / 1000.0
+		return WOBBLE * (0.65 * sin(t * 2.1) + 0.35 * sin(t * 5.3 + 1.0))
+
+	func down(x: float, y: float, _right: bool) -> void:
+		if done_t > 0:
+			if Time.get_ticks_msec() - done_t > 500:
+				m.pop()
+			return
+		pressing = true
+		grab = Vector2(x - cx, y - cy)
+		last = [Time.get_ticks_msec(), cy]
+
+	func up(_x: float, _y: float) -> void:
+		pressing = false
+
+	func finish(bent: bool) -> void:
+		done_t = Time.get_ticks_msec()
+		pressing = false
+		var b = m.modes["build"]
+		b.seat.erase("GPU")
+		b.press["GPU"] = done_t
+		Game.pc.pin_bent = Game.pc.pin_bent or bent
+		msg = "콱! 너무 세게 눌러서 슬롯 핀이 휘었어요 (그래픽 -10%)" if bent else "딸깍! 슬롯에 딱 맞게 들어갔어요"
+		b.toast = msg
+		sfx("error" if bent else "latch")
+		m.shake(8.0 if bent else 6.0)
+
+	func step() -> void:
+		if done_t > 0 or not pressing:
+			if done_t == 0 and not pressing and cy < 520.0 and Time.get_ticks_msec() - bounce_t > 300:
+				cy = minf(520.0, cy + 6.0)   # 손을 떼면 카드가 살짝 들림
+			cx = SLOT_X + wob() * 0.6 if done_t == 0 else cx
+			return
+		var now := Time.get_ticks_msec()
+		cx = m.mouse.x - grab.x + wob()
+		var ny := clampf(m.mouse.y - grab.y, SLOT_Y, 560.0)
+		if now > int(last[0]):
+			speed = maxf(0.0, (float(last[1]) - ny) / ((now - int(last[0])) / 1000.0))   # 내려가는 속도
+		last = [now, ny]
+		cy = ny
+		if cy <= SLOT_Y + 2.0:
+			if absf(cx - SLOT_X) > TOL:   # 줄이 어긋남 → 탁 튕김
+				msg = "탁! 줄이 %s쪽으로 어긋났어요. 다시" % ("오른" if cx > SLOT_X else "왼")
+				sfx("error")
+				m.shake(3.0)
+				cy = 330.0
+				pressing = false
+				bounce_t = now
+			else:
+				finish(speed > SPEED)
+
+	func draw() -> void:
+		step()
+		dim()
+		panel([300, 60, 980, 680], true)
+		text(330, 640, "그래픽카드 장착", 33, PINK)
+		text(330, 600, "카드를 잡고 내려서 금색 줄을 슬롯에 맞추세요. 천천히!", 22, INK)
+		box([SLOT_X - HALF - 10, SLOT_Y - 26, SLOT_X + HALF + 10, SLOT_Y], Color8(30, 30, 36))   # PCIe 슬롯
+		box([SLOT_X - HALF, SLOT_Y - 8, SLOT_X + HALF, SLOT_Y - 2], Color8(200, 170, 60))
+		for yy in range(int(SLOT_Y) + 10, 560, 22):   # 가운데 맞춤 점선
+			box([SLOT_X - 1, yy, SLOT_X + 1, yy + 10], Color(1, 1, 1, 0.25))
+		var ok := absf(cx - SLOT_X) <= TOL
+		box([cx - HALF, cy + 14, cx + HALF, cy + 150], Color8(60, 64, 76))   # 카드 기판 · 방열판
+		box([cx - HALF + 20, cy + 40, cx + HALF - 20, cy + 140], Color8(40, 42, 50))
+		circle(cx - 70, cy + 90, 38, Color8(80, 84, 96))
+		circle(cx + 70, cy + 90, 38, Color8(80, 84, 96))
+		box([cx - HALF + 30, cy, cx + HALF - 30, cy + 14], Color8(230, 190, 70) if not ok else GREEN)   # 금색 단자
+		box([cx - 1, cy + 14, cx + 1, cy + 150], Color(1, 1, 1, 0.4))
+		var sp := clampf(speed / SPEED, 0.0, 1.2) if pressing else 0.0
+		text(330, 120, "누르는 속도", 22, QUIET)
+		box([480, 108, 940, 128], DARK)
+		box([480, 108, 480 + 460 * minf(sp, 1.0), 128], GREEN if sp < 0.7 else GOLD if sp < 1.0 else PINK)
+		if msg != "":
+			text_c([300, 70, 980, 104], msg, 22, GREEN if msg.begins_with("딸깍") else PINK)
+		if done_t > 0:
+			text_c([300, 150, 980, 180], "눌러서 닫기", 22, QUIET)
