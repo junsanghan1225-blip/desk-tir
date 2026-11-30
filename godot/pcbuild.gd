@@ -27,6 +27,8 @@ var screws := {}               # 자리 -> [조였나, …] (끼우면 헐거운
 var ties := {}                 # 케이블 타이로 묶은 전원선: 이름 -> true
 const SCREWS := {"MB": 4, "COOLER": 4, "GPU": 1, "SSD": 1, "PSU": 2}
 var used := {}                 # 중고 부품이 꽂힌 자리("GPU" · "RAM1" …) -> {id, cond(상태 %), paid(산 값), known(상태 확인함)}
+var new_cmos := false          # 수리: 새 CMOS 배터리(CR2032)를 끼움 → 부품값 1만 (손님 부담)
+var cmos_out := false          # 헌 배터리를 빼 둔 상태
 var faults := {}               # 수리 의뢰 고장: 이름 -> true (FAULTS). 손님 PC에만 있다
 
 ## 고장 도감: [이름, 증상, 단서, 고치는 법 · 실제 팁]
@@ -473,7 +475,7 @@ static func level_of(fs: Array) -> int:
 
 
 func to_dict() -> Dictionary:
-	return {"parts": parts, "ram": ram, "cables": cables.keys(), "lever_open": lever_open, "paste": paste, "paste_amt": paste_amt, "chip": chip, "chip_known": chip_known, "bios_done": bios_done, "wobbly": wobbly, "shaken": shaken, "xmp": xmp, "oc": oc, "faults": faults.keys(), "screws": screws, "ties": ties.keys(), "used": used}
+	return {"parts": parts, "ram": ram, "cables": cables.keys(), "lever_open": lever_open, "paste": paste, "paste_amt": paste_amt, "chip": chip, "chip_known": chip_known, "bios_done": bios_done, "wobbly": wobbly, "shaken": shaken, "xmp": xmp, "oc": oc, "faults": faults.keys(), "screws": screws, "ties": ties.keys(), "used": used, "new_cmos": new_cmos, "cmos_out": cmos_out}
 
 
 static func from_dict(d: Dictionary) -> PCBuild:
@@ -492,6 +494,8 @@ static func from_dict(d: Dictionary) -> PCBuild:
 	b.shaken = d.get("shaken", true)
 	b.xmp = d.get("xmp", true)
 	b.oc = d.get("oc", 0)
+	b.new_cmos = d.get("new_cmos", false)
+	b.cmos_out = d.get("cmos_out", false)
 	for f in d.get("faults", []):
 		b.faults[f] = true
 	for t in b.parts:   # 예전 저장: 다 조인 것으로

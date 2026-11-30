@@ -172,6 +172,8 @@ func down(x: float, y: float, _right: bool) -> void:
 				if inside(x, y, TILES[i]):
 					if acts[i][0] == "ram_seat" and faults().has("ram_seat"):
 						found("ram_seat", "RAM 한쪽 걸쇠가 덜 닫혔어요. 꾹 눌러 딸깍")
+					elif acts[i][0] == "cpu_fan" and faults().has("cpu_fan"):
+						found("cpu_fan", "쿨러 팬 선이 빠져 있어요. CPU_FAN 단자에")
 					elif faults().has(acts[i][0]):
 						fixed(acts[i][0], acts[i][1])
 					else:
@@ -183,8 +185,8 @@ func down(x: float, y: float, _right: bool) -> void:
 				["cmos_battery", "새 CR2032로 갈았어요. 날짜 · BIOS 설정이 이제 안 날아가요", "배터리 전압 3.0V, 멀쩡해요"]]
 			for i in 4:
 				if inside(x, y, TILES2[i]):
-					if acts[i][0] in ["eps_power", "front_panel", "ram_channel"] and faults().has(acts[i][0]):
-						found(acts[i][0], ["CPU 8핀 자리가 비어 있어요", "전원 버튼 선이 핀에서 빠져 있어요", "RAM이 A1 · B1에 꽂혀 있어요. A2 · B2로 옮기기", ""][i])
+					if acts[i][0] in ["eps_power", "front_panel", "ram_channel", "cmos_battery"] and faults().has(acts[i][0]):
+						found(acts[i][0], ["CPU 8핀 자리가 비어 있어요", "전원 버튼 선이 핀에서 빠져 있어요", "RAM이 A1 · B1에 꽂혀 있어요. A2 · B2로 옮기기", "배터리 2.1V, 다 닳았어요. 새 CR2032로"][i])
 					elif faults().has(acts[i][0]):
 						fixed(acts[i][0], acts[i][1])
 					else:

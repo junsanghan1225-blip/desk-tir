@@ -395,7 +395,7 @@ static func spent() -> int:
 	for i in 4:
 		if pc.ram[i] != "":
 			total += pc.used["RAM%d" % i]["paid"] if pc.used.has("RAM%d" % i) else price_of(pc.ram[i])
-	return total
+	return total + (CMOS_PRICE if pc.new_cmos else 0)
 
 
 static func money_left() -> int:
@@ -430,6 +430,7 @@ const PAY_RATE := [40, 80, 100, 100]   # 별 0~3개일 때 받는 비율(%). 별
 
 ## 수리비 = 고친 고장 하나당 공임 + 갈아 끼운 부품값은 손님이 따로 냄 (숨은 고장은 전화로 따로)
 const REPAIR_FEE := 5   # 만 원, 고장 하나당
+const CMOS_PRICE := 1   # 새 CMOS 배터리(CR2032) 값, 만 원
 static func repair_fee(req: Dictionary) -> int:
 	return REPAIR_FEE * req["repair"]["break"].size()
 

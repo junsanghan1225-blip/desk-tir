@@ -243,6 +243,8 @@ func down(x: float, y: float, right: bool) -> void:
 	if back:
 		back_down(x, y)
 		return
+	if Game.repairing() and repair_down(x, y):
+		return
 	if pc.has("CASE") and inside(x, y, BTN_SHOW):
 		showcase = true
 		sfx("boot_ok" if pc.boots() else "click")
@@ -406,6 +408,15 @@ func up(x: float, y: float) -> void:
 	post = []
 	if h[0] == "back":
 		back_up(h, x, y)
+		return
+	if h[0] == "fan":
+		if inside(x, y, grow(fan_header(), 20)):
+			pc.faults.erase("cpu_fan")
+			toast = "딸깍! 쿨러 팬 선을 CPU_FAN 단자에"
+			sfx("plug")
+			m.shake(3.0)
+		else:
+			toast = "팬 선을 보드의 CPU_FAN 단자(쿨러 오른쪽 위)까지 끌어요"
 		return
 	if h[0] == "tie":
 		if inside(x, y, grow(grommet(), 24)):
@@ -868,7 +879,7 @@ func draw_tool_cursor() -> void:
 
 
 func draw_drag() -> void:
-	if held.is_empty() or held[0] == "back":   # 뒷면 선은 draw_back에서
+	if held.is_empty() or held[0] in ["back", "fan"]:   # 뒷면 선 · 팬 선은 따로 그림
 		return
 	var pc := Game.pc
 	var x := m.mouse.x
@@ -1025,6 +1036,8 @@ func draw() -> void:
 		draw_board()
 		draw_parts()
 		draw_cables()
+		if Game.repairing():
+			draw_repair_bits()
 		draw_screws()
 		draw_seat_hints()
 		draw_clicks()
@@ -1100,3 +1113,65 @@ func draw_back() -> void:
 		var p := m.mouse
 		polyline([Vector2(1270, 400), Vector2(800, 400), p], Color8(30, 30, 40), 10)
 		box([p.x - 12, p.y - 10, p.x + 24, p.y + 10], Color8(90, 90, 104))
+
+
+# ---------- 수리: 쿨러 팬 선 · CMOS 배터리 (조립 화면에서 손으로) ----------
+func fan_header() -> Array:   # 보드의 CPU_FAN 단자 (쿨러 오른쪽 위)
+	var c := cooler_rect()
+	return [c[2] + 8, c[3] - 64, c[2] + 30, c[3] - 52]
+
+
+func fan_end() -> Vector2:   # 빠져서 늘어진 팬 선 끝 (쿨러 아래)
+	var c := cooler_rect()
+	return Vector2(c[2] + 10, c[1] - 26)
+
+
+func battery_rect() -> Array:   # 보드 위 동전 배터리 자리
+	var b := mb_rect()
+	return [b[0] + 282, b[3] - 166, b[0] + 314, b[3] - 134]
+
+
+func repair_down(x: float, y: float) -> bool:
+	var pc := Game.pc
+	if pc.faults.has("cpu_fan") and pc.has("COOLER") and Vector2(x, y).distance_to(fan_end()) < 26:
+		held = ["fan"]
+		return true
+	if pc.has("MB") and inside(x, y, grow(battery_rect(), 8)):
+		if pc.cmos_out:   # 빈 자리를 누르면 새 CR2032 딸깍 (1만, 손님 부담)
+			pc.cmos_out = false
+			pc.new_cmos = true
+			pc.faults.erase("cmos_battery")
+			toast = "새 CR2032 딸깍! (부품값 %d만, 손님 부담)" % Game.CMOS_PRICE
+			sfx("latch")
+		elif pc.faults.has("cmos_battery"):
+			pc.cmos_out = true
+			toast = "헌 배터리를 톡 뺐어요 (2.1V). 빈 자리를 눌러 새것 끼우기"
+			sfx("click")
+		else:
+			toast = "배터리 3.0V, 멀쩡해요"
+		return true
+	return false
+
+
+func draw_repair_bits() -> void:
+	var pc := Game.pc
+	if pc.has("MB"):
+		var r := battery_rect()
+		var c := center(r)
+		circle(c.x, c.y, 16, Color8(60, 60, 70))
+		if not pc.cmos_out:
+			circle(c.x, c.y, 13, Color8(200, 200, 210) if not pc.faults.has("cmos_battery") else Color8(150, 140, 120))
+			text(c.x - 10, c.y, "CR", 11, Color8(40, 40, 50))
+	if pc.has("COOLER"):
+		var h := fan_header()
+		box(h, Color8(30, 30, 36))
+		outline(h, Color8(230, 230, 240), 2)
+		text(h[0], h[3] + 8, "FAN", 11, Color8(230, 230, 240))
+		var c := cooler_rect()
+		var from := Vector2(c[2] - 6, c[3] - 10)
+		if pc.faults.has("cpu_fan"):
+			var to: Vector2 = m.mouse if not held.is_empty() and held[0] == "fan" else fan_end()
+			polyline([from, Vector2(c[2] + 10, c[3] - 30), to], Color8(30, 30, 36), 4)
+			box([to.x - 6, to.y - 5, to.x + 6, to.y + 5], Color8(240, 240, 240))
+		else:
+			polyline([from, center(h)], Color8(30, 30, 36), 4)

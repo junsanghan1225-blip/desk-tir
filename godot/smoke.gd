@@ -437,5 +437,17 @@ func run() -> void:
 	rb.up(sw.x, sw.y + 40)
 	check(Game.pc.faults.is_empty() and Game.pc.picture(), "뒷면에서 직접 고침 %s" % [Game.pc.faults])
 	await shot("8r_repair_back_done")
+	tap(rb.BTN_SHOW)                           # 앞면: 빠진 쿨러 팬 선 끌어 꽂기 · CMOS 배터리 빼고 새것
+	Game.pc.faults["cpu_fan"] = true
+	Game.pc.faults["cmos_battery"] = true
+	var spent0 := Game.spent()
+	await shot("8s_repair_fan_cmos")
+	rb.down(rb.fan_end().x, rb.fan_end().y, false)
+	var fh: Vector2 = rb.center(rb.fan_header())
+	rb.up(fh.x, fh.y)
+	tap(rb.battery_rect())
+	tap(rb.battery_rect())
+	check(Game.pc.faults.is_empty() and Game.spent() == spent0 + Game.CMOS_PRICE, "팬 선 · 배터리 직접 %s" % [Game.pc.faults])
+	await shot("8t_repair_fan_cmos_done")
 	print("godot smoke ok  (가게 돈 %d만)" % money)
 	quit()
