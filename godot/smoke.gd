@@ -421,5 +421,21 @@ func run() -> void:
 	Game.pc.plug("cpu8")
 	check(Game.pc.boots() and Game.pc.faults.is_empty(), "조립 화면에서 직접 꽂으면 고장도 풀림 %s" % [Game.pc.faults])
 	await shot("8p_repair_hands_done")
+	Game.pc.faults["monitor_mb"] = true        # 뒷면: 모니터 선을 끌어 그래픽카드 단자로 · 파워 스위치 밀어 올리기
+	Game.pc.faults["psu_switch"] = true
+	tap(rb.BTN_SHOW)
+	check(rb.back, "수리: 뒷면 보기")
+	var dgb = main.modes["diag"]
+	main.mouse = Vector2((dgb.MB_HDMI[0] + dgb.MB_HDMI[2]) / 2.0, (dgb.MB_HDMI[1] + dgb.MB_HDMI[3]) / 2.0)
+	rb.down(main.mouse.x, main.mouse.y, false)
+	main.mouse = Vector2(560, 360)
+	await shot("8q_repair_back_drag")
+	var gp := Vector2((dgb.GPU_DP[0] + dgb.GPU_DP[2]) / 2.0, (dgb.GPU_DP[1] + dgb.GPU_DP[3]) / 2.0)
+	rb.up(gp.x, gp.y)
+	var sw := Vector2((dgb.PSU_SWITCH[0] + dgb.PSU_SWITCH[2]) / 2.0, dgb.PSU_SWITCH[1] + 6)
+	rb.down(sw.x, sw.y, false)
+	rb.up(sw.x, sw.y + 40)
+	check(Game.pc.faults.is_empty() and Game.pc.picture(), "뒷면에서 직접 고침 %s" % [Game.pc.faults])
+	await shot("8r_repair_back_done")
 	print("godot smoke ok  (가게 돈 %d만)" % money)
 	quit()

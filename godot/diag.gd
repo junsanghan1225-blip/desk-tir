@@ -28,6 +28,7 @@ var view := 0
 var on_t := -1      # 정면에서 전원 누른 시각 (-1 = 꺼짐)
 var toast := ""
 var pick := -1      # 작업 관리자에서 고른 줄
+var lifted := false # 조립 화면 뒷면에서 모니터 선을 들고 있는지
 
 # ---- 인두(납땜) 작업: 부푼 콘덴서 교체 ----
 const SOLDER_JOINTS := [Vector2(590, 230), Vector2(690, 230)]
@@ -69,7 +70,7 @@ func faults() -> Dictionary:
 
 ## 손으로 고치는 고장은 여기선 찾기만 (고치는 건 조립 화면에서 직접)
 func found(f: String, where: String) -> void:
-	toast = "%s → 조립 화면에서 직접 고쳐요" % where
+	toast = "%s → 조립 화면에서 직접" % where
 	sfx("click")
 
 
@@ -146,11 +147,11 @@ func down(x: float, y: float, _right: bool) -> void:
 		1:
 			if inside(x, y, PSU_SWITCH):
 				if faults().has("psu_switch"):
-					fixed("psu_switch", "파워 스위치를 I(켜짐)로 올렸어요")
+					found("psu_switch", "파워 스위치가 O(꺼짐)! '뒷면 보기'에서 밀기")
 				else:
 					toast = "스위치는 이미 켜져 있어요"
 			elif inside(x, y, grow(MB_HDMI, 10)) and faults().has("monitor_mb"):
-				fixed("monitor_mb", "모니터 선을 그래픽카드 단자로 옮겨 꽂았어요")
+				found("monitor_mb", "모니터 선이 보드 단자에! '뒷면 보기'에서 옮기기")
 			elif inside(x, y, grow(GPU_DP, 10)):
 				toast = "모니터 선이 잘 꽂혀 있어요" if not faults().has("monitor_mb") else "여긴 비어 있어요"
 		2:
@@ -413,14 +414,15 @@ func draw_back() -> void:
 	var on_mb: bool = faults().has("monitor_mb") or not pc.has("GPU")
 	var plug: Array = MB_HDMI if on_mb else GPU_DP
 	var e := center(plug)
-	polyline([Vector2(plug[2] + 20, e.y), Vector2(760, e.y), Vector2(800, 400), Vector2(1270, 400)], Color8(30, 30, 40), 10)
-	box([plug[0] - 2, plug[1] - 4, plug[2] + 24, plug[3] + 4], Color8(60, 60, 72))   # 커넥터 머리
-	box([plug[2] + 4, plug[1], plug[2] + 24, plug[3]], Color8(90, 90, 104))
+	if not lifted:   # 조립 화면 뒷면에서 선을 들고 있으면 꽂힌 선은 안 그림
+		polyline([Vector2(plug[2] + 20, e.y), Vector2(760, e.y), Vector2(800, 400), Vector2(1270, 400)], Color8(30, 30, 40), 10)
+		box([plug[0] - 2, plug[1] - 4, plug[2] + 24, plug[3] + 4], Color8(60, 60, 72))   # 커넥터 머리
+		box([plug[2] + 4, plug[1], plug[2] + 24, plug[3]], Color8(90, 90, 104))
 	# 설명은 옆에 짧게
 	frame("ui_panel", [790, 440, 1260, 610])
 	text(810, 584, "뒷면", 22, PINK)
 	text(810, 548, "모니터 선 · 파워 스위치", 22, INK)
-	text(810, 514, "눌러서 고쳐요", 22, QUIET)
+	text(810, 514, "고치기는 조립 화면 '뒷면 보기'", 22, QUIET)
 	text(810, 470, "파워 %dW" % pc.capacity() if pc.has("PSU") else "파워 없음", 22, GOLD)
 	if not pc.has("GPU"):
 		text(810, 410, "그래픽카드 없음:", 22, QUIET)
