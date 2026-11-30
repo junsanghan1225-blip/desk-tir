@@ -393,7 +393,7 @@ static func spent() -> int:
 
 
 static func money_left() -> int:
-	return request()["budget"] - spent()
+	return 9999 if request().has("repair") else request()["budget"] - spent()   # 수리 부품값은 손님이 따로 냄
 
 
 static func look_cost() -> int:
@@ -422,8 +422,19 @@ static func burn_money(budget: int) -> int:   # 좋으면 +, 나쁘면 − (예�
 const PAY_RATE := [40, 80, 100, 100]   # 별 0~3개일 때 받는 비율(%). 별 0개 = 실망: 그래도 일부는 냄
 
 
+## 수리비 = 고친 고장 하나당 공임 + 갈아 끼운 부품값은 손님이 따로 냄 (숨은 고장은 전화로 따로)
+const REPAIR_FEE := 5   # 만 원, 고장 하나당
+static func repair_fee(req: Dictionary) -> int:
+	return REPAIR_FEE * req["repair"]["break"].size()
+
+
+## 손님이 낼 돈의 기준 (수리는 공임 + 부품값)
+static func pay_base() -> int:
+	return repair_fee(request()) + spent() if request().has("repair") else request()["budget"]
+
+
 static func settle(result: Dictionary) -> Array:
-	var budget: int = request()["budget"]
+	var budget: int = pay_base()
 	var sat: int = roundi(budget * PAY_RATE[result["stars"]] / 100.0) - budget   # 실망하면 깎아서 냄
 	var pay: int = max(0, budget + sat)
 	var tip: int = result["stars"] * budget * TIP_RATE[level() - 1] / 100

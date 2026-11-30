@@ -112,7 +112,7 @@ class Request extends Mode:
 				text(460, ly, ln, 24)
 				ly -= 34
 			ly -= 14
-		text(460, 380, ("수리비는 %d만 원 드릴게요." if req.has("repair") else "부품값은 %d만 원 안에서요." if req.has("upgrade") else "예산은 %d만 원 정도 생각하고 있어요.") % req["budget"], 20, GOLD)
+		text(460, 380, "고장 하나 고칠 때마다 %d만 원, 부품값은 따로 드릴게요." % Game.REPAIR_FEE if req.has("repair") else ("부품값은 %d만 원 안에서요." if req.has("upgrade") else "예산은 %d만 원 정도 생각하고 있어요.") % req["budget"], 20, GOLD)
 		var kind := Rules.kind_of(req)
 		var y := 290.0   # 아래로 차례차례: 줄이 길면 폭(800) 안에서 줄바꿈하고 다음 줄은 그만큼 밀림 → 겹치거나 튀어나가지 않음
 		var rows := []
@@ -621,7 +621,10 @@ class Pause extends Mode:
 			y = row(y, "싫어함", Game.dislike_text(req), PINK)
 		if req.has("used"):
 			y = row(y, "부품", "중고도 괜찮아요" if req["used"] == "ok" else "새 제품만!", GREEN if req["used"] == "ok" else PINK)
-		y = row(y, "예산", "%d만 원  (남은 %d만)" % [req["budget"], Game.money_left()], INK if Game.money_left() >= 0 else PINK)
+		if req.has("repair"):
+			y = row(y, "수리비", "고장당 공임 %d만 + 부품값 따로" % Game.REPAIR_FEE, INK)
+		else:
+			y = row(y, "예산", "%d만 원  (남은 %d만)" % [req["budget"], Game.money_left()], INK if Game.money_left() >= 0 else PINK)
 		say(MEMO[0] + 30, y - 6, "손님이 한 말", 24, QUIET)
 		y -= 8
 		for line in Game.lines():
@@ -1125,7 +1128,7 @@ class Burn extends Mode:
 			button(BTN_STOP, "멈추기", VIOLET, 33)
 			return
 		var msg: String = {"good": "✓ 딱 좋아요! 안정성 확인", "early": "✗ 너무 일찍 멈췄어요", "hot": "✗ 너무 오래 돌려서 과열", "crash": "✗ 화면이 멈췄어요! 클럭이 칩 한계를 넘었어요"}[Game.burn]
-		var v := Game.burn_money(Game.request()["budget"])
+		var v := Game.burn_money(Game.pay_base())
 		text_c([0, 220, 1280, 260], msg, 33, GREEN if Game.burn == "good" else PINK)
 		text_c([0, 160, 1280, 200], "%s  %+d만" % [Game.BURN[Game.burn], v], 22, GREEN if v > 0 else PINK)
 		text_c([0, 60, 1280, 100], "화면을 눌러 손님에게 보여 주기", 22, QUIET)
