@@ -178,7 +178,7 @@ class Result extends Mode:
 		if not req["forbidden"].is_empty():
 			wanted.append("싫어함: " + ", ".join(req["forbidden"].map(func(i): return DB.ITEMS[i]["name"])))
 		if req.has("use"):
-			wanted.append("성능: " + Bench.short(Bench.run(Bench.parts_of(Game.computer()), req["use"])) + "  (" + Bench.describe(req["use"]) + ")")
+			wanted.append("성능: " + Bench.short(Bench.run(Bench.parts_of(Game.computer()), req["use"])))   # 용도 설명은 의뢰 메모에 있으니 결과만
 		else:
 			wanted.append("PC 성능: " + "★".repeat(req["perf"]) + " 이상")
 
@@ -236,18 +236,17 @@ class Result extends Mode:
 		panel([628, 458, 792, 632], true)
 		put("face_%s_%s" % [Game.request()["face"], mood], [640, 470, 780, 620])
 		panel([800, 470, 1250, 620], true)
-		var rows := [""]
-		for w in result["line"].split(" "):   # 말풍선 너비에 맞춰 줄바꿈
-			if rows[-1].length() + w.length() > 20:
-				rows.append("")
-			rows[-1] = (rows[-1] + " " + w).strip_edges()
-		for j in min(rows.size(), 4):
-			text(820, 590 - j * 30, rows[j], 18)
-		text(640, 430, "손님이 사실 원했던 것", 18, PINK)
-		for j in wanted.size():
-			text(640, 395 - j * 34, wanted[j], 17)
+		var bub: Array = wrap_text(result["line"], 410, 22)   # 말풍선 너비에 맞춰 줄바꿈
+		for j in min(bub.size(), 4):
+			text(820, 590 - j * 32, bub[j], 22)
+		var y2 := 420.0   # 오른쪽 열: 위에서부터 차례로 쌓음 (겹치지 않게)
+		text(640, y2, "손님이 사실 원했던 것", 22, PINK)
+		for w in wanted:
+			for ln in wrap_text(w, 610, 22):
+				y2 -= 32
+				text(640, y2, ln, 22)
 		var cx := 640.0   # 이번 PC 솜씨표: 초록 = 잘함 · 분홍 = 다음엔 여기만 (점수는 그대로, 보여 주기만)
-		var cy := 395.0 - wanted.size() * 34 - 12
+		var cy := y2 - 50
 		for c in craft():
 			var w := text_w(c[0], 22) + 32
 			if cx + w > 1260:
@@ -255,13 +254,19 @@ class Result extends Mode:
 				cy -= 42
 			chip(cx, cy, c[0], c[1])
 			cx += w
-		if not Game.new_achv.is_empty():
-			text(640, 100, "업적 달성! " + ", ".join(Game.new_achv.map(func(k): return "%s +%d만" % [Game.ACHV[k][0], Game.ACHV[k][2]])), 22, GOLD)
+		y2 = cy - 30 if not craft().is_empty() else y2 - 20
+		var notes := []
 		if Game.last_gift != "":   # 만족한 손님의 선물 → 다음 손님 책상에 써 볼 수 있음
-			text(640, 140, "손님이 선물을 두고 갔어요: %s (창고로)" % DB.ITEMS[Game.last_gift]["name"], 22, GOLD)
+			notes.append(["손님 선물: %s (창고로)" % DB.ITEMS[Game.last_gift]["name"], GOLD])
+		if not Game.new_achv.is_empty():
+			notes.append(["업적 달성! " + ", ".join(Game.new_achv.map(func(k): return "%s +%d만" % [Game.ACHV[k][0], Game.ACHV[k][2]])), GOLD])
 		if Game.streak >= 2:
-			text(640, 172, "연속 만점 %d번째! 다음 손님도 만점이면 팁이 더 커져요" % Game.streak, 18, PINK)
-		text(640, 40, "화면을 눌러 다음 손님 받기" if Game.order_index + 1 < Game.todays_requests().size() else "화면을 눌러 영업 마감", 18, DIM)
+			notes.append(["연속 만점 %d번째! 다음도 만점이면 팁이 더 커져요" % Game.streak, PINK])
+		for nt in notes:
+			for ln in wrap_text(nt[0], 610, 22):
+				y2 -= 32
+				text(640, maxf(y2, 76), ln, 22, nt[1])
+		text(640, 40, "화면을 눌러 다음 손님 받기" if Game.order_index + 1 < Game.todays_requests().size() else "화면을 눌러 영업 마감", 22, DIM)
 
 
 class DayEnd extends Mode:
