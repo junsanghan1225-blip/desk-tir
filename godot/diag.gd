@@ -7,6 +7,7 @@ const VIEW_POS := [0, 1, 2, 4, 5, 3]   # 탭 순서: 정면 · 뒷면 · 속 확
 const TILES2 := [[20, 330, 630, 626], [650, 330, 1260, 626], [20, 20, 630, 316], [650, 20, 1260, 316]]   # 보드 위: 8핀 · 프런트 패널 · RAM 배치 · CMOS
 const BTN_BACK := [12, 648, 172, 714]
 const BTN_HINT := [1036, 648, 1136, 714]
+const BTN_DONE := [1146, 648, 1270, 714]   # 수리 끝나면 여기서 바로 납품
 ## 힌트 3단계: 어느 쪽 → 어느 화면 → 정확히 어디 (FAULT_INFO의 '어디서 보이나')
 const AREA := {"psu_switch": "전원", "front_panel": "전원", "eps_power": "전원", "gpu_power": "전원",
 	"monitor_mb": "화면 연결", "ram_seat": "메모리(RAM)", "ram_channel": "메모리(RAM)", "xmp_off": "메모리(RAM)",
@@ -116,6 +117,9 @@ func down(x: float, y: float, _right: bool) -> void:
 		return
 	if inside(x, y, BTN_HINT):
 		next_hint()
+		return
+	if inside(x, y, BTN_DONE):
+		m.done()
 		return
 	for i in VIEWS.size():
 		if inside(x, y, view_rect(i)):
@@ -725,6 +729,7 @@ func draw() -> void:
 	frame("ui_panel", [-12, BAR, 1292, H + 12])
 	button(BTN_BACK, "◀ 조립", VIOLET)
 	button(BTN_HINT, "힌트 %d" % hint_step if hint_step > 0 and hint_for in faults() else "힌트", GOLD if not faults().is_empty() else DIM)
+	button(BTN_DONE, "납품하기", PINK)
 	draw_hint()
 	var blink := hint_step >= 2 and hint_for in faults() and fmod(Time.get_ticks_msec() / 400.0, 2.0) < 1.0
 	for i in VIEWS.size():
