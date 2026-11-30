@@ -555,18 +555,18 @@ class Boot extends Mode:
 
 
 class Pause extends Mode:
-	## 일시정지 (ll 버튼 · 왼쪽 위 손님 이름 · ESC · 안드로이드 뒤로). 주문 중이면 왼쪽에 '의뢰 메모'(핵심만 크게).
-	const BOX := [340, 140, 940, 600]
-	const MEMO := [20, 20, 810, 700]
-	const MENU := [826, 90, 1254, 450]
+	## 일시정지 (ll 버튼 · 왼쪽 위 손님 이름 · ESC · 안드로이드 뒤로): 화면을 가리지 않게 아래쪽 가로 바.
+	## 주문 중이면 '의뢰 메모'가 왼쪽 위 손님 이름 아래로 내려옴. 버튼 밖을 누르면 닫힘.
+	const BAR_R := [-12, -12, 1292, 84]
+	const MEMO := [12, 100, 800, BAR - 4]   # 위는 상단 바에 붙고, 아래는 내용만큼 (최대 하단 바 위까지)
 	const BUTTONS := [["resume", "계속하기"], ["storage", "창고"], ["dex", "도감 · 업적"], ["title", "타이틀로"], ["quit", "게임 종료"]]
 
 	func _init() -> void:
 		overlay = true
 
 	func btn_rect(i: int) -> Array:
-		var y := 380 - i * 56
-		return [850, y - 46, 1230, y] if in_order() else [440, y - 46, 840, y]
+		var x := 14 + i * 252
+		return [x, 14, x + 240, 70]
 
 	func in_order() -> bool:
 		return m.stack.size() > 1 and m.stack[0] in [m.modes["shop"], m.modes["desk"], m.modes["build"], m.modes["wire"]]
@@ -581,6 +581,8 @@ class Pause extends Mode:
 					"storage": m.push("storage")
 					"title": m.go("title")
 					_: m.get_tree().quit()
+				return
+		m.pop()   # 바 · 메모 밖(또는 ll · 손님 이름 다시)을 누르면 닫힘
 
 	var big := 33     # 의뢰 메모 글자 크기: 메모에 다 들어가는 가장 큰 크기로 맞춤
 	var small := 28
@@ -624,24 +626,21 @@ class Pause extends Mode:
 		return y - 6
 
 	func draw() -> void:
-		dim()
-		if not in_order():
-			panel(BOX, true)
-			text(BOX[0] + 30, BOX[3] - 40, "일시정지", 28, PINK)
-		else:
+		if in_order():   # 의뢰 메모: 손님 이름 아래로 드롭다운
 			var req := Game.request()
-			panel(MEMO, true)
-			text(MEMO[0] + 30, MEMO[3] - 38, "의뢰 메모  ·  " + req["customer"], 33, PINK)
 			dry = true
+			var end := 0.0
 			for sz in [[33, 28], [30, 26], [28, 24], [26, 22], [22, 22]]:   # 넘치면 한 단계씩 작게 (최소 22)
 				big = sz[0]
 				small = sz[1]
-				if memo(req) >= MEMO[1] + 10:
+				end = memo(req)
+				if end >= MEMO[1] + 10:
 					break
 			dry = false
+			panel([MEMO[0], maxf(MEMO[1], end - 28), MEMO[2], MEMO[3]], true)
+			text(MEMO[0] + 30, MEMO[3] - 38, "의뢰 메모  ·  " + req["customer"], 30, PINK)
 			memo(req)
-			panel(MENU)   # 메뉴도 판 위에 (뒤 화면 글씨와 안 겹치게)
-			text(MENU[0] + 24, MENU[3] - 40, "일시정지", 28, PINK)
+		frame("ui_panel", BAR_R)   # 하단 가로 바
 		for i in BUTTONS.size():
 			button(btn_rect(i), BUTTONS[i][1], PINK if i == 0 else VIOLET)
 
