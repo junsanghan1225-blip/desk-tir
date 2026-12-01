@@ -41,6 +41,9 @@ const WALL := [250, 232, 1030, 640]   # 뒷벽
 
 
 func draw_shop(sign := true) -> void:
+	if DB._has("pixellab/shop_bg"):   # PixelLab 가게 배경이 있으면 그걸로
+		put("shop_bg", [0, 0, 1280, H])
+		return
 	box([0, 0, 1280, H], Color8(10, 7, 22))
 	poly([Vector2(0, H), Vector2(WALL[0], WALL[3]), Vector2(WALL[2], WALL[3]), Vector2(1280, H)], Color8(16, 11, 34))   # 천장
 	poly([Vector2(0, 0), Vector2(WALL[0], WALL[1]), Vector2(WALL[0], WALL[3]), Vector2(0, H)], Color8(30, 20, 60))     # 왼벽
@@ -150,6 +153,10 @@ func tones(face: String) -> Array:   # [옷 색, 피부 색] 초상화에서 뽑
 
 
 func draw_guest(face: String, x: float, bob := 0.0, alpha := 1.0) -> void:
+	var g := face.replace("face_", "guest_")   # PixelLab 상반신 그림이 있으면 그걸로 (얼굴 아이콘도 같은 그림에서 잘라 씀)
+	if DB._has("pixellab/" + g):
+		put(g, [x - 170, COUNTER_Y - 40 + bob, x + 170, COUNTER_Y + 380 + bob], Color(1, 1, 1, alpha))
+		return
 	var tn := tones(face)
 	var y0 := COUNTER_Y - 40 + bob
 	var sh := y0 + 200   # 어깨 높이

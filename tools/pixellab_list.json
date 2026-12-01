@@ -24,13 +24,13 @@
   "id": "shop_bg",
   "kind": "scene",
   "w": 400,
-  "h": 225,
+  "h": 224,
   "prompt": "interior of a small cozy PC repair and desk setup shop at night, seen from behind the counter, back wall with shelves of colorful parts boxes, pink neon sign reading DESK TIR, door with green OPEN neon sign on the left wall, dark purple walls, pink and cyan neon glow, empty space in the center for a customer"
  },
  {
   "id": "guest_student_neutral",
   "kind": "char",
-  "w": 250,
+  "w": 248,
   "h": 300,
   "face": "face_student_neutral",
   "prompt": "waist-up portrait of a young Korean university freshman, messy short dark hair, grey hoodie, facing the viewer, calm neutral expression"
@@ -56,7 +56,7 @@
  {
   "id": "guest_office_neutral",
   "kind": "char",
-  "w": 250,
+  "w": 248,
   "h": 300,
   "face": "face_office_neutral",
   "prompt": "waist-up portrait of a Korean office worker in their 30s working from home, glasses, cardigan over a shirt, facing the viewer, calm neutral expression"
@@ -82,7 +82,7 @@
  {
   "id": "guest_grad_neutral",
   "kind": "char",
-  "w": 250,
+  "w": 248,
   "h": 300,
   "face": "face_grad_neutral",
   "prompt": "waist-up portrait of a Korean graduate student who loves plants, ponytail, green apron with a small leaf pin, facing the viewer, calm neutral expression"
@@ -108,7 +108,7 @@
  {
   "id": "guest_dev_neutral",
   "kind": "char",
-  "w": 250,
+  "w": 248,
   "h": 300,
   "face": "face_dev_neutral",
   "prompt": "waist-up portrait of a tired Korean software developer, dark circles under eyes, black hoodie, headphones around neck, facing the viewer, calm neutral expression"
@@ -134,7 +134,7 @@
  {
   "id": "guest_writer_neutral",
   "kind": "char",
-  "w": 250,
+  "w": 248,
   "h": 300,
   "face": "face_writer_neutral",
   "prompt": "waist-up portrait of a Korean web novel writer in their 20s, bob haircut, oversized sweater, pencil behind ear, facing the viewer, calm neutral expression"
@@ -160,7 +160,7 @@
  {
   "id": "guest_grandma_neutral",
   "kind": "char",
-  "w": 250,
+  "w": 248,
   "h": 300,
   "face": "face_grandma_neutral",
   "prompt": "waist-up portrait of a kind Korean grandmother, short permed grey hair, floral blouse and knitted vest, facing the viewer, calm neutral expression"
@@ -186,7 +186,7 @@
  {
   "id": "guest_streamer_neutral",
   "kind": "char",
-  "w": 250,
+  "w": 248,
   "h": 300,
   "face": "face_streamer_neutral",
   "prompt": "waist-up portrait of a young Korean beginner streamer, bright dyed pink hair, cat-ear headset, colorful jacket, facing the viewer, calm neutral expression"
@@ -212,7 +212,7 @@
  {
   "id": "guest_progamer_neutral",
   "kind": "char",
-  "w": 250,
+  "w": 248,
   "h": 300,
   "face": "face_progamer_neutral",
   "prompt": "waist-up portrait of a Korean teenage pro gamer hopeful, team jersey, gaming headset on head, confident, facing the viewer, calm neutral expression"
@@ -238,7 +238,7 @@
  {
   "id": "guest_designer_neutral",
   "kind": "char",
-  "w": 250,
+  "w": 248,
   "h": 300,
   "face": "face_designer_neutral",
   "prompt": "waist-up portrait of a Korean graphic designer, stylish beret, black turtleneck, round glasses, facing the viewer, calm neutral expression"
@@ -264,7 +264,7 @@
  {
   "id": "guest_cafe_neutral",
   "kind": "char",
-  "w": 250,
+  "w": 248,
   "h": 300,
   "face": "face_cafe_neutral",
   "prompt": "waist-up portrait of a friendly Korean neighborhood cafe owner, brown apron, rolled-up sleeves, short beard, facing the viewer, calm neutral expression"
@@ -290,7 +290,7 @@
  {
   "id": "guest_professor_neutral",
   "kind": "char",
-  "w": 250,
+  "w": 248,
   "h": 300,
   "face": "face_professor_neutral",
   "prompt": "waist-up portrait of a retired Korean professor, neat white hair, glasses, tweed jacket with elbow patches, facing the viewer, calm neutral expression"
@@ -316,7 +316,7 @@
  {
   "id": "guest_granddaughter_neutral",
   "kind": "char",
-  "w": 250,
+  "w": 248,
   "h": 300,
   "face": "face_granddaughter_neutral",
   "prompt": "waist-up portrait of a Korean girl in her early 20s, long straight hair, casual denim jacket, facing the viewer, calm neutral expression"
