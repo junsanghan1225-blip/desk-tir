@@ -1041,5 +1041,15 @@
   "w": 48,
   "h": 48,
   "prompt": "dark inset inventory slot square with a subtle purple inner edge"
+ },
+ {
+  "id": "diag_back",
+  "kind": "scene",
+  "init": "diag_back",
+  "strength": 150,
+  "w": 400,
+  "h": 400,
+  "pview": "side",
+  "prompt": "realistic photo-like rear panel of a black steel ATX PC tower case seen straight-on, brushed metal I/O shield at top left with blue USB 3.0 ports, ethernet port, HDMI and DisplayPort, black USB 2.0 ports, green pink blue audio jacks, 120mm exhaust fan with chrome wire grill at top right, seven PCIe expansion slot covers with vent slits, plain flat steel panel with small vent holes elsewhere, black ATX power supply at the bottom with honeycomb fan grill, IEC power socket and red rocker switch, silver thumbscrews, subtle metal reflections"
  }
 ]

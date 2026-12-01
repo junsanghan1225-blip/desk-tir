@@ -293,7 +293,7 @@ func spr(name: String, cx: float, cy: float) -> void:
 ## 소품은 DB.skin으로 새 화풍 그림. 비율이 조금 다른 PixelLab 그림은 비율을 지켜 바닥 가운데에 맞춤
 func put(name: String, r: Array, tint := Color.WHITE) -> void:
 	var s := DB.skin(name)
-	if s.begins_with("pixellab/"):
+	if s.begins_with("pixellab/") and not (name.begins_with("inb_ram") or name == "inb_ssd"):   # 램 · SSD는 슬롯에 꼭 맞게 늘림 (비율 유지하면 슬롯보다 짧아 보임)
 		var t := DB.tex(s).get_size()
 		var k: float = min((r[2] - r[0]) / t.x, (r[3] - r[1]) / t.y)
 		if name.begins_with("top_") or name.begins_with("inb_gpu"):   # 위에서 본 소품 · 팬이 보이는 그래픽카드는 비스듬한 그림이라 위로 솟게 (자리 높이의 1.8배까지)
