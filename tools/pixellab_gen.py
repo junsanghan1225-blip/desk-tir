@@ -11,7 +11,7 @@ LIST = os.path.join(ROOT, "tools", "pixellab_list.json")
 OUT = os.path.join(ROOT, "resource", "pixellab")
 URL = "https://api.pixellab.ai/v1/generate-image-pixflux"
 SIZE = 256   # 기본 크기 (2026-12-01 결정)
-STYLE = "pixel art, game item icon, centered, single object"   # 모든 그림 공통 화풍
+STYLE = "pixel art, game item icon, three-quarter view from slightly above, centered, single object"   # 모든 그림 공통 화풍
 
 
 def gen(item, key):
