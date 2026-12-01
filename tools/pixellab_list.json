@@ -1023,7 +1023,8 @@
   "base": "case1",
   "init": "front_case1",
   "strength": 0,
-  "view": "front view at eye level, standing upright, no table"
+  "view": "straight-on flat front view at eye level, only the front panel visible, no side panel visible, standing upright, tall tower filling the canvas, no table",
+  "pview": "side"
  },
  {
   "id": "case2",
@@ -1033,8 +1034,10 @@
   "id": "front_case2",
   "base": "case2",
   "init": "front_case2",
-  "strength": 0,
-  "view": "front view at eye level, standing upright, no table"
+  "strength": 60,
+  "view": "straight-on flat front view at eye level, only the front panel visible, no side panel visible, standing upright, tall tower filling the canvas, no table",
+  "pview": "side",
+  "full": true
  },
  {
   "id": "case3",
@@ -1044,8 +1047,10 @@
   "id": "front_case3",
   "base": "case3",
   "init": "front_case3",
-  "strength": 0,
-  "view": "front view at eye level, standing upright, no table"
+  "strength": 60,
+  "view": "straight-on flat front view at eye level, only the front panel visible, no side panel visible, standing upright, tall tower filling the canvas, no table",
+  "pview": "side",
+  "full": true
  },
  {
   "id": "case4",
@@ -1055,8 +1060,10 @@
   "id": "front_case4",
   "base": "case4",
   "init": "front_case4",
-  "strength": 0,
-  "view": "front view at eye level, standing upright, no table"
+  "strength": 60,
+  "view": "straight-on flat front view at eye level, only the front panel visible, no side panel visible, standing upright, tall tower filling the canvas, no table",
+  "pview": "side",
+  "full": true
  },
  {
   "id": "case5",
@@ -1067,7 +1074,8 @@
   "base": "case5",
   "init": "front_case5",
   "strength": 0,
-  "view": "front view at eye level, standing upright, no table"
+  "view": "straight-on flat front view at eye level, only the front panel visible, no side panel visible, standing upright, tall tower filling the canvas, no table",
+  "pview": "side"
  },
  {
   "id": "case6",
@@ -1077,8 +1085,10 @@
   "id": "front_case6",
   "base": "case6",
   "init": "front_case6",
-  "strength": 0,
-  "view": "front view at eye level, standing upright, tall tower filling the canvas, no table"
+  "strength": 60,
+  "view": "straight-on flat front view at eye level, only the front panel visible, no side panel visible, standing upright, tall tower filling the canvas, no table",
+  "pview": "side",
+  "full": true
  },
  {
   "id": "case7",
@@ -1089,7 +1099,8 @@
   "base": "case7",
   "init": "front_case7",
   "strength": 0,
-  "view": "front view at eye level, standing upright, no table"
+  "view": "straight-on flat front view at eye level, only the front panel visible, no side panel visible, standing upright, tall tower filling the canvas, no table",
+  "pview": "side"
  },
  {
   "id": "case8",
@@ -1100,6 +1111,7 @@
   "base": "case8",
   "init": "front_case8",
   "strength": 0,
-  "view": "front view at eye level, standing upright, no table"
+  "view": "straight-on flat front view at eye level, only the front panel visible, no side panel visible, standing upright, tall tower filling the canvas, no table",
+  "pview": "side"
  }
 ]

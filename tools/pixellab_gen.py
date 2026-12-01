@@ -61,6 +61,8 @@ def gen(item, key, items):
         if not extra["init_image_strength"]:   # 0이면 밑그림 없이 크기만 맞춤 (밑그림이 모양을 망칠 때)
             del extra["init_image"], extra["init_image_strength"]
     w, h = item.get("w", SIZE), item.get("h", SIZE)
+    if item.get("pview"):   # PixelLab 카메라 각도 (side = 정면, 2026-12-01 케이스 정면이 비스듬히 나와서)
+        extra = {**extra, "view": item["pview"]}
     if item.get("top"):
         extra = {"view": "high top-down", "color_image": b64(os.path.join(OUT, item["color"] + ".png"))}
     if item.get("desk"):   # 게임 속 실제 비율 정면 그림(real/<id>)과 같은 비율, 긴 쪽 256
