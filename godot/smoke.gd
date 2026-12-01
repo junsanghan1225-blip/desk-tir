@@ -380,6 +380,11 @@ func run() -> void:
 	Game.order_index = Game.todays_requests().find(Game.todays_requests().filter(func(q): return q.has("twist"))[0])
 	main.go("request")
 	await shot("3b_request_twist")
+	Game.upgrades.erase("premium")             # 기본 부품으론 못 깨는 의뢰: 해금 힌트
+	Game.order_index = Game.todays_requests().find(Game.todays_requests().filter(func(q): return q.get("needs", "") != "")[0])
+	main.go("request")
+	await shot("3g_request_needs")
+	Game.order_index = Game.todays_requests().find(Game.todays_requests().filter(func(q): return q.has("twist"))[0])
 	Game.checkouts = 1
 	check(not Game.call_due(), "특이 조건 의뢰엔 전화 없음 (신경 쓸 거리 하나만)")
 	Game.day = 5

@@ -118,6 +118,8 @@ class Request extends Mode:
 		var rows := []
 		if req.has("use"):
 			rows.append(["용도 메모: " + Bench.describe(req["use"]), CYAN])
+		if Game.needs_text(req) != "":   # 기본 부품으론 못 깸 → 가게를 키울 이유
+			rows.append(["기본 부품으론 부족해요 · '%s' 해금 필요" % Game.needs_text(req), GOLD])
 		if Game.need_text(req) != "":
 			rows.append(["꼭 필요: " + Game.need_text(req), GOLD])
 		if Game.twist_text(req) != "":
@@ -621,6 +623,8 @@ class Pause extends Mode:
 			y = row(y, "싫어함", Game.dislike_text(req), PINK)
 		if req.has("used"):
 			y = row(y, "부품", "중고도 괜찮아요" if req["used"] == "ok" else "새 제품만!", GREEN if req["used"] == "ok" else PINK)
+		if Game.needs_text(req) != "":
+			y = row(y, "해금", "'%s'이 있어야 맞출 수 있어요" % Game.needs_text(req), GOLD)
 		if req.has("repair"):
 			y = row(y, "수리비", "고장당 공임 %d만 + 부품값 따로" % Game.REPAIR_FEE, INK)
 		else:

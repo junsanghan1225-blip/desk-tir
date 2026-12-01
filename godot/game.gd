@@ -107,6 +107,14 @@ static func todays_requests() -> Array:
 	return DB.REQUESTS.filter(func(r): return r["day"] == day)
 
 
+## 이 의뢰를 깨려면 해금해야 하는 가게 업그레이드 이름 ("" = 필요 없음 · 이미 해금)
+static func needs_text(req: Dictionary) -> String:
+	var u: String = req.get("needs", "")
+	if u == "" or upgrades.has(u):
+		return ""
+	return DB.UPGRADES[u]["name"]
+
+
 ## 지금 수리 의뢰를 하는 중인지 (손님이 없을 때도 안전)
 static func repairing() -> bool:
 	return not mine and order_index < todays_requests().size() and request().has("repair")

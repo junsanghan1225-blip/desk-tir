@@ -207,6 +207,12 @@ func _initialize() -> void:
 	ok(Game.money - burn_m0 - burn_p[0] - burn_p[1] == Game.burn_money(Game.request()["budget"]) and Game.burn_money(100) == 4 and Game.bill.any(func(b): return b[0] == Game.BURN["good"]), "번인 보너스 정산")
 	Game.burn = "hot"
 	ok(Game.burn_money(100) == -4, "번인 과열 감점")
+	var pro: Dictionary = DB.REQUESTS.filter(func(q): return q.get("needs", "") == "premium")[0]
+	Game.upgrades.erase("premium")
+	ok(Game.needs_text(pro) == "하이엔드 부품 거래처", "해금 힌트")
+	Game.upgrades["premium"] = true
+	ok(Game.needs_text(pro) == "", "해금하면 힌트 없음")
+	Game.upgrades.erase("premium")
 	Game.burn = ""
 	Game.computer().oc = 9   # 칩이 못 버티는 클럭에서 번인을 건너뛰면 반드시 A/S
 	Game.skip_burn()
