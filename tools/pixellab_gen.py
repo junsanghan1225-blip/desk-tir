@@ -166,9 +166,9 @@ def crop_face(src, dst):
     from PIL import Image
     im = Image.open(src)
     w, h = im.size
-    s = int(w * 0.62)   # ponytail: 머리 위치는 고정 비율로 어림, 어긋나면 kind별 값으로
+    s = int(w * 0.9)   # 어깨까지 (0.62는 얼굴만 꽉 차서 너무 큼, 2026-12-01)  ponytail: 머리 위치는 고정 비율로 어림, 어긋나면 kind별 값으로
     x = (w - s) // 2
-    im.crop((x, int(h * 0.04), x + s, int(h * 0.04) + s)).save(dst)
+    im.crop((x, 0, x + s, s)).save(dst)
 
 
 def main():
