@@ -205,6 +205,13 @@ func _initialize() -> void:
 	var burn_m0 := Game.money
 	var burn_p := Game.settle({"stars": 2})
 	ok(Game.money - burn_m0 - burn_p[0] - burn_p[1] == Game.burn_money(Game.request()["budget"]) and Game.burn_money(100) == 4 and Game.bill.any(func(b): return b[0] == Game.BURN["good"]), "번인 보너스 정산")
+	var ov := PCBuild.full()
+	ok(not ov.overloaded() and ov.live and ov.smoke == 0.0, "새 PC: 과부하 없음 · 연기 없음")
+	ov.fumes["zap"] = true
+	ov.smoke_tick(2.0)
+	ov.live = false
+	ov.smoke_tick(2.0)
+	ok(is_equal_approx(ov.smoke, 2.0 * PCBuild.SMOKE_RATE) and ov.fumes.is_empty() and ov.post()[0] == -1, "켠 채 만지면 연기, 스위치 O면 멈추고 안 켜짐")
 	Game.burn = "hot"
 	ok(Game.burn_money(100) == -4, "번인 과열 감점")
 	var pro: Dictionary = DB.REQUESTS.filter(func(q): return q.get("needs", "") == "premium")[0]

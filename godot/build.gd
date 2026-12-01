@@ -243,6 +243,8 @@ func down(x: float, y: float, right: bool) -> void:
 	if back:
 		back_down(x, y)
 		return
+	if Game.repairing() and pc.live and tool != "driver" and touching(x, y):
+		zap()
 	if Game.repairing() and repair_down(x, y):
 		return
 	if pc.has("CASE") and inside(x, y, BTN_SHOW):
@@ -275,6 +277,8 @@ func down(x: float, y: float, right: bool) -> void:
 			toast = "드라이버: 나사를 눌러 조이기 · 다시 누르면 풀기" if tool == "driver" else ""
 			sfx("click")
 			return
+	if tool != "" and inside(x, y, CASE_AREA) and Game.repairing() and pc.live and placed_at(x, y).size() > 0:
+		zap()
 	if tool != "" and inside(x, y, CASE_AREA) and use_tool(x, y):
 		return
 	if deliver_here() and inside(x, y, BTN_DIAG) or Game.repairing() and inside(x, y, BTN_REPAIR_DONE):
@@ -288,6 +292,8 @@ func down(x: float, y: float, right: bool) -> void:
 		if not pc.bios_done:   # 새 PC 첫 전원: 가끔 어딘가 헐거움
 			pc.shake()
 		post = pc.post()
+		if Game.repairing() and pc.live and pc.overloaded():   # 용량 넘게 켜면 파워가 달아오름
+			pc.fumes["over"] = true
 		if post[0] < 4:   # 안 켜지면 고장 난 중고가 들통남
 			for e in pc.used.values():
 				if e.get("dead", false) and e["paid"] > 0:
@@ -413,6 +419,8 @@ func up(x: float, y: float) -> void:
 	var h := held
 	held = []
 	post = []
+	if h[0] == "part" and Game.repairing() and pc.live and inside(x, y, CASE_AREA):
+		zap()
 	if h[0] == "back":
 		back_up(h, x, y)
 		return
@@ -1008,9 +1016,16 @@ func draw_side() -> void:
 		["전원선", pc.has("PSU") and pc.cable_targets().all(func(c): return c == "front" or pc.cables.has(c))], ["전원 버튼선", pc.cables.has("front")],
 		["나사 조이기", not pc.screws.is_empty() and pc.loose().is_empty()]]
 	if Game.repairing():   # 수리: 진행 막대 · 예상 성능은 답을 알려 주니 숨김 (증상 → 직접 찾기)
-		var rl := wrap_text("수리 중: 전원을 켜서 증상을 보고, 원인을 찾아 직접 고쳐요. 증상이 헷갈리면 '진단'", 1270 - x0)
-		for i in min(rl.size(), 4):
+		var rl := wrap_text("수리 중: 만지기 전엔 뒷면 스위치를 O로! 전원 테스트 땐 I로. 증상이 헷갈리면 '진단'", 1270 - x0)
+		for i in min(rl.size(), 3):
 			text(x0, 600 - i * 30, rl[i], 22, GOLD)
+		text(x0, 500, "전원: " + ("켜짐 (I) · 만지면 위험" if pc.live else "꺼짐 (O) · 안전"), 22, PINK if pc.live else GREEN)
+		if pc.smoke > 0:
+			text(x0, 466, "%s %d%%" % [pc.smoke_word(), roundi(pc.smoke)], 22, PINK)
+			var fl := pc.fumes.keys().map(func(f): return PCBuild.FUME_FIX[f])
+			for i in min(fl.size(), 2):
+				text(x0, 436 - i * 24, fl[i], 16, GOLD)
+		draw_power(x0, 316)
 	else:
 		draw_progress(steps, x0)
 	draw_leds(x0)
@@ -1028,13 +1043,13 @@ func draw_progress(steps: Array, x0: int) -> void:
 		text(x0, 536 - i * 26, nl[i], 22, GOLD)
 	var b := Bench.run(Bench.parts_of(pc), Game.request().get("use", {}))
 	text(x0, 456, "예상 " + Bench.short(b), 22, GREEN if b["ok"] else GOLD)
-	text(x0, 426, "전력 %dW / %sW" % [pc.watt(), pc.capacity() if pc.capacity() else "?"], 16, PINK if pc.capacity() and pc.watt() > pc.capacity() else INK)
 	var extra := []
 	if pc.dual_channel():
 		extra.append("듀얼 채널 +1")
 	if pc.throttled():
 		extra.append("쿨러 부족 -3")
-	text(x0, 396, "  ·  ".join(extra), 14, GOLD)
+	text(x0, 426, "  ·  ".join(extra), 14, GOLD)
+	draw_power(x0, 316)
 
 
 func draw_leds(x0: int) -> void:
@@ -1111,6 +1126,7 @@ func draw() -> void:
 		draw_cables()
 		if Game.repairing():
 			draw_repair_bits()
+			draw_smoke()
 		draw_screws()
 		draw_seat_hints()
 		draw_clicks()
@@ -1139,6 +1155,52 @@ func draw() -> void:
 		text(INV_W + 20, 54, toast, 16, PINK)
 
 
+# ---------- 수리: 전원이 켜진 채 부품을 만지면 합선 → 연기 ----------
+func touching(x: float, y: float) -> bool:   # 케이스 말고 부품 · 보드 · 선을 건드렸는지
+	var hit := placed_at(x, y)
+	return (not hit.is_empty() and hit[0] != "CASE") or not cable_at(Vector2(x, y)).is_empty()
+
+
+func zap() -> void:
+	var pc := Game.pc
+	if not pc.fumes.has("zap"):
+		sfx("error")
+		m.shake(5.0, 200)
+	pc.fumes["zap"] = true
+
+
+## 연기: 짙을수록 많이 · 진하게 피어오름 (그림은 임시)
+func draw_smoke() -> void:
+	var s: float = Game.pc.smoke
+	if s <= 0:
+		return
+	var t := Time.get_ticks_msec() / 1000.0
+	var n := 3 + int(s / 5.0)
+	for i in n:
+		var k := fmod(t * 0.25 + i * 0.618, 1.0)   # 아래에서 위로 올라가며 옅어짐
+		var x := 400.0 + fmod(i * 137.0, 420.0) + sin(t + i) * 18.0
+		var y := 180.0 + k * 400.0
+		circle(x, y, 18.0 + k * 40.0, Color(0.55, 0.55, 0.58, (0.08 + s / 260.0) * (1.0 - k)))
+
+
+## 총 전력 막대: 파워 용량 대비 (넘으면 과부하 표시. 조립 · 수리 둘 다)
+func draw_power(x0: int, y: int) -> void:
+	var pc := Game.pc
+	var cap := pc.capacity()
+	var w := pc.watt()
+	var over := pc.overloaded()
+	text(x0, y + 30, "총 전력 %dW / %s" % [w, "%dW" % cap if cap else "파워 없음"], 16, PINK if over else INK)
+	box([x0, y, 1258, y + 14], DARK)
+	if cap > 0:
+		var f := minf(1.0, float(w) / cap)
+		box([x0, y, x0 + (1258 - x0) * f, y + 14], PINK if over else GOLD if f > 0.85 else GREEN)
+	outline([x0, y, 1258, y + 14], DIM, 2)
+	if over:
+		text(x0, y - 16, "과부하! 용량의 %d%%" % roundi(100.0 * w / cap), 16, PINK)
+	else:
+		text(x0, y - 16, "12V 전류 %.1fA%s" % [w / 12.0, "  ·  %d%%" % roundi(100.0 * w / cap) if cap else ""], 16, QUIET)
+
+
 # ---------- 수리: 본체 뒷면 (진단 화면의 뒷면 그림을 그대로 쓰고, 여기서는 손으로 고침) ----------
 func back_down(x: float, y: float) -> void:
 	var dg = m.modes["diag"]
@@ -1152,12 +1214,19 @@ func back_up(h: Array, x: float, y: float) -> void:
 	var dg = m.modes["diag"]
 	var pc := Game.pc
 	if h[1] == "switch":
-		if y - h[2] < 20:   # 위로 밀어 올려야 켜짐 (화면 좌표는 위가 +y)
-			toast = "스위치를 위(I)로 밀어 올려요" if pc.faults.has("psu_switch") else "스위치는 켜져 있어요 (I)"
-		elif pc.faults.erase("psu_switch"):
-			toast = "딸깍! 파워 스위치를 I(켜짐)로"
+		var on := pc.live and not pc.faults.has("psu_switch")
+		if y - h[2] <= -20 and on:   # 아래로 내리면 O (꺼짐): 이제 안전하게 만짐
+			pc.live = false
+			toast = "딸깍! 파워 스위치 O (꺼짐). 이제 안전하게 만져요"
+			sfx("snap")
+		elif y - h[2] >= 20 and not on:   # 위로 밀어 올리면 I (화면 좌표는 위가 +y)
+			pc.faults.erase("psu_switch")
+			pc.live = true
+			toast = "딸깍! 파워 스위치 I (켜짐). 켠 채로 부품을 만지면 위험해요"
 			sfx("snap")
 			m.shake(3.0)
+		else:
+			toast = "스위치를 아래(O)로 내려 끄기" if on else "스위치를 위(I)로 밀어 올려 켜기"
 	elif h[1] == "monitor":
 		if not pc.faults.has("monitor_mb"):
 			toast = "모니터 선은 그래픽카드 단자에 잘 꽂혀 있어요"
@@ -1180,7 +1249,7 @@ func draw_back() -> void:
 	frame("ui_panel", [790, 440, 1260, 610])   # 진단용 설명 대신 손으로 하는 법
 	text(810, 584, "본체 뒷면", 22, PINK)
 	text(810, 548, "모니터 선: 끌어서 옮겨 꽂기", 22, INK)
-	text(810, 514, "파워 스위치: 위로 밀기", 22, INK)
+	text(810, 514, "파워 스위치: 위 I 켜기 · 아래 O 끄기", 22, INK)
 	text(810, 470, "파워 %dW" % Game.pc.capacity() if Game.pc.has("PSU") else "파워 없음", 22, GOLD)
 	if not held.is_empty() and held[0] == "back" and held[1] == "monitor":   # 들고 있는 선 머리
 		var p := m.mouse

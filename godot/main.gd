@@ -161,7 +161,9 @@ func shake(px := 4.0, ms := 150) -> void:
 	shake_end = Time.get_ticks_msec() + ms
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if Game.repairing() and stack[0] == modes["build"]:   # 수리 중 연기는 작업대에 있을 때만 짙어짐
+		Game.pc.smoke_tick(delta)
 	position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake_px if Time.get_ticks_msec() < shake_end else Vector2.ZERO
 	queue_redraw()
 

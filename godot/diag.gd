@@ -405,7 +405,7 @@ func draw_back() -> void:
 	polyline([Vector2(503, 100), Vector2(503, 28), Vector2(1270, 28)], Color8(20, 18, 28), 14)   # 아래로 빠져 콘센트로
 	box([476, 98, 530, 142], Color8(30, 28, 40))
 	# 스위치 (I = 켜짐 위 / O = 꺼짐 아래)
-	var off: bool = faults().has("psu_switch")
+	var off: bool = faults().has("psu_switch") or not Game.pc.live
 	box(PSU_SWITCH, Color8(20, 18, 28))
 	var mid: float = (PSU_SWITCH[1] + PSU_SWITCH[3]) / 2.0
 	box([PSU_SWITCH[0] + 8, (PSU_SWITCH[1] + 6) if off else mid, PSU_SWITCH[2] - 8, mid if off else (PSU_SWITCH[3] - 6)], Color8(220, 60, 70))
@@ -559,6 +559,7 @@ func draw_board() -> void:
 func open_solder() -> void:
 	solder = true
 	iron_on = false
+	Game.pc.fumes.erase("iron")
 	temp = 25.0
 	stage = 0
 	melt = [0.0, 0.0]
@@ -576,6 +577,8 @@ func solder_down(x: float, y: float) -> void:
 		return
 	if inside(x, y, BTN_IRON):
 		iron_on = not iron_on
+		if not iron_on:
+			Game.pc.fumes.erase("iron")
 		sfx("click")
 		return
 	if inside(x, y, BTN_NEWCAP) and stage == 1:
@@ -608,8 +611,8 @@ func solder_tick(dt: float) -> void:
 		burn[holding] += dt
 		if burn[holding] > 1.0 and not burnt[holding]:
 			burnt[holding] = true
-			Game.money -= 5
-			toast = "앗, 너무 오래 대서 기판이 탔어요! (가게 돈 -5만)"
+			Game.pc.fumes["iron"] = true
+			toast = "앗, 너무 오래 대서 기판이 타요! 인두를 끄기 전까지 연기가 짙어져요"
 			sfx("error")
 	if melt[0] >= 1.0 and melt[1] >= 1.0:
 		if stage == 0:

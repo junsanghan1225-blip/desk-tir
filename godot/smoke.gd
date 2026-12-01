@@ -510,5 +510,30 @@ func run() -> void:
 	tap(rb.battery_rect())
 	check(Game.pc.faults.is_empty() and Game.spent() == spent0 + Game.CMOS_PRICE, "팬 선 · 배터리 직접 %s" % [Game.pc.faults])
 	await shot("8t_repair_fan_cmos_done")
+	Game.pc.smoke = 0.0                        # 화재: 켠 채 만지면 연기 → 스위치 O로 내리면 멈춤 → 남은 연기만큼 확률로 불
+	Game.pc.fumes.clear()
+	Game.pc.live = true
+	tap(rb.zone("GPU"))
+	check(Game.pc.fumes.has("zap"), "켠 채 만지면 합선")
+	Game.pc.smoke_tick(10.0)
+	check(Game.pc.smoke >= 29.0, "안 고치면 연기가 짙어짐 %.1f" % Game.pc.smoke)
+	await shot("8u_repair_smoke")
+	tap(rb.BTN_SHOW)
+	rb.down(sw.x, sw.y + 40, false)
+	rb.up(sw.x, sw.y)
+	await shot("8v_repair_switch_off")
+	tap(rb.BTN_SHOW)
+	var s0: float = Game.pc.smoke
+	Game.pc.smoke_tick(5.0)
+	tap(rb.zone("GPU"))
+	check(not Game.pc.live and Game.pc.smoke == s0 and Game.pc.fumes.is_empty(), "스위치 O면 연기가 멈추고 만져도 안전")
+	Game.pc.smoke = 100.0
+	var fire_m := Game.money
+	Game.settle({"stars": 3})
+	check(Game.bill.any(func(b): return "불" in b[0] and b[1] == -Game.pc_value() and b[1] < 0), "연기 100%%면 불 → PC값 배상 %s" % [Game.bill])
+	Game.pc.smoke = 0.0
+	Game.pc.parts["GPU"] = "gpu6"               # 450W 카드 + 400W 파워 → 과부하 막대
+	check(Game.pc.overloaded(), "과부하 %d/%d" % [Game.pc.watt(), Game.pc.capacity()])
+	await shot("8w_power_over")
 	print("godot smoke ok  (가게 돈 %d만)" % money)
 	quit()

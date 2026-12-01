@@ -31,7 +31,12 @@ const SCREWS := {"MB": 4, "COOLER": 4, "GPU": 1, "SSD": 1, "PSU": 2}
 var used := {}                 # 중고 부품이 꽂힌 자리("GPU" · "RAM1" …) -> {id, cond(상태 %), paid(산 값), known(상태 확인함)}
 var pin_bent := false          # 그래픽카드를 너무 세게 꽂아 보드 PCIe 슬롯 핀이 휨 → 그래픽 성능 -10% (보드를 바꾸면 풀림)
 var new_cmos := false          # 수리: 새 CMOS 배터리(CR2032)를 끼움 → 부품값 1만 (손님 부담)
-var cmos_out := false          # 헌 배터리를 빼 둔 상태
+var cmos_out := false
+var live := true               # 파워 스위치 I (전기 들어옴). 수리할 땐 뒷면 스위치를 O로 내리고 만져야 안전
+var smoke := 0.0               # 수리 중 실수로 난 연기 0~100%. 납품하면 이 확률로 손님 집에서 불
+var fumes := {}                # 지금 연기를 내는 원인: zap(켠 채 만짐) · iron(인두에 기판 탐) · over(파워 과부하로 켬)
+const SMOKE_RATE := 3.0        # 원인 하나당 초당 연기 %
+const FUME_FIX := {"zap": "켠 채 만짐 → 뒷면 스위치 O", "iron": "기판이 탐 → 인두 끄기", "over": "파워 과부하 → 스위치 O · 큰 파워로"}          # 헌 배터리를 빼 둔 상태
 var faults := {}               # 수리 의뢰 고장: 이름 -> true (FAULTS). 손님 PC에만 있다
 
 ## 고장 도감: [이름, 증상, 단서, 고치는 법 · 실제 팁]
@@ -351,6 +356,24 @@ func watt() -> int:
 	return total
 
 
+## 연기: 원인을 안 고치면 시간 따라 짙어짐 (고치면 멈춤, 이미 난 연기는 남음)
+func smoke_tick(dt: float) -> void:
+	if not live:
+		fumes.erase("zap")
+		fumes.erase("over")
+	if fumes.has("over") and watt() <= capacity():
+		fumes.erase("over")
+	smoke = minf(100.0, smoke + SMOKE_RATE * fumes.size() * dt)
+
+
+func smoke_word() -> String:
+	return "" if smoke <= 0 else "탄 냄새" if smoke < 20 else "옅은 연기" if smoke < 50 else "진한 연기"
+
+
+func overloaded() -> bool:
+	return has("PSU") and watt() > capacity()
+
+
 func capacity() -> int:
 	return spec("PSU")["capacity"] if has("PSU") else 0
 
@@ -415,7 +438,7 @@ func post() -> Array:
 		return [-1, "메인보드가 없어요"]
 	if faults.has("cap_bulge"):
 		return [-1, "전원 버튼을 눌러도 반응이 없어요 (살짝 탄 냄새)"]
-	if faults.has("psu_switch") or faults.has("front_panel"):   # 증상만 알려 준다 (원인은 진단 화면에서)
+	if faults.has("psu_switch") or not live or faults.has("front_panel"):   # 증상만 알려 준다 (원인은 진단 화면에서)
 		return [-1, "전원 버튼을 눌러도 아무 반응이 없어요"]
 	if not has("PSU") or not cables.has("24pin"):
 		return [-1, "전원이 안 들어와요 (파워 · 24핀 확인)"]
@@ -481,7 +504,7 @@ static func level_of(fs: Array) -> int:
 
 
 func to_dict() -> Dictionary:
-	return {"parts": parts, "ram": ram, "cables": cables.keys(), "lever_open": lever_open, "paste": paste, "paste_amt": paste_amt, "chip": chip, "chip_known": chip_known, "bios_done": bios_done, "wobbly": wobbly, "shaken": shaken, "xmp": xmp, "oc": oc, "faults": faults.keys(), "screws": screws, "ties": ties.keys(), "routes": routes.keys().map(func(c): return [c, routes[c].map(func(p): return [p.x, p.y])]), "snarl": snarl, "used": used, "new_cmos": new_cmos, "pin_bent": pin_bent, "cmos_out": cmos_out}
+	return {"parts": parts, "ram": ram, "cables": cables.keys(), "lever_open": lever_open, "paste": paste, "paste_amt": paste_amt, "chip": chip, "chip_known": chip_known, "bios_done": bios_done, "wobbly": wobbly, "shaken": shaken, "xmp": xmp, "oc": oc, "faults": faults.keys(), "screws": screws, "ties": ties.keys(), "routes": routes.keys().map(func(c): return [c, routes[c].map(func(p): return [p.x, p.y])]), "snarl": snarl, "used": used, "new_cmos": new_cmos, "pin_bent": pin_bent, "cmos_out": cmos_out, "live": live, "smoke": smoke, "fumes": fumes.keys()}
 
 
 static func from_dict(d: Dictionary) -> PCBuild:
@@ -503,6 +526,10 @@ static func from_dict(d: Dictionary) -> PCBuild:
 	b.new_cmos = d.get("new_cmos", false)
 	b.pin_bent = d.get("pin_bent", false)
 	b.cmos_out = d.get("cmos_out", false)
+	b.live = d.get("live", true)
+	b.smoke = d.get("smoke", 0.0)
+	for f in d.get("fumes", []):
+		b.fumes[f] = true
 	for f in d.get("faults", []):
 		b.faults[f] = true
 	for t in b.parts:   # 예전 저장: 다 조인 것으로
