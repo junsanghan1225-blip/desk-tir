@@ -733,7 +733,7 @@
  },
  {
   "id": "monitor_pivot",
-  "prompt": "tall narrow 24 inch monitor turned sideways in portrait orientation, screen taller than wide, showing code, on a stand",
+  "prompt": "tall narrow 24 inch monitor rotated to portrait orientation facing straight forward, screen taller than wide, flat front view, showing code, on a simple stand",
   "desk": true
  },
  {
