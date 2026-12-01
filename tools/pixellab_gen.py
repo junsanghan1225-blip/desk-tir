@@ -62,6 +62,8 @@ def gen(item, key, items):
         if not extra["init_image_strength"]:   # 0이면 밑그림 없이 크기만 맞춤 (밑그림이 모양을 망칠 때)
             del extra["init_image"], extra["init_image_strength"]
     w, h = item.get("w", SIZE), item.get("h", SIZE)
+    if "init" in item and "base" not in item:   # 기준 그림 없이 예전 그림만 밑그림으로 (뒷면처럼 단자 자리가 게임과 맞아야 할 때)
+        extra = {"init_image": b64(old_sprite(item["init"]), (w, h)), "init_image_strength": item.get("strength", 300)}
     if item.get("pview"):   # PixelLab 카메라 각도 (side = 정면, 2026-12-01 케이스 정면이 비스듬히 나와서)
         extra = {**extra, "view": item["pview"]}
     if item.get("top"):
