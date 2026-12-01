@@ -101,7 +101,7 @@
  },
  {
   "id": "lamp_warm",
-  "prompt": "warm yellow articulated desk lamp glowing softly"
+  "prompt": "articulated metal desk lamp with a warm yellow lamp head and round base"
  },
  {
   "id": "light_bar",
@@ -149,13 +149,15 @@
   "id": "top_mug",
   "base": "mug",
   "init": "top_mug",
-  "view": "seen from the front standing on a desk"
+  "strength": 0,
+  "view": "seen from directly above, top-down view on a desk"
  },
  {
   "id": "top_lamp_warm",
   "base": "lamp_warm",
   "init": "top_lamp_warm",
-  "view": "seen from the front standing on a desk"
+  "strength": 0,
+  "view": "seen from directly above, top-down view on a desk"
  },
  {
   "id": "shop_bg",

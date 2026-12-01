@@ -11,7 +11,7 @@ LIST = os.path.join(ROOT, "tools", "pixellab_list.json")
 OUT = os.path.join(ROOT, "resource", "pixellab")
 URL = "https://api.pixellab.ai/v1/generate-image-pixflux"
 SIZE = 256   # 기본 크기 (2026-12-01 결정)
-STYLE = "pixel art, game item icon, centered, single object"
+STYLE = "pixel art, game item icon, centered, single object, clean product only, no glow, no light rays, no shadow"
 LOOK = {   # kind별 공통 문구 (없으면 아이콘)
     "char": "pixel art character portrait, centered, plain background",
     "scene": "pixel art game background, wide room view, no people",
@@ -52,13 +52,14 @@ def gen(item, key, items):
         init = os.path.join(OUT, base["id"] + ".png") if item["init"] == "@base" else old_sprite(item["init"])
         item = {**item, "prompt": f"{base['prompt']}, {item['view']}"}
         item["w"], item["h"] = (base["w"], base["h"]) if item["init"] == "@base" else fit(init)
-        extra = {"init_image": b64(init, (item["w"], item["h"])), "init_image_strength": item.get("strength", 300),
+        extra = {"init_image": b64(init, (item["w"], item["h"])), "init_image_strength": item.get("strength", 30),   # 낮을수록 모양은 새로, 크기·자리만 예전 그림 (2026-12-01 결정)
                  "color_image": b64(os.path.join(OUT, base["id"] + ".png"))}
+        if not extra["init_image_strength"]:   # 0이면 밑그림 없이 크기만 맞춤 (밑그림이 모양을 망칠 때)
+            del extra["init_image"], extra["init_image_strength"]
     w, h = item.get("w", SIZE), item.get("h", SIZE)
-    clear = w * h <= 200 * 200   # PixelLab 투명 배경은 넓이 200x200까지만
     scene = item.get("kind") == "scene"
-    clear = clear and not scene
-    bg = "" if clear or scene else ", on a plain flat solid magenta background"
+    clear = not scene   # PixelLab 투명 배경 (256 이상도 됨, 2026-12-01 확인) → 둘레 번짐 없음
+    bg = ""
     style = LOOK.get(item.get("kind"), ("" if extra else ICON_VIEW + ", ") + STYLE)
     body = {"description": f"{item['prompt']}, {style}{bg}",
             "image_size": {"width": w, "height": h},
@@ -73,22 +74,9 @@ def gen(item, key, items):
     with open(os.path.join(OUT, item["id"] + ".png"), "wb") as f:
         f.write(base64.b64decode(data))
     path = os.path.join(OUT, item["id"] + ".png")
-    if not clear and not scene:
-        cut_bg(path)
     if "face" in item:   # 다른 화면의 얼굴 아이콘은 같은 그림의 머리 부분을 잘라서 (똑같은 사람)
         crop_face(path, os.path.join(OUT, item["face"] + ".png"))
     return res.get("usage", {})
-
-
-def cut_bg(path, tol=60):
-    """테두리에서 이어진 배경색을 투명으로 (가운데 물체 안의 같은 색은 안 건드림)."""
-    from PIL import Image, ImageDraw   # ponytail: 큰 그림일 때만 Pillow 필요 (pip install pillow)
-    im = Image.open(path).convert("RGBA")
-    w, h = im.size
-    for xy in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)]:
-        if im.getpixel(xy)[3]:
-            ImageDraw.floodfill(im, xy, (0, 0, 0, 0), thresh=tol)
-    im.save(path)
 
 
 def crop_face(src, dst):
