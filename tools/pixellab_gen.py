@@ -68,6 +68,8 @@ def gen(item, key, items):
     scene = item.get("kind") == "scene"
     clear = not scene   # PixelLab 투명 배경 (256 이상도 됨, 2026-12-01 확인) → 둘레 번짐 없음
     bg = ""
+    if item.get("solid"):   # 얇고 어두운 그림은 투명 배경이면 몸통까지 지워져서 회색 바탕으로 뽑고 모서리부터 지움
+        clear, bg = False, ", on a plain flat light gray background"
     view = "" if "base" in item or item.get("top") else FLAT_VIEW if item.get("flat") else DESK_VIEW if item.get("desk") else ICON_VIEW
     style = LOOK.get(item.get("kind"), (view + ", " if view else "") + STYLE)
     body = {"description": f"{item['prompt']}, {style}{bg}",
@@ -83,7 +85,7 @@ def gen(item, key, items):
     with open(os.path.join(OUT, item["id"] + ".png"), "wb") as f:
         f.write(base64.b64decode(data))
     path = os.path.join(OUT, item["id"] + ".png")
-    if clear:
+    if clear or item.get("solid"):
         cut_corners(path)
     if item.get("desk"):
         desk_post(item["id"])

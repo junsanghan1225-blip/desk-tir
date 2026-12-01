@@ -20,10 +20,6 @@
   "prompt": "large high-end graphics card with three fans, black shroud with silver accents"
  },
  {
-  "id": "cpu",
-  "prompt": "square desktop CPU processor chip with silver metal lid, top view"
- },
- {
   "id": "ram",
   "prompt": "desktop DDR4 RAM stick with black heatspreader and green circuit board"
  },
@@ -133,22 +129,10 @@
   "prompt": "white Japanese lucky cat figurine with raised paw"
  },
  {
-  "id": "inb_gpu3",
-  "base": "gpu_high",
-  "init": "inb_gpu3",
-  "view": "seen from the side as installed horizontally in a PC case, long and thin"
- },
- {
   "id": "inb_ram1",
   "base": "ram",
   "init": "inb_ram1",
   "view": "seen from directly above standing in a motherboard slot, very thin vertical strip"
- },
- {
-  "id": "inb_cool2",
-  "base": "cooler_tower",
-  "init": "inb_cool2",
-  "view": "seen from the front as mounted on a motherboard, fan facing the viewer"
  },
  {
   "id": "shop_bg",
@@ -760,5 +744,110 @@
   "id": "laptop_gaming_pro",
   "prompt": "open thick high-end gaming laptop with glowing vents and RGB keyboard",
   "desk": true
+ },
+ {
+  "id": "gpu1",
+  "prompt": "entry-level graphics card with one fan, short black plastic shroud"
+ },
+ {
+  "id": "inb_gpu1",
+  "base": "gpu1",
+  "init": "inb_gpu1",
+  "view": "seen from the side as installed horizontally in a PC case, long and thin"
+ },
+ {
+  "id": "gpu4",
+  "prompt": "slim compact graphics card with two small fans, thin black shroud"
+ },
+ {
+  "id": "inb_gpu4",
+  "base": "gpu4",
+  "init": "inb_gpu4",
+  "view": "seen from the side as installed horizontally in a PC case, long and thin"
+ },
+ {
+  "id": "gpu2",
+  "prompt": "mid-range graphics card with two fans, dark gray shroud with blue accents"
+ },
+ {
+  "id": "inb_gpu2",
+  "base": "gpu2",
+  "init": "inb_gpu2",
+  "view": "seen from the side as installed horizontally in a PC case, long and thin"
+ },
+ {
+  "id": "gpu5",
+  "prompt": "white graphics card with two fans, white shroud and white backplate"
+ },
+ {
+  "id": "inb_gpu5",
+  "base": "gpu5",
+  "init": "inb_gpu5",
+  "view": "seen from the side as installed horizontally in a PC case, long and thin"
+ },
+ {
+  "id": "gpu3",
+  "prompt": "large high-end graphics card with three fans, black shroud with silver accents"
+ },
+ {
+  "id": "inb_gpu3",
+  "base": "gpu3",
+  "init": "inb_gpu3",
+  "view": "seen from the side as installed horizontally in a PC case, long and thin",
+  "strength": 30,
+  "solid": true
+ },
+ {
+  "id": "gpu6",
+  "prompt": "huge flagship graphics card with three fans, very thick black and gold shroud with an RGB light strip"
+ },
+ {
+  "id": "inb_gpu6",
+  "base": "gpu6",
+  "init": "inb_gpu6",
+  "view": "seen from the side as installed horizontally in a PC case, long and thin",
+  "strength": 30,
+  "solid": true
+ },
+ {
+  "id": "cool1",
+  "prompt": "small stock CPU cooler, one round black fan on a short aluminum heatsink"
+ },
+ {
+  "id": "inb_cool1",
+  "base": "cool1",
+  "init": "inb_cool1",
+  "view": "seen from the front as mounted on a motherboard, fan facing the viewer"
+ },
+ {
+  "id": "cool2",
+  "prompt": "tower CPU air cooler with aluminium fins, copper heatpipes and one black fan"
+ },
+ {
+  "id": "inb_cool2",
+  "base": "cool2",
+  "init": "inb_cool2",
+  "view": "seen from the front as mounted on a motherboard, fan facing the viewer"
+ },
+ {
+  "id": "cool3",
+  "prompt": "all-in-one liquid CPU cooler, black pump block with two tubes leading to a 240mm radiator with two fans"
+ },
+ {
+  "id": "inb_cool3",
+  "base": "cool3",
+  "init": "inb_cool3",
+  "view": "seen from the front as mounted on a motherboard, fan facing the viewer"
+ },
+ {
+  "id": "cpu",
+  "prompt": "flat square desktop CPU processor chip, thin silver metal lid on a green circuit substrate, very thin"
+ },
+ {
+  "id": "inb_cpu",
+  "base": "cpu",
+  "init": "inb_cpu",
+  "view": "seen from directly above, flat square chip facing straight up, not rotated",
+  "strength": 30
  }
 ]
