@@ -1058,5 +1058,95 @@
   "id": "monitor_arm_gas",
   "prompt": "silver aluminum gas spring monitor arm with a desk clamp at the bottom, short pole and a long articulated gas spring arm ending in a small square VESA plate, no monitor attached",
   "desk": true
+ },
+ {
+  "id": "rgb_bar",
+  "prompt": "long thin horizontal RGB LED light bar glowing in rainbow gradient colors",
+  "wall": true
+ },
+ {
+  "id": "wall_light",
+  "prompt": "vertical cyan LED tube wall light with a white mounting bracket",
+  "wall": true
+ },
+ {
+  "id": "neon_sign",
+  "prompt": "neon sign showing the code symbol </> in bright cyan and pink glass tubes on a clear acrylic backboard",
+  "wall": true
+ },
+ {
+  "id": "neon_heart",
+  "prompt": "pink heart shaped neon sign in glass tubes on a clear acrylic backboard",
+  "wall": true
+ },
+ {
+  "id": "frame",
+  "prompt": "framed synthwave poster of a sunset over a purple grid city, thin black frame",
+  "wall": true
+ },
+ {
+  "id": "poster_game",
+  "prompt": "framed retro game poster with a pixel spaceship flying through stars",
+  "wall": true
+ },
+ {
+  "id": "poster_city",
+  "prompt": "framed 80s city pop poster with ocean and palm trees at sunset, pastel colors",
+  "wall": true
+ },
+ {
+  "id": "shelf",
+  "prompt": "wooden floating wall shelf holding a few books, a small figure and a small speaker",
+  "wall": true
+ },
+ {
+  "id": "shelf_white",
+  "prompt": "white floating wall shelf holding a small ceramic vase and minimal objects",
+  "wall": true
+ },
+ {
+  "id": "cork",
+  "prompt": "cork board with pinned paper notes and polaroid photos, wooden frame",
+  "wall": true
+ },
+ {
+  "id": "whiteboard",
+  "prompt": "small whiteboard with a to-do list written in blue and red marker, silver frame",
+  "wall": true
+ },
+ {
+  "id": "wall_clock",
+  "prompt": "simple round minimalist wall clock without numbers, white face, black hands",
+  "wall": true
+ },
+ {
+  "id": "pegboard",
+  "prompt": "black metal pegboard with hooks holding headphones, small tools and cables",
+  "wall": true
+ },
+ {
+  "id": "neon_gg",
+  "prompt": "neon sign spelling GG in bright green glass tubes on a clear acrylic backboard",
+  "wall": true
+ },
+ {
+  "id": "acoustic",
+  "prompt": "grid of dark gray acoustic foam panels with wedge pattern",
+  "wall": true
+ },
+ {
+  "id": "hex_light",
+  "prompt": "cluster of hexagon LED light panels glowing in purple, cyan and pink",
+  "wall": true
+ },
+ {
+  "id": "world_map",
+  "prompt": "world map poster with a few red push pins, thin wooden frame",
+  "wall": true
+ },
+ {
+  "id": "vinyl_frame",
+  "prompt": "square frame holding a vinyl record album with colorful cover art",
+  "wall": true
  }
 ]

@@ -19,6 +19,7 @@ LOOK = {   # kind별 공통 문구 (없으면 아이콘)
 }
 DESK_VIEW = "front view at eye level, standing alone, no table, no desk surface"   # 책상 소품 정면 = 쇼핑 그림 (2026-12-01 결정)
 TOP_VIEW = "seen from above at an angle, the same object only, no table, no other objects, no logo"   # 책상 위에서 본 그림 (정면 그림과 같은 제품)
+WALL_VIEW = "straight-on flat front view, hung on a wall, facing the viewer, no wall, no perspective"   # 벽 장식 (2026-12-01)
 FLAT_VIEW = "low angle front view, lying flat, very thin low profile, top surface barely visible, standing alone, no table"   # 키보드·마우스처럼 납작한 소품
 ICON_VIEW = "three-quarter view from slightly above"   # 아이콘 시점 (각도별 그림은 view로 따로)   # 모든 그림 공통 화풍
 
@@ -68,6 +69,8 @@ def gen(item, key, items):
         extra = {**extra, "view": item["pview"]}
     if item.get("top"):
         extra = {"view": "high top-down", "color_image": b64(os.path.join(OUT, item["color"] + ".png"))}
+    if item.get("wall"):   # 벽 장식: 예전 그림 비율, 긴 쪽 256
+        w, h = fit(old_sprite(item["id"]), SIZE)
     if item.get("desk"):   # 게임 속 실제 비율 정면 그림(real/<id>)과 같은 비율, 긴 쪽 256
         w, h = item.get("w") or fit(old_sprite(item["id"]), SIZE)[0], item.get("h") or fit(old_sprite(item["id"]), SIZE)[1]   # 빈 그림이 나오면 h를 키워서
         extra = {"view": "side"}
@@ -78,7 +81,7 @@ def gen(item, key, items):
         clear, bg = False, item.get("bg", ", on a plain flat light gray background")   # 흰 제품은 어두운 바탕으로 ("bg")
     if item.get("full"):   # 메인보드처럼 칸을 꽉 채우는 그림은 배경 없음
         clear, bg = False, ", fills the whole canvas edge to edge"
-    view = "" if "base" in item or item.get("top") else FLAT_VIEW if item.get("flat") else DESK_VIEW if item.get("desk") else ICON_VIEW
+    view = "" if "base" in item or item.get("top") else WALL_VIEW if item.get("wall") else FLAT_VIEW if item.get("flat") else DESK_VIEW if item.get("desk") else ICON_VIEW
     style = LOOK.get(item.get("kind"), (view + ", " if view else "") + STYLE)
     body = {"description": f"{item['prompt']}, {style}{bg}",
             "image_size": {"width": w, "height": h},
