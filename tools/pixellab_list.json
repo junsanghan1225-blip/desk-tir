@@ -89,8 +89,9 @@
  },
  {
   "id": "mouse_gaming",
-  "prompt": "black wireless gaming mouse on a dark mouse pad, small RGB stripe",
-  "desk": true
+  "prompt": "black wireless gaming mouse sitting on a thin dark mouse pad, small RGB stripe",
+  "desk": true,
+  "flat": true
  },
  {
   "id": "headset",
@@ -470,7 +471,7 @@
  },
  {
   "id": "monitor",
-  "prompt": "24 inch black computer monitor with simple stand, glowing screen",
+  "prompt": "24 inch black computer monitor with simple black stand, dark glossy black screen",
   "desk": true
  },
  {
@@ -480,7 +481,7 @@
  },
  {
   "id": "monitor_white",
-  "prompt": "slim white computer monitor with thin bezels and white stand, plain unbranded, no logo",
+  "prompt": "slim white computer monitor with thin bezels and a simple white stand, plain blank chin without any logo or emblem",
   "desk": true
  },
  {
@@ -496,7 +497,8 @@
  {
   "id": "tablet",
   "prompt": "black pen drawing tablet with stylus pen",
-  "desk": true
+  "desk": true,
+  "flat": true
  },
  {
   "id": "webcam",
@@ -506,27 +508,33 @@
  {
   "id": "keyboard",
   "prompt": "plain black office membrane keyboard",
-  "desk": true
+  "desk": true,
+  "flat": true
  },
  {
   "id": "gaming_kb",
   "prompt": "black mechanical gaming keyboard with rainbow RGB backlit keys",
-  "desk": true
+  "desk": true,
+  "flat": true
  },
  {
   "id": "kb_white",
-  "prompt": "white mechanical keyboard with round keycaps",
-  "desk": true
+  "prompt": "full size mechanical keyboard with white keycaps on a silver gray frame",
+  "desk": true,
+  "flat": true,
+  "h": 64
  },
  {
   "id": "kb_mini",
   "prompt": "compact 60 percent mini mechanical keyboard, pastel keycaps",
-  "desk": true
+  "desk": true,
+  "flat": true
  },
  {
   "id": "mouse_vertical",
   "prompt": "black ergonomic vertical mouse",
-  "desk": true
+  "desk": true,
+  "flat": true
  },
  {
   "id": "lamp_cool",
@@ -550,7 +558,7 @@
  },
  {
   "id": "speaker",
-  "prompt": "pair of small wooden bookshelf speakers",
+  "prompt": "single small wooden bookshelf speaker with one woofer and one tweeter",
   "desk": true
  },
  {

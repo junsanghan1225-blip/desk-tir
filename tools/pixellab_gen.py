@@ -16,8 +16,9 @@ LOOK = {   # kind별 공통 문구 (없으면 아이콘)
     "char": "pixel art character portrait, centered, plain background",
     "scene": "pixel art game background, wide room view, no people",
 }
-DESK_VIEW = "front view from slightly above, standing alone, no table, no desk surface"   # 책상 소품: 쇼핑·책상 같은 그림 (2026-12-01 결정)
-PX_PER_CM = 5.5   # 게임 책상 축척 (db.gd size_of)
+DESK_VIEW = "front view at eye level, standing alone, no table, no desk surface"   # 책상 소품 정면 = 쇼핑 그림 (2026-12-01 결정)
+TOP_VIEW = "seen from above at an angle, the same object only, no table, no other objects, no logo"   # 책상 위에서 본 그림 (정면 그림과 같은 제품)
+FLAT_VIEW = "low angle front view, lying flat, very thin low profile, top surface barely visible, standing alone, no table"   # 키보드·마우스처럼 납작한 소품
 ICON_VIEW = "three-quarter view from slightly above"   # 아이콘 시점 (각도별 그림은 view로 따로)   # 모든 그림 공통 화풍
 
 
@@ -59,10 +60,16 @@ def gen(item, key, items):
         if not extra["init_image_strength"]:   # 0이면 밑그림 없이 크기만 맞춤 (밑그림이 모양을 망칠 때)
             del extra["init_image"], extra["init_image_strength"]
     w, h = item.get("w", SIZE), item.get("h", SIZE)
+    if item.get("top"):
+        extra = {"view": "high top-down", "color_image": b64(os.path.join(OUT, item["color"] + ".png"))}
+    if item.get("desk"):   # 게임 속 실제 비율 정면 그림(real/<id>)과 같은 비율, 긴 쪽 256
+        w, h = item.get("w") or fit(old_sprite(item["id"]), SIZE)[0], item.get("h") or fit(old_sprite(item["id"]), SIZE)[1]   # 빈 그림이 나오면 h를 키워서
+        extra = {"view": "side"}
     scene = item.get("kind") == "scene"
     clear = not scene   # PixelLab 투명 배경 (256 이상도 됨, 2026-12-01 확인) → 둘레 번짐 없음
     bg = ""
-    style = LOOK.get(item.get("kind"), ("" if extra else (DESK_VIEW if item.get("desk") else ICON_VIEW) + ", ") + STYLE)
+    view = "" if "base" in item or item.get("top") else FLAT_VIEW if item.get("flat") else DESK_VIEW if item.get("desk") else ICON_VIEW
+    style = LOOK.get(item.get("kind"), (view + ", " if view else "") + STYLE)
     body = {"description": f"{item['prompt']}, {style}{bg}",
             "image_size": {"width": w, "height": h},
             "no_background": clear,
@@ -76,6 +83,8 @@ def gen(item, key, items):
     with open(os.path.join(OUT, item["id"] + ".png"), "wb") as f:
         f.write(base64.b64decode(data))
     path = os.path.join(OUT, item["id"] + ".png")
+    if clear:
+        cut_corners(path)
     if item.get("desk"):
         desk_post(item["id"])
     if "face" in item:   # 다른 화면의 얼굴 아이콘은 같은 그림의 머리 부분을 잘라서 (똑같은 사람)
@@ -84,18 +93,30 @@ def gen(item, key, items):
 
 
 def desk_post(pid):
-    """책상 소품: 같은 그림을 실제 폭(cm)에 맞춰 top_<id>로, 색 있는 소품은 색상만 돌려 __c1~3."""
+    """책상 소품: 정면 그림(색 기준)으로 같은 제품을 위에서 본 그림 top_<id>를 따로 뽑음. 색 있는 소품은 색상만 돌려 __c1~3."""
     from PIL import Image
-    w_cm = next(i["w_cm"] for i in json.load(open(os.path.join(ROOT, "data", "items.json"), encoding="utf-8")) if i["id"] == pid)
-    im = Image.open(os.path.join(OUT, pid + ".png")).convert("RGBA")
-    im = im.crop(im.getbbox())
-    w = round(w_cm * PX_PER_CM)
-    top = im.resize((w, max(1, round(im.height * w / im.width))), Image.NEAREST if w >= im.width else Image.BOX)
-    top.save(os.path.join(OUT, "top_" + pid + ".png"))
+    items = json.load(open(LIST, encoding="utf-8"))
+    it = next(i for i in items if i["id"] == pid)
+    top = {"id": "top_" + pid, "top": True, "prompt": it["prompt"] + ", " + TOP_VIEW}   # 비스듬히 위에서 (2026-12-01 결정), 게임이 폭에 맞춰 그림
+    key = os.environ.get("PIXELLAB_API_KEY", "").strip()
+    gen({**top, "color": pid}, key, items)
     if os.path.exists(os.path.join(ROOT, "resource", "top_" + pid + "__c1.png")):
         for k in (1, 2, 3):   # ponytail: 색 바꾸기는 색상 회전 90·180·270도, 정해진 색이 필요하면 kind별 표로
-            for src, name in ((im, pid), (top, "top_" + pid)):
-                hue(src, k * 64).save(os.path.join(OUT, f"{name}__c{k}.png"))
+            for name in (pid, "top_" + pid):
+                hue(Image.open(os.path.join(OUT, name + ".png")).convert("RGBA"), k * 64).save(os.path.join(OUT, f"{name}__c{k}.png"))
+
+
+def cut_corners(path, tol=40):
+    """투명 배경인데 가끔 단색 바탕이 깔려 나오면 모서리에서 이어진 바탕만 지움."""
+    from PIL import Image, ImageDraw
+    im = Image.open(path).convert("RGBA")
+    w, h = im.size
+    corners = [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)]
+    if sum(1 for xy in corners if im.getpixel(xy)[3]) >= 3:
+        for xy in corners:
+            if im.getpixel(xy)[3]:
+                ImageDraw.floodfill(im, xy, (0, 0, 0, 0), thresh=tol)
+        im.save(path)
 
 
 def hue(im, shift):
