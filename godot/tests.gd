@@ -399,10 +399,10 @@ func _initialize() -> void:
 	# --- PixelLab 아이콘 대응표: 모든 id가 실제 물건이고 그림이 있으면 그걸 씀 ---
 	for id in DB.PX:
 		ok(DB.ITEMS.has(id) or DB.PARTS.has(id), "PX 대응표 id: " + id)
-	ok(DB.px("gpu6") == "pixellab/gpu_high" and DB.px("cpu3") == "pixellab/cpu" and DB.px("case4") == "styled/case4", "PX 대응표 · 종류 공통 · 바꾼 그림")
+	ok(DB.px("gpu9") == "pixellab/gpu3" and DB.px("cpu3") == "pixellab/cpu" and DB.px("psu5") == "pixellab/psu_white" and DB.px("case4") == "pixellab/case4", "부품 아이콘: id · 닮은 부품 · 종류 공통")
 	for id in DB.ITEMS:   # 모든 소품이 새 화풍 (쇼핑 아이콘 = 책상 배치 그림)
 		ok(DB.skin(id) != id, "새 화풍 그림 없음: " + id)
-	ok(DB.skin("mug__c1") == "styled/mug__c1" and DB.skin("mug") == "styled/mug", "색 있는 소품은 색마다 같은 화풍")
+	ok(DB.skin("mug__c1") == "pixellab/mug__c1" and DB.skin("top_mug") == "pixellab/top_mug" and DB.skin("inb_gpu3") == "pixellab/inb_gpu3", "색 · 위에서 본 그림 · 조립 그림도 PixelLab")
 
 	# --- 수리 점검비: 정면 빼고 2곳까지 무료, 그다음 화면마다 1만 ---
 	Game.looks = {1: true, 2: true}

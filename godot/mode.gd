@@ -289,6 +289,8 @@ func put(name: String, r: Array, tint := Color.WHITE) -> void:
 	if s.begins_with("pixellab/"):
 		var t := DB.tex(s).get_size()
 		var k: float = min((r[2] - r[0]) / t.x, (r[3] - r[1]) / t.y)
+		if name.begins_with("top_") or name.begins_with("inb_gpu"):   # 위에서 본 소품 · 팬이 보이는 그래픽카드는 비스듬한 그림이라 위로 솟게 (자리 높이의 1.8배까지)
+			k = min((r[2] - r[0]) / t.x, 1.8 * (r[3] - r[1]) / t.y)
 		var cx: float = (r[0] + r[2]) / 2.0
 		r = [cx - t.x * k / 2, r[1], cx + t.x * k / 2, r[1] + t.y * k]   # y는 아래가 작음 → r[1]이 바닥
 	m.draw_texture_rect(DB.tex(s), _rect(r), false, tint)
@@ -298,9 +300,9 @@ func put(name: String, r: Array, tint := Color.WHITE) -> void:
 func fit(name: String, cx: float, cy: float, mw: float, mh: float) -> void:
 	var s := DB.tex(DB.skin(name)).get_size()
 	var k: float = min(mw / s.x, mh / s.y)
-	if s.y * k < mh * 0.5 and DB.ITEMS.has(name) and DB.PX.has(name) and DB._has("pixellab/" + DB.PX[name]):
-		name = "pixellab/" + DB.PX[name]   # 가로로 긴 정면 그림(키보드 · 마우스)은 작은 칸에서 실선이 됨 → 비스듬히 본 아이콘
-		s = DB.tex(name).get_size()
+	if s.y * k < mh * 0.5 and DB._has("pixellab/top_" + name):
+		name = "top_" + name   # 가로로 긴 정면 그림(키보드 · 마우스)은 작은 칸에서 실선이 됨 → 위에서 본 그림
+		s = DB.tex(DB.skin(name)).get_size()
 		k = min(mw / s.x, mh / s.y)
 	put(name, [cx - s.x * k / 2, cy - s.y * k / 2, cx + s.x * k / 2, cy + s.y * k / 2])
 

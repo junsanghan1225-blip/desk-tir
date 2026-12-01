@@ -45,59 +45,34 @@ static func spec(id: String) -> Dictionary:
 	return ITEMS[id] if ITEMS.has(id) else PARTS[id]
 
 
-## 상점 · 재고 아이콘용 PixelLab 그림 (resource/pixellab/<값>.png). 없는 id는 기존 그림 그대로.
-const PX := {
-	"gpu1": "gpu_low", "gpu7": "gpu_low", "gpu4": "gpu_low",
-	"gpu2": "gpu_mid", "gpu8": "gpu_mid", "gpu5": "gpu_mid",
-	"gpu3": "gpu_high", "gpu9": "gpu_high", "gpu6": "gpu_high",
-	"cool1": "cooler_stock", "cool4": "cooler_stock",
-	"cool2": "cooler_tower", "cool5": "cooler_tower", "cool6": "cooler_tower",
-	"cool3": "cooler_aio", "cool7": "cooler_aio",
-	"ram4": "ram_rgb", "ram7": "ram_rgb", "ssd4": "ssd_sata",
-	"case1": "case_mid", "case6": "case_mid", "case8": "case_mid",
-	"case2": "case_white", "case3": "case_rgb", "case7": "case_rgb",
-	# 모니터는 화면 위치(desk.gd SCREEN)가 원래 그림 기준이라 PixelLab 그림 대신 같은 화풍으로 바꾼 원래 그림
-	"keyboard": "kb_office", "gaming_kb": "kb_gaming", "mouse_gaming": "mouse_gaming",
-	"headset": "headset", "speaker": "speaker_book", "lamp_warm": "lamp_warm",
-	"monitor_bar": "light_bar", "mug": "mug",
-	"book": "book_stand", "hanging_plant": "plant_hang", "lucky_cat": "cat_lucky",
-	"mini_plant": "plant_mini",
-}
-const PX_TYPE := {"CPU": "cpu", "MB": "mb_atx", "RAM": "ram", "SSD": "ssd_m2", "PSU": "psu"}   # 종류 전체가 한 그림
+## 부품 아이콘용 PixelLab 그림 이름 (resource/pixellab/). 부품 id → 닮은 부품(look) → 종류 공통 순으로 찾음.
+const PX := {"ssd4": "ssd_sata", "psu5": "psu_white"}
+const PX_TYPE := {"CPU": "cpu", "SSD": "ssd", "PSU": "psu"}   # 종류 전체가 한 그림
 
 
 ## 부품 아이콘: PixelLab 그림 → 같은 화풍으로 바꾼 그림(styled/) → "" (기존 그림)
 static func px(id: String) -> String:
-	var pid: String = PX.get(id, PX_TYPE.get(PARTS[id]["type"], "") if PARTS.has(id) else "")
-	if pid != "" and _has("pixellab/" + pid):
-		return "pixellab/" + pid
+	var t: String = PARTS[id]["type"] if PARTS.has(id) else ""
+	for c in [id, look(id), PX.get(id, ""), PX_TYPE.get(t, "")]:
+		if c != "" and _has("pixellab/" + c):
+			return "pixellab/" + c
 	return "styled/" + id if _has("styled/" + id) else ""
 
 
 static var _skin := {}
 
 
-## 소품 그림(id 또는 id__c색)을 쇼핑 아이콘 · 책상 배치 · 창고 어디서나 같은 그림으로 바꿔 줌.
-## PixelLab 그림은 색 바꾸기가 없고 비율이 책상 그림과 비슷할 때만, 아니면 같은 화풍으로 바꾼 원래 그림(styled/).
+## 그림 이름(소품 id · id__c색 · top_ · inb_ · front_case …)을 PixelLab 그림으로 바꿔 줌. 쇼핑 · 책상 · 조립 · 창고 어디서나 같은 그림.
+## 없으면 같은 화풍으로 바꾼 원래 그림(styled/), 그것도 없으면 원래 그림.
 static func skin(name: String) -> String:
 	if not _skin.has(name):
-		var id := name.get_slice("__", 0)
 		var s := name
-		if ITEMS.has(id):
-			var pid: String = PX.get(id, id)
-			if name == id and not _has(id + "__c1") and _has("pixellab/" + pid) and _ratio_ok(id, "pixellab/" + pid):
-				s = "pixellab/" + pid
-			elif _has("styled/" + name):
-				s = "styled/" + name
+		if _has("pixellab/" + name):
+			s = "pixellab/" + name
+		elif ITEMS.has(name.get_slice("__", 0)) and _has("styled/" + name):
+			s = "styled/" + name
 		_skin[name] = s
 	return _skin[name]
-
-
-static func _ratio_ok(id: String, art: String) -> bool:   # 가로세로 비율 차이 1.5배 안쪽
-	var a := size_of(id)
-	var b := tex(art).get_size()
-	var r := (float(a.x) / a.y) / (b.x / b.y)
-	return r < 1.5 and r > 1 / 1.5
 
 
 static func _has(name: String) -> bool:
@@ -107,8 +82,8 @@ static func _has(name: String) -> bool:
 static func tex(name: String) -> Texture2D:
 	if not _tex.has(name):
 		var real := "res://resource/real/%s.png" % name   # 실제 비율 정면 그림이 있으면 그걸로 (pico2d는 원래 그림)
-		var px := "res://resource/pixellab/%s.png" % name   # 조립·책상용 각도별 PixelLab 그림이 있으면 그게 우선 (아이콘과 같은 제품)
-		_tex[name] = load(px if ResourceLoader.exists(px) else real if ResourceLoader.exists(real) else "res://resource/%s.png" % name)
+		var px := "res://resource/pixellab/%s.png" % name   # UI 틀(ui_*)은 PixelLab 그림 우선 (다른 그림은 skin()으로)
+		_tex[name] = load(px if name.begins_with("ui_") and ResourceLoader.exists(px) else real if ResourceLoader.exists(real) else "res://resource/%s.png" % name)
 		if name.begins_with("pixellab/") or name.begins_with("styled/"):   # 투명 여백을 잘라 다른 아이콘처럼 칸을 채우게
 			var at := AtlasTexture.new()
 			at.atlas = _tex[name]
