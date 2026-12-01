@@ -31,8 +31,8 @@ func enter() -> void:
 ## ---------- 가게 카운터 (의뢰 받기 · 건네주기 공통, 그림은 임시) ----------
 const COUNTER_Y := 190.0   # 카운터 윗면 높이
 const DOOR := [70, 190, 270, 600]
-const STAND_X := 420.0     # 손님이 서는 자리
-const ON_COUNTER := [560, 190, 680, 350]   # 카운터 위에 올린 PC 자리
+const STAND_X := 640.0     # 손님이 서는 자리 (가운데)
+const ON_COUNTER := [110, 190, 230, 350]   # 카운터 위에 올린 PC 자리 (손님 왼쪽)
 
 
 ## 가짜 3D: 한 점(VP)으로 모이는 원근 방 + 매달린 전등 하나 + 어두운 가장자리
@@ -41,9 +41,6 @@ const WALL := [250, 232, 1030, 640]   # 뒷벽
 
 
 func draw_shop(sign := true) -> void:
-	if ResourceLoader.exists("res://resource/pixellab/shop_bg.png"):   # PixelLab 가게 배경 (간판·문 포함)
-		put("shop_bg", [0, 0, 1280, H])
-		return
 	box([0, 0, 1280, H], Color8(10, 7, 22))
 	poly([Vector2(0, H), Vector2(WALL[0], WALL[3]), Vector2(WALL[2], WALL[3]), Vector2(1280, H)], Color8(16, 11, 34))   # 천장
 	poly([Vector2(0, 0), Vector2(WALL[0], WALL[1]), Vector2(WALL[0], WALL[3]), Vector2(0, H)], Color8(30, 20, 60))     # 왼벽
@@ -51,7 +48,7 @@ func draw_shop(sign := true) -> void:
 	box(WALL, Color8(36, 25, 72))   # 뒷벽
 	box([WALL[0], WALL[3] - 8, WALL[2], WALL[3] - 4], Color(PINK, 0.8))   # 천장 네온 줄
 	box([WALL[0], WALL[3] - 22, WALL[2], WALL[3] - 8], Color(PINK, 0.12))
-	text(300, 590, "DESK·TIR", 33, Color(PINK, 0.9))   # 가게 네온 간판
+	text(800, 610, "DESK·TIR", 22, Color(PINK, 0.9))   # 가게 네온 간판
 	poly([Vector2(0, 0), Vector2(1280, 0), Vector2(WALL[2], WALL[1]), Vector2(WALL[0], WALL[1])], Color8(14, 10, 28))   # 바닥
 	for i in 2:   # 뒷벽 선반 + 부품 상자 (위쪽이 살짝 보이게)
 		var y := 420.0 + i * 100
@@ -86,28 +83,28 @@ func draw_counter() -> void:   # 내 앞 카운터 윗면 (원근으로 멀수�
 	draw_register()
 
 
-## 계산대 (카운터 왼쪽 앞): 화면에 우리 인터페이스처럼 날짜 · 시각 · 이번 손님 예산
-const REG := [36, 60, 340, 344]
+## 계산대 (카운터 오른쪽 위, 정면): 작은 화면에 날짜 · 시각 · 이번 손님 예산
+const REG := [960, 196, 1220, 370]
 func draw_register() -> void:
 	var r := REG
-	draw_ellipse(Vector2((r[0] + r[2]) / 2.0, r[1] + 4), 170, 20, Color(0, 0, 0, 0.45))   # 그림자
-	poly([Vector2(r[0], r[1]), Vector2(r[2], r[1]), Vector2(r[2] - 20, r[1] + 70), Vector2(r[0] + 20, r[1] + 70)], Color8(40, 34, 64))   # 받침
-	box([r[0] + 110, r[1] + 70, r[0] + 184, r[1] + 92], Color8(30, 24, 50))   # 목
-	var sc := [r[0] + 4, r[1] + 92, r[2] - 4, r[3]]
+	draw_ellipse(Vector2((r[0] + r[2]) / 2.0, r[1] + 2), 150, 14, Color(0, 0, 0, 0.45))   # 그림자
+	box([r[0] + 20, r[1], r[2] - 20, r[1] + 26], Color8(40, 34, 64))   # 받침
+	box([r[0] + 96, r[1] + 26, r[2] - 96, r[1] + 40], Color8(30, 24, 50))   # 목
+	var sc := [r[0], r[1] + 40, r[2], r[3]]
 	box(sc, Color8(24, 20, 40))   # 베젤
 	outline(sc, Color(CYAN, 0.7), 3)
-	var inn := [sc[0] + 12, sc[1] + 12, sc[2] - 12, sc[3] - 12]
+	var inn := [sc[0] + 10, sc[1] + 10, sc[2] - 10, sc[3] - 10]
 	box(inn, Color8(12, 9, 28))
 	for k in int((inn[3] - inn[1]) / 6):   # 화면 줄무늬 (CRT 느낌)
 		box([inn[0], inn[1] + k * 6, inn[2], inn[1] + k * 6 + 2], Color(1, 1, 1, 0.025))
 	var mins := 10 * 60 + Game.order_index * 80   # 가게 시각: 10시 개점, 손님마다 1시간 20분쯤
 	var colon := ":" if int(Time.get_ticks_msec() / 500) % 2 == 0 else " "
 	var wd: String = ["월", "화", "수", "목", "금", "토", "일"][(Game.day - 1) % 7]
-	text(inn[0] + 14, inn[3] - 24, "%d일차 · %s요일" % [Game.day, wd], 22, CYAN)
-	text(inn[0] + 14, inn[3] - 82, "%02d%s%02d" % [mins / 60 % 24, colon, mins % 60], 44, GOLD)
+	text_c([inn[0], inn[3] - 36, inn[2], inn[3] - 6], "%d일차 · %s요일" % [Game.day, wd], 22, CYAN)
+	text_c([inn[0], inn[3] - 84, inn[2], inn[3] - 38], "%02d%s%02d" % [mins / 60 % 24, colon, mins % 60], 33, GOLD)
 	var req := Game.request()
 	var bud := "공임 %d만+부품" % Game.repair_fee(req) if req.has("repair") else "예산 %d만" % req.get("budget", 0)
-	text(inn[0] + 14, inn[1] + 22, bud, 22, GREEN)
+	text_c([inn[0], inn[1] + 4, inn[2], inn[1] + 34], bud, 22, GREEN)
 
 
 ## 조명: 매달린 전등 빛 원뿔 + 카운터에 떨어진 빛 + 가장자리 어둠 (마지막에 덮어 그림)
@@ -139,9 +136,61 @@ func draw_shadow(r: Array) -> void:   # 카운터 위 물건 그림자 (빛이 �
 	draw_ellipse(Vector2((r[0] + r[2]) / 2.0, r[1] - 4), (r[2] - r[0]) * 0.75, 18, Color(0, 0, 0, 0.45))
 
 
-func draw_guest(face: String, x: float, bob := 0.0, a := 1.0) -> void:   # 카운터 뒤에 선 손님 (상반신 그림, a = 나타나는 투명도)
-	var g := face.replace("face_", "guest_")   # PixelLab 상반신 그림이 있으면 그걸로
-	put(g if ResourceLoader.exists("res://resource/pixellab/%s.png" % g) else face, [x - 150, COUNTER_Y - 70 + bob, x + 150, COUNTER_Y + 290 + bob], Color(1, 1, 1, a))
+## 카운터 뒤에 선 손님: 초상화에서 얼굴만 동그랗게 오려 머리로, 아래엔 옷 색으로 그린 몸통 (임시. 전신 그림이 오면 교체)
+static var _tone := {}
+func tones(face: String) -> Array:   # [옷 색, 피부 색] 초상화에서 뽑아 둠
+	if not _tone.has(face):
+		var img: Image = DB.tex(DB.skin(face)).get_image()
+		if img.is_compressed():
+			img.decompress()
+		var w := img.get_width()
+		var h := img.get_height()
+		_tone[face] = [img.get_pixel(int(w * 0.5), int(h * 0.93)), img.get_pixel(int(w * 0.5), int(h * 0.7))]
+	return _tone[face]
+
+
+func draw_guest(face: String, x: float, bob := 0.0, alpha := 1.0) -> void:
+	var tn := tones(face)
+	var y0 := COUNTER_Y - 40 + bob
+	var sh := y0 + 200   # 어깨 높이
+	var body := [Vector2(x - 170, y0), Vector2(x + 170, y0), Vector2(x + 160, sh - 40)]
+	for k in 9:   # 둥근 어깨
+		var a := PI * k / 8.0
+		body.append(Vector2(x + cos(a) * 160, sh - 40 + sin(a) * 50))
+	body.append(Vector2(x - 160, sh - 40))
+	poly(body, Color(tn[0].darkened(0.15), alpha))
+	box([x - 34, sh - 10, x + 34, sh + 40], Color(tn[1].darkened(0.2), alpha))   # 목
+	var hc := Vector2(x, sh + 120)   # 머리: 초상화 얼굴 부분을 동그랗게
+	var r := 118.0
+	var pts := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	for k in 40:
+		var a := TAU * k / 40.0
+		pts.append(Vector2(hc.x + cos(a) * r, H - (hc.y + sin(a) * r)))
+		uvs.append(Vector2(0.5 + cos(a) * 0.33, 0.42 - sin(a) * 0.33))
+	draw_circle_rim(hc, r + 4, Color(0, 0, 0, 0.35 * alpha))
+	m.draw_colored_polygon(pts, Color(1, 1, 1, alpha), uvs, DB.tex(DB.skin(face)))
+
+
+func draw_circle_rim(c: Vector2, r: float, col: Color) -> void:
+	circle(c.x, c.y, r, col)
+
+
+## 아래 대화창: 이름표 + 대사 (비주얼 노벨식, 손님 가운데를 가리지 않게)
+const DIALOG := [30, 16, 1250, 196]
+func dialog(name: String, lines: Array, hint := "", rr: Array = DIALOG) -> void:
+	var DIALOG := rr
+	panel(DIALOG, true)
+	var tag := [DIALOG[0] + 24, DIALOG[3] - 18, DIALOG[0] + 48 + text_w(name, 22), DIALOG[3] + 26]
+	frame("ui_button", tag, Color8(80, 66, 140))
+	text(tag[0] + 12, (tag[1] + tag[3]) / 2.0, name, 22, Color.WHITE)
+	var y: float = DIALOG[3] - 56
+	for ln in lines:
+		for w in wrap_text(ln, DIALOG[2] - DIALOG[0] - 80, 26):
+			text(DIALOG[0] + 40, y, w, 26)
+			y -= 38
+	if hint != "":
+		text(DIALOG[2] - 30 - text_w(hint, 22), DIALOG[1] + 26, hint, 22, QUIET)
 
 
 func draw_tower(r: Array, lit := false) -> void:   # 본체 (임시 그림, 옆면이 살짝 보이는 입체)

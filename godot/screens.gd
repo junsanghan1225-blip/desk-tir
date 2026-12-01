@@ -75,11 +75,11 @@ class News extends Mode:
 
 
 class Request extends Mode:
-	## 가게 카운터: 손님이 카운터 뒤에 스르륵 나타남(수리 · 업그레이드는 자기 PC를 카운터에 털썩) → 말풍선 한 줄씩 → 카운터에 주문 메모 → '수락'
-	const WALK := 0.8   # 나타나는 시간
-	const MEMO := [640, 40, 1250, 630]
-	const BTN_ACCEPT := [900, 60, 1230, 130]
-	const BTN_AGAIN := [660, 60, 880, 130]
+	## 가게 카운터: 손님이 문으로 들어와 카운터 앞에 섬(수리 · 업그레이드는 자기 PC를 카운터에 털썩) → 말풍선 한 줄씩 → 카운터에 주문 메모 → '수락'
+	const WALK := 0.7   # 카운터 앞에 스르륵 나타나는 시간
+	const MEMO := [700, 30, 1250, 630]
+	const BTN_ACCEPT := [960, 50, 1230, 120]
+	const BTN_AGAIN := [720, 50, 940, 120]
 	var phase := 0   # 0 들어오는 중 · 1 말풍선 · 2 주문 메모 (수락 대기)
 	var li := 0
 	var t0 := 0
@@ -137,15 +137,17 @@ class Request extends Mode:
 		var k := clampf(t() / WALK, 0.0, 1.0) if phase == 0 else 1.0
 		if phase == 0 and k >= 1.0:
 			phase = 1
+		var x := STAND_X if phase < 2 else 380.0   # 메모를 볼 땐 옆으로 비켜 섬
 		draw_shop()
-		draw_guest("face_%s_%s" % [req["face"], mood()], STAND_X, 0.0, k)   # 걸어오지 않고 카운터 뒤에 스르륵 나타남 (2026-12-01 사용자 결정)
+		var walking := k < 1.0
+		draw_guest("face_%s_%s" % [req["face"], mood()], x, -24.0 * (1.0 - k), k)   # 스르륵 떠오르며 나타남
 		if brings_pc():
-			if k >= 1.0 and not thumped:   # 카운터에 털썩
+			if not walking and not thumped:   # 카운터에 털썩
 				thumped = true
 				sfx("place")
 				m.shake(4.0)
 		draw_counter()
-		if brings_pc() and k >= 1.0:
+		if brings_pc() and not walking:
 			draw_shadow(ON_COUNTER)
 			draw_tower(ON_COUNTER)
 		draw_light()
@@ -155,20 +157,13 @@ class Request extends Mode:
 		if phase == 1:
 			var ls := Game.lines()
 			var shown := [("\"%s\"" % ls[li]) if li == 0 else ls[li]] if li < ls.size() else []
-			bubble([640, 300, 1240, 600], shown, "누르면 다음 ▼")
+			dialog(req["customer"], shown, "누르면 다음 ▼")
 		elif phase == 2:
 			draw_memo()
 
-	## 카운터 위 주문 메모: 받을 돈 · 조건 · 난이도 → 수락
-	func draw_memo() -> void:
+	func memo_rows() -> Array:
 		var req := Game.request()
 		var kind := Rules.kind_of(req)
-		panel(MEMO, true)
-		var badge: Array = {"repair": ["고장 수리 의뢰", PINK], "pc": ["PC 조립 의뢰 (본체만)", CYAN], "upgrade": ["업그레이드 의뢰", GOLD], "full": ["PC 조립 + 데스크테리어 의뢰", GREEN]}[kind]
-		chip(MEMO[0] + 24, MEMO[3] - 34, badge[0], badge[1])
-		var lv := Game.difficulty(req)
-		var st := "★".repeat(lv) + "☆".repeat(3 - lv)
-		text(MEMO[2] - 24 - text_w(st, 22), MEMO[3] - 34, st, 22, [GREEN, GOLD, PINK][lv - 1])
 		var rows := [["고장 하나 고칠 때마다 %d만 원 + 부품값 따로" % Game.REPAIR_FEE if req.has("repair") else ("부품값 %d만 원 안에서" if req.has("upgrade") else "예산 %d만 원") % req["budget"], GOLD]]
 		if req.has("use"):
 			rows.append(["용도: " + Bench.describe(req["use"]), CYAN])
@@ -190,6 +185,23 @@ class Request extends Mode:
 			rows.append(["맡긴 PC를 살펴보고 원인을 찾아 고쳐요", QUIET])
 		else:
 			rows.append(["성능 · 분위기 · 소품 · 배치 · 모니터 모두 점수", QUIET])
+		return rows
+
+	## 카운터 위 주문 메모: 받을 돈 · 조건 · 난이도 → 수락
+	func draw_memo() -> void:
+		var req := Game.request()
+		var kind := Rules.kind_of(req)
+		var rows := memo_rows()
+		var n := 0
+		for rw in rows:
+			n += wrap_text(rw[0], MEMO[2] - MEMO[0] - 48, 22).size()
+		var MEMO := [MEMO[0], MEMO[1], MEMO[2], minf(630.0, BTN_ACCEPT[3] + 110 + n * 30 + rows.size() * 8)]   # 내용만큼만
+		panel(MEMO, true)
+		var badge: Array = {"repair": ["고장 수리 의뢰", PINK], "pc": ["PC 조립 의뢰 (본체만)", CYAN], "upgrade": ["업그레이드 의뢰", GOLD], "full": ["PC 조립 + 데스크테리어 의뢰", GREEN]}[kind]
+		chip(MEMO[0] + 24, MEMO[3] - 34, badge[0], badge[1])
+		var lv := Game.difficulty(req)
+		var st := "★".repeat(lv) + "☆".repeat(3 - lv)
+		text(MEMO[2] - 24 - text_w(st, 22), MEMO[3] - 34, st, 22, [GREEN, GOLD, PINK][lv - 1])
 		var y: float = MEMO[3] - 84
 		for rw in rows:
 			for ln in wrap_text(rw[0], MEMO[2] - MEMO[0] - 48, 22):
@@ -1857,7 +1869,7 @@ class Orient extends Mode:
 
 class Handover extends Mode:
 	## 납품: 손님이 다시 가게에 옴 → 다 만든 PC를 끌어 카운터에 올림 → (카운터에서 켜서 써 보기 = Trial)
-	const START := [1000, 30, 1110, 180]   # 내 쪽 바닥에 둔 PC
+	const START := [1080, 30, 1190, 180]   # 내 쪽 바닥에 둔 PC
 	var t0 := 0
 	var dragging := false
 	var placed := false
@@ -1892,16 +1904,16 @@ class Handover extends Mode:
 
 	func draw() -> void:
 		var req := Game.request()
-		var k := clampf(t() / 1.0, 0.0, 1.0) if not placed else 1.0
+		var k := clampf(t() / 0.7, 0.0, 1.0) if not placed else 1.0
 		draw_shop()
-		draw_guest("face_%s_%s" % [req["face"], "happy" if placed else "neutral"], STAND_X, 0.0, k)
+		draw_guest("face_%s_%s" % [req["face"], "happy" if placed else "neutral"], STAND_X, -24.0 * (1.0 - k), k)
 		draw_counter()
 		if placed:
 			draw_shadow(ON_COUNTER)
 			draw_tower(ON_COUNTER, true)
 			draw_light()
 			text(40, 680, "%s 님이 찾으러 왔어요" % req["customer"], 22, CYAN)
-			bubble([640, 330, 1240, 560], ["오, 다 됐어요? 여기서 한번 켜 볼게요!"], "누르면 켜 보기 ▶")
+			dialog(req["customer"], ["오, 다 됐어요? 여기서 한번 켜 볼게요!"], "누르면 켜 보기 ▶")
 			return
 		if dragging:
 			var p := m.mouse
@@ -1911,7 +1923,5 @@ class Handover extends Mode:
 			draw_tower(START)
 		draw_light()
 		text(40, 680, "%s 님이 찾으러 왔어요" % req["customer"], 22, CYAN)
-		if not dragging:
-			text(START[0] - 60, START[3] + 24, "끌어서 카운터에 ▲", 22, GOLD)
 		if k >= 1.0:
-			bubble([640, 330, 1240, 560], ["제 PC 다 됐나요?"])
+			dialog(req["customer"], ["제 PC 다 됐나요?"], "오른쪽 PC를 끌어 카운터에 ▶", [30, 16, 1040, 196])
