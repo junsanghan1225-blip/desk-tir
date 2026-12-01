@@ -41,6 +41,9 @@ const WALL := [250, 232, 1030, 640]   # 뒷벽
 
 
 func draw_shop(sign := true) -> void:
+	if ResourceLoader.exists("res://resource/pixellab/shop_bg.png"):   # PixelLab 가게 배경 (간판·문 포함)
+		put("shop_bg", [0, 0, 1280, H])
+		return
 	box([0, 0, 1280, H], Color8(10, 7, 22))
 	poly([Vector2(0, H), Vector2(WALL[0], WALL[3]), Vector2(WALL[2], WALL[3]), Vector2(1280, H)], Color8(16, 11, 34))   # 천장
 	poly([Vector2(0, 0), Vector2(WALL[0], WALL[1]), Vector2(WALL[0], WALL[3]), Vector2(0, H)], Color8(30, 20, 60))     # 왼벽
@@ -136,8 +139,9 @@ func draw_shadow(r: Array) -> void:   # 카운터 위 물건 그림자 (빛이 �
 	draw_ellipse(Vector2((r[0] + r[2]) / 2.0, r[1] - 4), (r[2] - r[0]) * 0.75, 18, Color(0, 0, 0, 0.45))
 
 
-func draw_guest(face: String, x: float, bob := 0.0) -> void:   # 카운터 뒤에 선 손님 (상반신 그림)
-	put(face, [x - 150, COUNTER_Y - 70 + bob, x + 150, COUNTER_Y + 290 + bob])
+func draw_guest(face: String, x: float, bob := 0.0, a := 1.0) -> void:   # 카운터 뒤에 선 손님 (상반신 그림, a = 나타나는 투명도)
+	var g := face.replace("face_", "guest_")   # PixelLab 상반신 그림이 있으면 그걸로
+	put(g if ResourceLoader.exists("res://resource/pixellab/%s.png" % g) else face, [x - 150, COUNTER_Y - 70 + bob, x + 150, COUNTER_Y + 290 + bob], Color(1, 1, 1, a))
 
 
 func draw_tower(r: Array, lit := false) -> void:   # 본체 (임시 그림, 옆면이 살짝 보이는 입체)

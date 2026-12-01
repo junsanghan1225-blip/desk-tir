@@ -12,6 +12,10 @@ OUT = os.path.join(ROOT, "resource", "pixellab")
 URL = "https://api.pixellab.ai/v1/generate-image-pixflux"
 SIZE = 256   # 기본 크기 (2026-12-01 결정)
 STYLE = "pixel art, game item icon, centered, single object"
+LOOK = {   # kind별 공통 문구 (없으면 아이콘)
+    "char": "pixel art character portrait, centered, plain background",
+    "scene": "pixel art game background, wide room view, no people",
+}
 ICON_VIEW = "three-quarter view from slightly above"   # 아이콘 시점 (각도별 그림은 view로 따로)   # 모든 그림 공통 화풍
 
 
@@ -45,15 +49,18 @@ def gen(item, key, items):
     extra = {}
     if "base" in item:
         base = next(i for i in items if i["id"] == item["base"])
-        init = old_sprite(item["init"])
+        init = os.path.join(OUT, base["id"] + ".png") if item["init"] == "@base" else old_sprite(item["init"])
         item = {**item, "prompt": f"{base['prompt']}, {item['view']}"}
-        item["w"], item["h"] = fit(init)
+        item["w"], item["h"] = (base["w"], base["h"]) if item["init"] == "@base" else fit(init)
         extra = {"init_image": b64(init, (item["w"], item["h"])), "init_image_strength": item.get("strength", 300),
                  "color_image": b64(os.path.join(OUT, base["id"] + ".png"))}
     w, h = item.get("w", SIZE), item.get("h", SIZE)
     clear = w * h <= 200 * 200   # PixelLab 투명 배경은 넓이 200x200까지만
-    bg = "" if clear else ", on a plain flat solid magenta background"
-    body = {"description": f"{item['prompt']}, {'' if extra else ICON_VIEW + ', '}{STYLE}{bg}",
+    scene = item.get("kind") == "scene"
+    clear = clear and not scene
+    bg = "" if clear or scene else ", on a plain flat solid magenta background"
+    style = LOOK.get(item.get("kind"), ("" if extra else ICON_VIEW + ", ") + STYLE)
+    body = {"description": f"{item['prompt']}, {style}{bg}",
             "image_size": {"width": w, "height": h},
             "no_background": clear,
             "outline": "selective outline", "shading": "detailed shading", "detail": "highly detailed", **extra}   # 화풍 (2026-12-01 결정)
@@ -65,8 +72,11 @@ def gen(item, key, items):
     data = res["image"]["base64"].split(",", 1)[-1]   # "data:image/png;base64," 앞부분 제거
     with open(os.path.join(OUT, item["id"] + ".png"), "wb") as f:
         f.write(base64.b64decode(data))
-    if not clear:
-        cut_bg(os.path.join(OUT, item["id"] + ".png"))
+    path = os.path.join(OUT, item["id"] + ".png")
+    if not clear and not scene:
+        cut_bg(path)
+    if "face" in item:   # 다른 화면의 얼굴 아이콘은 같은 그림의 머리 부분을 잘라서 (똑같은 사람)
+        crop_face(path, os.path.join(OUT, item["face"] + ".png"))
     return res.get("usage", {})
 
 
@@ -79,6 +89,15 @@ def cut_bg(path, tol=60):
         if im.getpixel(xy)[3]:
             ImageDraw.floodfill(im, xy, (0, 0, 0, 0), thresh=tol)
     im.save(path)
+
+
+def crop_face(src, dst):
+    from PIL import Image
+    im = Image.open(src)
+    w, h = im.size
+    s = int(w * 0.62)   # ponytail: 머리 위치는 고정 비율로 어림, 어긋나면 kind별 값으로
+    x = (w - s) // 2
+    im.crop((x, int(h * 0.04), x + s, int(h * 0.04) + s)).save(dst)
 
 
 def main():

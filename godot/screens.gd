@@ -75,8 +75,8 @@ class News extends Mode:
 
 
 class Request extends Mode:
-	## 가게 카운터: 손님이 문으로 들어와 카운터 앞에 섬(수리 · 업그레이드는 자기 PC를 카운터에 털썩) → 말풍선 한 줄씩 → 카운터에 주문 메모 → '수락'
-	const WALK := 2.0
+	## 가게 카운터: 손님이 카운터 뒤에 스르륵 나타남(수리 · 업그레이드는 자기 PC를 카운터에 털썩) → 말풍선 한 줄씩 → 카운터에 주문 메모 → '수락'
+	const WALK := 0.8   # 나타나는 시간
 	const MEMO := [640, 40, 1250, 630]
 	const BTN_ACCEPT := [900, 60, 1230, 130]
 	const BTN_AGAIN := [660, 60, 880, 130]
@@ -137,19 +137,15 @@ class Request extends Mode:
 		var k := clampf(t() / WALK, 0.0, 1.0) if phase == 0 else 1.0
 		if phase == 0 and k >= 1.0:
 			phase = 1
-		var x := lerpf(170.0, STAND_X, k)
 		draw_shop()
-		var walking := k < 1.0
-		draw_guest("face_%s_%s" % [req["face"], mood()], x, absf(sin(t() * 6.0)) * 10.0 if walking else 0.0)
+		draw_guest("face_%s_%s" % [req["face"], mood()], STAND_X, 0.0, k)   # 걸어오지 않고 카운터 뒤에 스르륵 나타남 (2026-12-01 사용자 결정)
 		if brings_pc():
-			if walking:   # 옆구리에 끼고 옴
-				draw_tower([x + 100, COUNTER_Y - 30, x + 200, COUNTER_Y + 120])
-			elif not thumped:   # 카운터에 털썩
+			if k >= 1.0 and not thumped:   # 카운터에 털썩
 				thumped = true
 				sfx("place")
 				m.shake(4.0)
 		draw_counter()
-		if brings_pc() and not walking:
+		if brings_pc() and k >= 1.0:
 			draw_shadow(ON_COUNTER)
 			draw_tower(ON_COUNTER)
 		draw_light()
@@ -1898,7 +1894,7 @@ class Handover extends Mode:
 		var req := Game.request()
 		var k := clampf(t() / 1.0, 0.0, 1.0) if not placed else 1.0
 		draw_shop()
-		draw_guest("face_%s_%s" % [req["face"], "happy" if placed else "neutral"], lerpf(170.0, STAND_X, k), absf(sin(t() * 9.0)) * 10.0 if k < 1.0 else 0.0)
+		draw_guest("face_%s_%s" % [req["face"], "happy" if placed else "neutral"], STAND_X, 0.0, k)
 		draw_counter()
 		if placed:
 			draw_shadow(ON_COUNTER)
