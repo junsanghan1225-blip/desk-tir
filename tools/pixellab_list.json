@@ -32,10 +32,6 @@
   "prompt": "long thin rectangular M.2 2280 NVMe SSD stick lying horizontally, black label sticker, gold contacts on one short end, flat top view"
  },
  {
-  "id": "ssd_sata",
-  "prompt": "flat thin rectangular 2.5 inch SATA SSD drive lying flat, dark grey metal case with white label sticker and SATA connector on one short end, flat top view"
- },
- {
   "id": "mb_atx",
   "prompt": "black ATX motherboard with CPU socket, RAM slots and PCIe slots, top view"
  },
@@ -50,10 +46,6 @@
  {
   "id": "cooler_aio",
   "prompt": "AIO liquid CPU cooler with radiator, two fans and tubes, three-quarter view"
- },
- {
-  "id": "psu",
-  "prompt": "desktop ATX power supply unit, black rectangular metal box, large round fan grille on top face, power cable socket on the back, flat top view"
  },
  {
   "id": "case_mid",
@@ -127,12 +119,6 @@
  {
   "id": "cat_lucky",
   "prompt": "white Japanese lucky cat figurine with raised paw"
- },
- {
-  "id": "inb_ram1",
-  "base": "ram",
-  "init": "inb_ram1",
-  "view": "seen from directly above standing in a motherboard slot, very thin vertical strip"
  },
  {
   "id": "shop_bg",
@@ -861,7 +847,171 @@
   "id": "inb_cpu",
   "base": "cpu",
   "init": "inb_cpu",
-  "view": "seen from directly above, flat square chip facing straight up, not rotated",
-  "strength": 30
+  "view": "flat top-down view from directly above, square chip aligned straight with the edges, not rotated, not tilted",
+  "strength": 0,
+  "w": 128,
+  "h": 128
+ },
+ {
+  "id": "mb1",
+  "prompt": "budget micro ATX motherboard with dark green circuit board and small black heatsinks"
+ },
+ {
+  "id": "mb2",
+  "prompt": "budget micro ATX motherboard with dark blue circuit board and small gray heatsinks"
+ },
+ {
+  "id": "mb3",
+  "prompt": "flat rectangular ATX motherboard circuit board, black PCB with silver heatsinks, CPU socket and four RAM slots"
+ },
+ {
+  "id": "mb4",
+  "prompt": "flat rectangular ATX motherboard circuit board seen at an angle, black PCB with red heatsinks, CPU socket and four RAM slots"
+ },
+ {
+  "id": "mb5",
+  "prompt": "flat rectangular ATX motherboard circuit board, white PCB with white heatsinks, CPU socket and four RAM slots"
+ },
+ {
+  "id": "ram1",
+  "prompt": "desktop DDR4 RAM stick with black heatspreader and green circuit board"
+ },
+ {
+  "id": "ram2",
+  "prompt": "long thin desktop DDR RAM memory module stick with a red metal heatspreader"
+ },
+ {
+  "id": "ram3",
+  "prompt": "long thin desktop DDR RAM memory module stick with a tall silver metal heatspreader"
+ },
+ {
+  "id": "ram4",
+  "prompt": "long thin desktop DDR RAM memory module stick with a black heatspreader and a rainbow RGB light strip on its top edge"
+ },
+ {
+  "id": "ssd",
+  "prompt": "M.2 NVMe SSD stick with black label and green circuit board"
+ },
+ {
+  "id": "ssd_sata",
+  "prompt": "2.5 inch SATA SSD with gray metal case"
+ },
+ {
+  "id": "psu",
+  "prompt": "black ATX power supply unit with a fan grille and modular sockets"
+ },
+ {
+  "id": "psu_white",
+  "prompt": "white ATX power supply unit with a fan grille"
+ },
+ {
+  "id": "inb_mb1",
+  "base": "mb1",
+  "init": "inb_mb1",
+  "view": "seen from directly above, flat top-down",
+  "strength": 150,
+  "full": true
+ },
+ {
+  "id": "inb_mb2",
+  "base": "mb2",
+  "init": "inb_mb2",
+  "view": "seen from directly above, flat top-down",
+  "strength": 150,
+  "full": true
+ },
+ {
+  "id": "inb_mb3",
+  "base": "mb3",
+  "init": "inb_mb3",
+  "view": "seen from directly above, flat top-down",
+  "strength": 150,
+  "full": true
+ },
+ {
+  "id": "inb_mb4",
+  "base": "mb4",
+  "init": "inb_mb4",
+  "view": "seen from directly above, flat top-down",
+  "strength": 150,
+  "full": true
+ },
+ {
+  "id": "inb_mb5",
+  "base": "mb5",
+  "init": "inb_mb5",
+  "view": "seen from directly above, flat top-down",
+  "strength": 150,
+  "full": true
+ },
+ {
+  "id": "inb_ram1",
+  "base": "ram1",
+  "init": "inb_ram1",
+  "view": "seen from directly above standing in a slot, very thin vertical strip",
+  "w": 48,
+  "h": 256,
+  "strength": 0,
+  "solid": true
+ },
+ {
+  "id": "inb_ram2",
+  "base": "ram2",
+  "init": "inb_ram2",
+  "view": "seen from directly above standing in a slot, very thin vertical strip",
+  "w": 48,
+  "h": 256,
+  "strength": 0,
+  "solid": true
+ },
+ {
+  "id": "inb_ram3",
+  "base": "ram3",
+  "init": "inb_ram3",
+  "view": "seen from directly above standing in a slot, very thin vertical strip",
+  "w": 48,
+  "h": 256,
+  "strength": 0,
+  "solid": true
+ },
+ {
+  "id": "inb_ram4",
+  "base": "ram4",
+  "init": "inb_ram4",
+  "view": "seen from directly above standing in a slot, very thin vertical strip",
+  "w": 48,
+  "h": 256,
+  "strength": 0,
+  "solid": true
+ },
+ {
+  "id": "inb_ssd",
+  "base": "ssd",
+  "init": "inb_ssd",
+  "view": "seen from directly above lying flat, long thin stick",
+  "w": 256,
+  "h": 48,
+  "strength": 0,
+  "solid": true
+ },
+ {
+  "id": "inb_psu",
+  "base": "psu",
+  "init": "inb_psu",
+  "view": "flat straight side view as installed in the bottom of a PC case, round fan grille facing the viewer, rectangular",
+  "strength": 200,
+  "w": 256,
+  "h": 132,
+  "full": true
+ },
+ {
+  "id": "inb_psu_white",
+  "base": "psu_white",
+  "init": "inb_psu_white",
+  "view": "flat straight side view as installed in the bottom of a PC case, round fan grille facing the viewer, rectangular",
+  "strength": 60,
+  "w": 256,
+  "h": 132,
+  "full": true
  }
 ]

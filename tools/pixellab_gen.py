@@ -71,6 +71,8 @@ def gen(item, key, items):
     bg = ""
     if item.get("solid"):   # 얇고 어두운 그림은 투명 배경이면 몸통까지 지워져서 회색 바탕으로 뽑고 모서리부터 지움
         clear, bg = False, ", on a plain flat light gray background"
+    if item.get("full"):   # 메인보드처럼 칸을 꽉 채우는 그림은 배경 없음
+        clear, bg = False, ", fills the whole canvas edge to edge"
     view = "" if "base" in item or item.get("top") else FLAT_VIEW if item.get("flat") else DESK_VIEW if item.get("desk") else ICON_VIEW
     style = LOOK.get(item.get("kind"), (view + ", " if view else "") + STYLE)
     body = {"description": f"{item['prompt']}, {style}{bg}",
@@ -86,7 +88,7 @@ def gen(item, key, items):
     with open(os.path.join(OUT, item["id"] + ".png"), "wb") as f:
         f.write(base64.b64decode(data))
     path = os.path.join(OUT, item["id"] + ".png")
-    if clear or item.get("solid"):
+    if (clear or item.get("solid")) and not item.get("full"):
         cut_corners(path)
     if item.get("desk"):
         desk_post(item["id"])
