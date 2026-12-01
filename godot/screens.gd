@@ -75,9 +75,12 @@ class News extends Mode:
 
 
 class Request extends Mode:
-	## 가게 카운터: 손님이 문으로 들어와 카운터 앞에 섬(수리 · 업그레이드는 자기 PC를 카운터에 털썩) → 말풍선 한 줄씩 → 주문 메모
-	const WALK := 1.2
-	var phase := 0   # 0 들어오는 중 · 1 말풍선 · 2 주문 메모
+	## 가게 카운터: 손님이 문으로 들어와 카운터 앞에 섬(수리 · 업그레이드는 자기 PC를 카운터에 털썩) → 말풍선 한 줄씩 → 카운터에 주문 메모 → '수락'
+	const WALK := 2.0
+	const MEMO := [640, 40, 1250, 630]
+	const BTN_ACCEPT := [900, 60, 1230, 130]
+	const BTN_AGAIN := [660, 60, 880, 130]
+	var phase := 0   # 0 들어오는 중 · 1 말풍선 · 2 주문 메모 (수락 대기)
 	var li := 0
 	var t0 := 0
 	var thumped := false
@@ -96,7 +99,7 @@ class Request extends Mode:
 	func brings_pc() -> bool:
 		return Game.request().has("repair") or Game.request().has("upgrade")
 
-	func down(_x: float, _y: float, _right: bool) -> void:
+	func down(x: float, y: float, _right: bool) -> void:
 		if phase == 0:   # 누르면 걸어오기 건너뜀
 			phase = 1
 			return
@@ -106,6 +109,14 @@ class Request extends Mode:
 			if li >= Game.lines().size():
 				phase = 2
 			return
+		if inside(x, y, BTN_AGAIN):   # 말 다시 듣기
+			phase = 1
+			li = 0
+			sfx("click")
+			return
+		if not inside(x, y, BTN_ACCEPT):   # 수락을 눌러야 넘어감
+			return
+		sfx("buy")
 		m.modes["shop"].cat = "parts"
 		if Game.request().has("repair"):   # 수리 의뢰: 맡긴 PC를 수리 화면에서 바로 살펴봄
 			m.go("build")
@@ -121,7 +132,7 @@ class Request extends Mode:
 			return "neutral"
 		return "happy" if Game.history.get(req["customer"], 0) >= 2 else "sad"
 
-	func draw_counter_scene() -> void:
+	func draw() -> void:
 		var req := Game.request()
 		var k := clampf(t() / WALK, 0.0, 1.0) if phase == 0 else 1.0
 		if phase == 0 and k >= 1.0:
@@ -129,7 +140,7 @@ class Request extends Mode:
 		var x := lerpf(170.0, STAND_X, k)
 		draw_shop()
 		var walking := k < 1.0
-		draw_guest("face_%s_%s" % [req["face"], mood()], x, absf(sin(t() * 9.0)) * 10.0 if walking else 0.0)
+		draw_guest("face_%s_%s" % [req["face"], mood()], x, absf(sin(t() * 6.0)) * 10.0 if walking else 0.0)
 		if brings_pc():
 			if walking:   # 옆구리에 끼고 옴
 				draw_tower([x + 100, COUNTER_Y - 30, x + 200, COUNTER_Y + 120])
@@ -143,73 +154,55 @@ class Request extends Mode:
 			draw_tower(ON_COUNTER)
 		draw_light()
 		text(40, 680, "%d일차  ·  손님 %d/%d  ·  %s" % [Game.day, Game.order_index + 1, Game.todays_requests().size(), req["customer"]], 22, CYAN)
+		if req.get("returns", false):
+			chip(40, 640, "단골 손님", GOLD)
 		if phase == 1:
 			var ls := Game.lines()
 			var shown := [("\"%s\"" % ls[li]) if li == 0 else ls[li]] if li < ls.size() else []
 			bubble([640, 300, 1240, 600], shown, "누르면 다음 ▼")
+		elif phase == 2:
+			draw_memo()
 
-	func draw() -> void:
-		if phase < 2:
-			draw_counter_scene()
-			return
+	## 카운터 위 주문 메모: 받을 돈 · 조건 · 난이도 → 수락
+	func draw_memo() -> void:
 		var req := Game.request()
-		box([0, 0, 1280, H], BG)
-		text(80, 650, "%d일차  ·  손님 %d/%d" % [Game.day, Game.order_index + 1, Game.todays_requests().size()], 20, CYAN)
-		panel([68, 288, 372, 612], true)
-		spr("face_%s_%s" % [req["face"], mood()], 220, 450)
-		text(80, 260, req["customer"], 30)
-		if req.get("returns", false):
-			chip(76, 221, "단골 손님", GOLD)
-		panel([420, 330, 1200, 600])
-		var lines := Game.lines()
-		var ly := 550.0   # 말풍선 폭(700) 안에서 줄바꿈 → 패널 밖으로 안 튀어나감
-		for i in lines.size():
-			for ln in wrap_text("\"%s\"" % lines[i] if i == 0 else lines[i], 700, 24):
-				text(460, ly, ln, 24)
-				ly -= 34
-			ly -= 14
-		text(460, 380, "고장 하나 고칠 때마다 %d만 원, 부품값은 따로 드릴게요." % Game.REPAIR_FEE if req.has("repair") else ("부품값은 %d만 원 안에서요." if req.has("upgrade") else "예산은 %d만 원 정도 생각하고 있어요.") % req["budget"], 20, GOLD)
 		var kind := Rules.kind_of(req)
-		var y := 290.0   # 아래로 차례차례: 줄이 길면 폭(800) 안에서 줄바꿈하고 다음 줄은 그만큼 밀림 → 겹치거나 튀어나가지 않음
-		var rows := []
+		panel(MEMO, true)
+		var badge: Array = {"repair": ["고장 수리 의뢰", PINK], "pc": ["PC 조립 의뢰 (본체만)", CYAN], "upgrade": ["업그레이드 의뢰", GOLD], "full": ["PC 조립 + 데스크테리어 의뢰", GREEN]}[kind]
+		chip(MEMO[0] + 24, MEMO[3] - 34, badge[0], badge[1])
+		var lv := Game.difficulty(req)
+		var st := "★".repeat(lv) + "☆".repeat(3 - lv)
+		text(MEMO[2] - 24 - text_w(st, 22), MEMO[3] - 34, st, 22, [GREEN, GOLD, PINK][lv - 1])
+		var rows := [["고장 하나 고칠 때마다 %d만 원 + 부품값 따로" % Game.REPAIR_FEE if req.has("repair") else ("부품값 %d만 원 안에서" if req.has("upgrade") else "예산 %d만 원") % req["budget"], GOLD]]
 		if req.has("use"):
-			rows.append(["용도 메모: " + Bench.describe(req["use"]), CYAN])
-		if Game.needs_text(req) != "":   # 기본 부품으론 못 깸 → 가게를 키울 이유
-			rows.append(["기본 부품으론 부족해요 · '%s' 해금 필요" % Game.needs_text(req), GOLD])
+			rows.append(["용도: " + Bench.describe(req["use"]), CYAN])
+		if Game.needs_text(req) != "":
+			rows.append(["기본 부품으론 부족 · '%s' 해금 필요" % Game.needs_text(req), GOLD])
 		if Game.need_text(req) != "":
 			rows.append(["꼭 필요: " + Game.need_text(req), GOLD])
 		if Game.twist_text(req) != "":
 			rows.append(["특이 조건: " + Game.twist_text(req), Color8(190, 150, 255)])
 		if Game.dislike_text(req) != "":
 			rows.append([Game.dislike_text(req), PINK])
+		if req.has("used"):
+			rows.append(["중고도 괜찮아요" if req["used"] == "ok" else "새 제품만", GREEN if req["used"] == "ok" else PINK])
+		if kind == "upgrade":
+			rows.append(["성능 테스트로 발목 잡는 부품만 바꾸기. 아낄수록 점수", QUIET])
+		elif kind == "pc":
+			rows.append(["성능 · 조립 솜씨(구리스 · 나사 · 번인)만 봐요", QUIET])
+		elif req.has("repair"):
+			rows.append(["맡긴 PC를 살펴보고 원인을 찾아 고쳐요", QUIET])
+		else:
+			rows.append(["성능 · 분위기 · 소품 · 배치 · 모니터 모두 점수", QUIET])
+		var y: float = MEMO[3] - 84
 		for rw in rows:
-			for ln in wrap_text(rw[0], 800):
-				text(420, y, ln, 22, rw[1])
+			for ln in wrap_text(rw[0], MEMO[2] - MEMO[0] - 48, 22):
+				if y > BTN_ACCEPT[3] + 20:
+					text(MEMO[0] + 24, y, ln, 22, rw[1])
 				y -= 30
 			y -= 8
-		if req.has("used"):   # 중고 정책
-			var ok_used: bool = req["used"] == "ok"
-			chip(420, y - 4, "중고도 괜찮아요" if ok_used else "새 제품만", GREEN if ok_used else PINK)
-			y -= 46
-		var lv := Game.difficulty(req)
-		text(80, 170, "난이도 " + "★".repeat(lv) + "☆".repeat(3 - lv), 22, [GREEN, GOLD, PINK][lv - 1])
-		var badge: Array = {"repair": ["고장 수리 의뢰", PINK], "pc": ["PC 조립 의뢰 (본체만)", CYAN], "upgrade": ["업그레이드 의뢰", GOLD], "full": ["PC 조립 + 데스크테리어 의뢰", GREEN]}[kind]
-		chip(76, 131, badge[0], badge[1])
-		var info := []
-		if kind == "upgrade":
-			info = ["쓰던 PC를 가져왔어요. 성능 테스트로 발목 잡는 부품을 찾아 그것만 바꾸세요. 아낄수록 점수예요."]
-		elif kind == "pc":
-			info = ["본체만 맡기는 손님이에요. 성능과 조립 솜씨(구리스 · 나사 · 번인)만 봐요."]
-		elif req.has("repair"):
-			info = ["맡긴 PC를 수리 화면에서 살펴보고 원인을 찾아요.", "손님 부품은 공짜, 새로 산 부품만 비용이에요."]
-		else:
-			info = ["성능 · 분위기 · 소품 · 배치 · 모니터 모두 점수예요. 예산이 빠듯해요."]
-		y = minf(y - 10, 160.0)
-		for ln in info:
-			for w in wrap_text(ln, 820, 22):
-				text(420, y, w, 22, QUIET)
-				y -= 30
-		text(420, y - 10, "화면을 눌러 주문 받기 → " + ("조립으로" if req.has("repair") or req.has("upgrade") else "쇼핑으로"), 22, DIM)
+		button(BTN_AGAIN, "다시 듣기", VIOLET)
+		button(BTN_ACCEPT, "수락", GREEN)
 
 
 class Result extends Mode:

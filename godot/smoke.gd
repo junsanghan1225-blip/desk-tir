@@ -67,6 +67,10 @@ func intake() -> void:   # 카운터: 걸어오기 · 말풍선 건너뛰고 주
 	main.modes["request"].phase = 2
 
 
+func accept() -> void:
+	tap(main.modes["request"].BTN_ACCEPT)
+
+
 func hand_over() -> void:   # 카운터에 PC 올리고 켜 보기로
 	if main.top() == main.modes["handover"]:
 		main.modes["handover"].hand()
@@ -91,7 +95,7 @@ func run() -> void:
 	await shot("3_1_counter_talk")
 	intake()
 	await shot("3_request")
-	tap([0, 0, 100, 100])
+	accept()
 	on("shop")
 
 	var shop = main.modes["shop"]
@@ -431,7 +435,7 @@ func run() -> void:
 	main.go("request")
 	intake()
 	await shot("3c_request_pc")
-	tap([0, 0, 100, 100])
+	accept()
 	on("shop")
 	check(main.modes["shop"].tabs_now().size() == 2 and main.modes["shop"].tab_at(main.modes["shop"].tab_rect(1)[0] + 5, 680) == "build", "본체만: 1 쇼핑 · 2 조립 단계 (창고는 따로)")
 	Game.pc = PCBuild.full({"case": "case1", "mb": "mb1", "cpu": "cpu1", "gpu": "", "ram": ["ram1"]})
@@ -448,7 +452,7 @@ func run() -> void:
 	await shot("3e0_counter_pc")
 	intake()
 	await shot("3e_request_upgrade")
-	tap([0, 0, 100, 100])
+	accept()
 	on("build")
 	check(Game.pc.boots() and Game.pc.parts["GPU"] == "gpu7" and Game.spent() == 0, "업그레이드: 손님 PC (부품값 0)")
 	main.modes["bench"].open()
