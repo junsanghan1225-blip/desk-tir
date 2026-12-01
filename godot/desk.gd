@@ -394,8 +394,27 @@ func draw_glow(p: Dictionary, r: Array) -> void:
 	var c: Color = GLOW[p["id"]]
 	var w: float = r[2] - r[0]
 	var flick := 1.0 + (0.08 * sin(Time.get_ticks_msec() / 90.0) if p["id"] == "candle" else 0.0)
-	for i in 5:
-		circle((r[0] + r[2]) / 2.0, r[3] - (r[3] - r[1]) * 0.3, w * (0.5 + i * 0.22) * flick, Color(c, 0.05))
+	var cx: float = (r[0] + r[2]) / 2.0
+	var g := soft()   # 실제 조명처럼: 전구 둘레는 은은하게, 빛은 아래 책상 위에 웅덩이로 (동그란 띠 없이 부드럽게 퍼짐)
+	m.draw_texture_rect(g, _rect([cx - w * 0.7, r[3] - w * 0.9, cx + w * 0.7, r[3] + w * 0.3]), false, Color(c, 0.22 * flick))
+	m.draw_texture_rect(g, _rect([cx - w * 1.6, r[1] - 18, cx + w * 1.6, r[1] + 26]), false, Color(c, 0.45 * flick))
+
+
+static var _soft: GradientTexture2D
+func soft() -> GradientTexture2D:   # 가운데 1 → 가장자리 0 으로 부드럽게 빠지는 원
+	if _soft == null:
+		_soft = GradientTexture2D.new()
+		_soft.fill = GradientTexture2D.FILL_RADIAL
+		_soft.fill_from = Vector2(0.5, 0.5)
+		_soft.fill_to = Vector2(1.0, 0.5)
+		_soft.width = 128
+		_soft.height = 128
+		var gr := Gradient.new()
+		gr.set_color(0, Color(1, 1, 1, 1))
+		gr.set_color(1, Color(1, 1, 1, 0))
+		gr.add_point(0.4, Color(1, 1, 1, 0.45))
+		_soft.gradient = gr
+	return _soft
 
 
 ## 누른 소품 위로 뜨는 효과 (물방울 · 음표 · 김 · 금화 · 시각)
@@ -453,7 +472,7 @@ func draw_front() -> void:
 	if Game.mine:
 		draw_my_room()
 	else:
-		spr("room_bg_" + Game.today()["weather"], 775, 325)
+		spr("room_bg_clean", 775, 325)   # 창밖 도시는 소품과 겹쳐 어수선해서 뺌 (2026-12-01)
 	for p in Game.placed.filter(func(p): return p["layer"] == "wall") + by_depth():
 		if not lifted(p):
 			if Rules.mount_of(p["id"]) == "arm":
