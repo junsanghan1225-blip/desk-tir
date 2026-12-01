@@ -10,28 +10,43 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIST = os.path.join(ROOT, "tools", "pixellab_list.json")
 OUT = os.path.join(ROOT, "resource", "pixellab")
 URL = "https://api.pixellab.ai/v1/generate-image-pixflux"
+SIZE = 256   # 기본 크기 (2026-12-01 결정)
 STYLE = "pixel art, game item icon, clean dark outline, soft shading, centered, single object"   # 모든 그림 공통 화풍
 
 
 def gen(item, key):
-    body = {"description": f"{item['prompt']}, {STYLE}",
-            "image_size": {"width": item.get("w", 128), "height": item.get("h", 128)},
-            "no_background": True}   # 200x200 이하면 배경 투명
+    w, h = item.get("w", SIZE), item.get("h", SIZE)
+    clear = w <= 200 and h <= 200   # PixelLab 투명 배경은 200x200까지만
+    bg = "" if clear else ", on a plain flat solid magenta background"
+    body = {"description": f"{item['prompt']}, {STYLE}{bg}",
+            "image_size": {"width": w, "height": h},
+            "no_background": clear}
     if "seed" in item:
         body["seed"] = item["seed"]
-    req = urllib.request.Request(URL, json.dumps(body).encode(), {"Authorization": "Bearer " + key, "Content-Type": "application/json"})
+    req = urllib.request.Request(URL, json.dumps(body).encode(), {"Content-Type": "application/json", **({"Authorization": "Bearer " + key} if key else {})})
     with urllib.request.urlopen(req, timeout=120) as r:
         res = json.load(r)
     data = res["image"]["base64"].split(",", 1)[-1]   # "data:image/png;base64," 앞부분 제거
     with open(os.path.join(OUT, item["id"] + ".png"), "wb") as f:
         f.write(base64.b64decode(data))
+    if not clear:
+        cut_bg(os.path.join(OUT, item["id"] + ".png"))
     return res.get("usage", {})
 
 
+def cut_bg(path, tol=60):
+    """테두리에서 이어진 배경색을 투명으로 (가운데 물체 안의 같은 색은 안 건드림)."""
+    from PIL import Image, ImageDraw   # ponytail: 큰 그림일 때만 Pillow 필요 (pip install pillow)
+    im = Image.open(path).convert("RGBA")
+    w, h = im.size
+    for xy in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)]:
+        if im.getpixel(xy)[3]:
+            ImageDraw.floodfill(im, xy, (0, 0, 0, 0), thresh=tol)
+    im.save(path)
+
+
 def main():
-    key = os.environ.get("PIXELLAB_API_KEY", "").strip()
-    if not key:
-        sys.exit("PIXELLAB_API_KEY가 없어요. 먼저:  set PIXELLAB_API_KEY=내키")
+    key = os.environ.get("PIXELLAB_API_KEY", "").strip()   # 클라우드는 네트워크 비밀값이 헤더를 붙여 줘서 비어도 됨
     os.makedirs(OUT, exist_ok=True)
     items = json.load(open(LIST, encoding="utf-8"))
     only = sys.argv[1:]
