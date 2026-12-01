@@ -668,7 +668,7 @@
  },
  {
   "id": "rgb_cube",
-  "prompt": "small glowing RGB cube light",
+  "prompt": "small transparent acrylic cube lamp lit from inside with pastel rainbow colors, sitting on a black base, no light spill",
   "desk": true
  },
  {
@@ -733,12 +733,12 @@
  },
  {
   "id": "monitor_pivot",
-  "prompt": "24 inch monitor rotated vertically in portrait mode showing code",
+  "prompt": "tall narrow 24 inch monitor turned sideways in portrait orientation, screen taller than wide, showing code, on a stand",
   "desk": true
  },
  {
   "id": "monitor_portable",
-  "prompt": "thin portable 15.6 inch monitor on a folding cover stand",
+  "prompt": "very thin portable 15.6 inch monitor standing on its folding magnetic cover stand, only the monitor, no keyboard, no mouse",
   "desk": true
  },
  {
