@@ -34,7 +34,7 @@ def fit(path, cap=400):
     from PIL import Image
     w, h = Image.open(path).size
     k = cap / max(w, h)
-    return max(16, round(w * k)), max(16, round(h * k))
+    return max(16, round(w * k / 4) * 4), max(16, round(h * k / 4) * 4)   # PixelLab은 4의 배수만 받음
 
 
 def old_sprite(name):
