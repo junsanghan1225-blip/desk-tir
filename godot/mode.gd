@@ -149,7 +149,7 @@ func tones(face: String) -> Array:   # [옷 색, 피부 색] 초상화에서 뽑
 	return _tone[face]
 
 
-func draw_guest(face: String, x: float, bob := 0.0) -> void:
+func draw_guest(face: String, x: float, bob := 0.0, alpha := 1.0) -> void:
 	var tn := tones(face)
 	var y0 := COUNTER_Y - 40 + bob
 	var sh := y0 + 200   # 어깨 높이
@@ -158,8 +158,8 @@ func draw_guest(face: String, x: float, bob := 0.0) -> void:
 		var a := PI * k / 8.0
 		body.append(Vector2(x + cos(a) * 160, sh - 40 + sin(a) * 50))
 	body.append(Vector2(x - 160, sh - 40))
-	poly(body, tn[0].darkened(0.15))
-	box([x - 34, sh - 10, x + 34, sh + 40], tn[1].darkened(0.2))   # 목
+	poly(body, Color(tn[0].darkened(0.15), alpha))
+	box([x - 34, sh - 10, x + 34, sh + 40], Color(tn[1].darkened(0.2), alpha))   # 목
 	var hc := Vector2(x, sh + 120)   # 머리: 초상화 얼굴 부분을 동그랗게
 	var r := 118.0
 	var pts := PackedVector2Array()
@@ -168,8 +168,8 @@ func draw_guest(face: String, x: float, bob := 0.0) -> void:
 		var a := TAU * k / 40.0
 		pts.append(Vector2(hc.x + cos(a) * r, H - (hc.y + sin(a) * r)))
 		uvs.append(Vector2(0.5 + cos(a) * 0.33, 0.42 - sin(a) * 0.33))
-	draw_circle_rim(hc, r + 4, Color(0, 0, 0, 0.35))
-	m.draw_colored_polygon(pts, Color.WHITE, uvs, DB.tex(DB.skin(face)))
+	draw_circle_rim(hc, r + 4, Color(0, 0, 0, 0.35 * alpha))
+	m.draw_colored_polygon(pts, Color(1, 1, 1, alpha), uvs, DB.tex(DB.skin(face)))
 
 
 func draw_circle_rim(c: Vector2, r: float, col: Color) -> void:

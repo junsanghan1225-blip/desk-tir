@@ -76,7 +76,7 @@ class News extends Mode:
 
 class Request extends Mode:
 	## 가게 카운터: 손님이 문으로 들어와 카운터 앞에 섬(수리 · 업그레이드는 자기 PC를 카운터에 털썩) → 말풍선 한 줄씩 → 카운터에 주문 메모 → '수락'
-	const WALK := 2.0
+	const WALK := 0.7   # 카운터 앞에 스르륵 나타나는 시간
 	const MEMO := [700, 30, 1250, 630]
 	const BTN_ACCEPT := [960, 50, 1230, 120]
 	const BTN_AGAIN := [720, 50, 940, 120]
@@ -137,14 +137,12 @@ class Request extends Mode:
 		var k := clampf(t() / WALK, 0.0, 1.0) if phase == 0 else 1.0
 		if phase == 0 and k >= 1.0:
 			phase = 1
-		var x := lerpf(170.0, STAND_X, k) if phase < 2 else 380.0   # 메모를 볼 땐 옆으로 비켜 섬
+		var x := STAND_X if phase < 2 else 380.0   # 메모를 볼 땐 옆으로 비켜 섬
 		draw_shop()
 		var walking := k < 1.0
-		draw_guest("face_%s_%s" % [req["face"], mood()], x, absf(sin(t() * 6.0)) * 10.0 if walking else 0.0)
+		draw_guest("face_%s_%s" % [req["face"], mood()], x, -24.0 * (1.0 - k), k)   # 스르륵 떠오르며 나타남
 		if brings_pc():
-			if walking:   # 옆구리에 끼고 옴
-				draw_tower([x + 100, COUNTER_Y - 30, x + 200, COUNTER_Y + 120])
-			elif not thumped:   # 카운터에 털썩
+			if not walking and not thumped:   # 카운터에 털썩
 				thumped = true
 				sfx("place")
 				m.shake(4.0)
@@ -1906,9 +1904,9 @@ class Handover extends Mode:
 
 	func draw() -> void:
 		var req := Game.request()
-		var k := clampf(t() / 1.0, 0.0, 1.0) if not placed else 1.0
+		var k := clampf(t() / 0.7, 0.0, 1.0) if not placed else 1.0
 		draw_shop()
-		draw_guest("face_%s_%s" % [req["face"], "happy" if placed else "neutral"], lerpf(170.0, STAND_X, k), absf(sin(t() * 9.0)) * 10.0 if k < 1.0 else 0.0)
+		draw_guest("face_%s_%s" % [req["face"], "happy" if placed else "neutral"], STAND_X, -24.0 * (1.0 - k), k)
 		draw_counter()
 		if placed:
 			draw_shadow(ON_COUNTER)
