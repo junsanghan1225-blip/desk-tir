@@ -1061,13 +1061,17 @@
  },
  {
   "id": "rgb_bar",
-  "prompt": "long thin horizontal RGB LED light bar glowing in rainbow gradient colors",
-  "wall": true
+  "prompt": "long thin horizontal LED light bar, slim black aluminum tube with a rainbow gradient light strip along its front",
+  "wall": true,
+  "solid": true,
+  "bg": ", on a plain flat dark navy blue background"
  },
  {
   "id": "wall_light",
-  "prompt": "vertical cyan LED tube wall light with a white mounting bracket",
-  "wall": true
+  "prompt": "slim vertical white wall-mounted LED tube lamp with a cyan light tube, two small mounting brackets",
+  "wall": true,
+  "solid": true,
+  "bg": ", on a plain flat dark navy blue background"
  },
  {
   "id": "neon_sign",
@@ -1076,8 +1080,10 @@
  },
  {
   "id": "neon_heart",
-  "prompt": "pink heart shaped neon sign in glass tubes on a clear acrylic backboard",
-  "wall": true
+  "prompt": "pink heart shaped neon sign made of glass tubes mounted on a rectangular clear acrylic backboard",
+  "wall": true,
+  "solid": true,
+  "bg": ", on a plain flat dark navy blue background"
  },
  {
   "id": "frame",
@@ -1101,8 +1107,10 @@
  },
  {
   "id": "shelf_white",
-  "prompt": "white floating wall shelf holding a small ceramic vase and minimal objects",
-  "wall": true
+  "prompt": "white floating wall shelf plank holding a small ceramic vase with a twig and two small white objects",
+  "wall": true,
+  "solid": true,
+  "bg": ", on a plain flat dark navy blue background"
  },
  {
   "id": "cork",
@@ -1116,13 +1124,17 @@
  },
  {
   "id": "wall_clock",
-  "prompt": "simple round minimalist wall clock without numbers, white face, black hands",
-  "wall": true
+  "prompt": "simple round minimalist wall clock without numbers, white face with thin black frame and black hands",
+  "wall": true,
+  "solid": true,
+  "bg": ", on a plain flat dark navy blue background"
  },
  {
   "id": "pegboard",
-  "prompt": "black metal pegboard with hooks holding headphones, small tools and cables",
-  "wall": true
+  "prompt": "black metal pegboard panel with a grid of holes, hooks holding over-ear headphones, a pair of pliers and a coiled cable",
+  "wall": true,
+  "solid": true,
+  "bg": ", on a plain flat dark navy blue background"
  },
  {
   "id": "neon_gg",
@@ -1141,8 +1153,10 @@
  },
  {
   "id": "world_map",
-  "prompt": "world map poster with a few red push pins, thin wooden frame",
-  "wall": true
+  "prompt": "framed world map poster, blue oceans, beige continents, a few red push pins, thin wooden frame",
+  "wall": true,
+  "solid": true,
+  "bg": ", on a plain flat dark navy blue background"
  },
  {
   "id": "vinyl_frame",
