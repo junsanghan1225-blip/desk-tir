@@ -10,4 +10,6 @@ if not defined GODOT (
   pause
   exit /b
 )
+rem New pictures must be imported first, or they draw as blank
+"%GODOT%" --headless --path "%~dp0." --import
 start "" "%GODOT%" --path "%~dp0."
