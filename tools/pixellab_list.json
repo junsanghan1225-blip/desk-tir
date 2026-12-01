@@ -568,7 +568,7 @@
  },
  {
   "id": "soundbar",
-  "prompt": "long slim black soundbar speaker",
+  "prompt": "long slim black soundbar speaker bar, much wider than tall, mesh grille front",
   "desk": true
  },
  {
@@ -618,7 +618,7 @@
  },
  {
   "id": "desk_clock",
-  "prompt": "retro flip clock showing numbers",
+  "prompt": "retro digital flip clock box with flipping number cards showing 12 30, no clock hands, no bells",
   "desk": true
  },
  {
@@ -633,7 +633,7 @@
  },
  {
   "id": "photo",
-  "prompt": "small standing photo frame with a family photo",
+  "prompt": "small standing wooden photo frame showing a family photo",
   "desk": true
  },
  {
