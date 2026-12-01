@@ -107,7 +107,8 @@ static func _has(name: String) -> bool:
 static func tex(name: String) -> Texture2D:
 	if not _tex.has(name):
 		var real := "res://resource/real/%s.png" % name   # 실제 비율 정면 그림이 있으면 그걸로 (pico2d는 원래 그림)
-		_tex[name] = load(real if ResourceLoader.exists(real) else "res://resource/%s.png" % name)
+		var px := "res://resource/pixellab/%s.png" % name   # 조립·책상용 각도별 PixelLab 그림이 있으면 그게 우선 (아이콘과 같은 제품)
+		_tex[name] = load(px if ResourceLoader.exists(px) else real if ResourceLoader.exists(real) else "res://resource/%s.png" % name)
 		if name.begins_with("pixellab/") or name.begins_with("styled/"):   # 투명 여백을 잘라 다른 아이콘처럼 칸을 채우게
 			var at := AtlasTexture.new()
 			at.atlas = _tex[name]

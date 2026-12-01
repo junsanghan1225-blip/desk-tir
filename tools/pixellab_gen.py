@@ -4,24 +4,59 @@
 #             python tools\pixellab_gen.py gpu_mid    (하나만)
 # 목록: tools/pixellab_list.json  →  결과: resource/pixellab/<id>.png
 # ponytail: 표준 라이브러리만 (pip 설치 없이 바로 실행)
-import base64, json, os, sys, time, urllib.request, urllib.error
+import base64, io, json, os, sys, time, urllib.request, urllib.error
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIST = os.path.join(ROOT, "tools", "pixellab_list.json")
 OUT = os.path.join(ROOT, "resource", "pixellab")
 URL = "https://api.pixellab.ai/v1/generate-image-pixflux"
 SIZE = 256   # 기본 크기 (2026-12-01 결정)
-STYLE = "pixel art, game item icon, three-quarter view from slightly above, centered, single object"   # 모든 그림 공통 화풍
+STYLE = "pixel art, game item icon, centered, single object"
+ICON_VIEW = "three-quarter view from slightly above"   # 아이콘 시점 (각도별 그림은 view로 따로)   # 모든 그림 공통 화풍
 
 
-def gen(item, key):
+def b64(path, size=None):
+    from PIL import Image
+    im = Image.open(path).convert("RGBA")
+    if size:
+        im = im.resize(size, Image.NEAREST)
+    buf = io.BytesIO()
+    im.save(buf, "PNG")
+    return {"type": "base64", "base64": base64.b64encode(buf.getvalue()).decode()}
+
+
+def fit(path, cap=400):
+    """예전 그림 비율 그대로, 긴 쪽을 cap에 맞춘 크기 (게임 속 자리와 딱 맞게)."""
+    from PIL import Image
+    w, h = Image.open(path).size
+    k = cap / max(w, h)
+    return max(16, round(w * k)), max(16, round(h * k))
+
+
+def old_sprite(name):
+    for d in ("real", ""):
+        p = os.path.join(ROOT, "resource", d, name + ".png")
+        if os.path.exists(p):
+            return p
+
+
+def gen(item, key, items):
+    # 각도별 그림: 기준 그림(base)과 같은 설명·같은 색 팔레트, 예전 그림(init)의 모양·크기를 밑그림으로
+    extra = {}
+    if "base" in item:
+        base = next(i for i in items if i["id"] == item["base"])
+        init = old_sprite(item["init"])
+        item = {**item, "prompt": f"{base['prompt']}, {item['view']}"}
+        item["w"], item["h"] = fit(init)
+        extra = {"init_image": b64(init, (item["w"], item["h"])), "init_image_strength": item.get("strength", 300),
+                 "color_image": b64(os.path.join(OUT, base["id"] + ".png"))}
     w, h = item.get("w", SIZE), item.get("h", SIZE)
-    clear = w <= 200 and h <= 200   # PixelLab 투명 배경은 200x200까지만
+    clear = w * h <= 200 * 200   # PixelLab 투명 배경은 넓이 200x200까지만
     bg = "" if clear else ", on a plain flat solid magenta background"
-    body = {"description": f"{item['prompt']}, {STYLE}{bg}",
+    body = {"description": f"{item['prompt']}, {'' if extra else ICON_VIEW + ', '}{STYLE}{bg}",
             "image_size": {"width": w, "height": h},
             "no_background": clear,
-            "outline": "selective outline", "shading": "detailed shading", "detail": "highly detailed"}   # 화풍 (2026-12-01 결정)
+            "outline": "selective outline", "shading": "detailed shading", "detail": "highly detailed", **extra}   # 화풍 (2026-12-01 결정)
     if "seed" in item:
         body["seed"] = item["seed"]
     req = urllib.request.Request(URL, json.dumps(body).encode(), {"Content-Type": "application/json", **({"Authorization": "Bearer " + key} if key else {})})
@@ -50,6 +85,7 @@ def main():
     key = os.environ.get("PIXELLAB_API_KEY", "").strip()   # 클라우드는 네트워크 비밀값이 헤더를 붙여 줘서 비어도 됨
     os.makedirs(OUT, exist_ok=True)
     items = json.load(open(LIST, encoding="utf-8"))
+    items.sort(key=lambda i: "base" in i)   # 기준 그림 먼저
     only = sys.argv[1:]
     for it in items:
         path = os.path.join(OUT, it["id"] + ".png")
@@ -58,7 +94,7 @@ def main():
         if os.path.exists(path) and not only:   # 이미 뽑은 건 건너뜀 (다시 뽑으려면 id를 직접 지정)
             continue
         try:
-            usage = gen(it, key)
+            usage = gen(it, key, items)
             print("완료", it["id"], usage)
         except urllib.error.HTTPError as e:
             msg = {401: "키가 틀렸어요", 402: "크레딧이 모자라요", 422: "요청 형식 오류", 429: "너무 빨라요(잠시 후 다시)"}.get(e.code, "")
