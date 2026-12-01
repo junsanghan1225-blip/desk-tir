@@ -1113,5 +1113,33 @@
   "strength": 0,
   "view": "straight-on flat front view at eye level, only the front panel visible, no side panel visible, standing upright, tall tower filling the canvas, no table",
   "pview": "side"
+ },
+ {
+  "id": "ui_button",
+  "kind": "ui",
+  "w": 48,
+  "h": 48,
+  "prompt": "light gray rounded square button with a bright top bevel and a darker bottom bevel"
+ },
+ {
+  "id": "ui_panel",
+  "kind": "ui",
+  "w": 48,
+  "h": 48,
+  "prompt": "dark navy window panel with a glowing purple neon border and rounded corners"
+ },
+ {
+  "id": "ui_panel_pink",
+  "kind": "ui",
+  "w": 48,
+  "h": 48,
+  "prompt": "dark plum window panel with a glowing pink neon border and rounded corners"
+ },
+ {
+  "id": "ui_slot",
+  "kind": "ui",
+  "w": 48,
+  "h": 48,
+  "prompt": "dark inset inventory slot square with a subtle purple inner edge"
  }
 ]

@@ -15,6 +15,7 @@ STYLE = "pixel art, game item icon, centered, single object, clean product only,
 LOOK = {   # kind별 공통 문구 (없으면 아이콘)
     "char": "pixel art character portrait, centered, plain background",
     "scene": "pixel art game background, wide room view, no people",
+    "ui": "pixel art game UI 9-slice tile, flat front view, plain uniform center, border only on the edges",
 }
 DESK_VIEW = "front view at eye level, standing alone, no table, no desk surface"   # 책상 소품 정면 = 쇼핑 그림 (2026-12-01 결정)
 TOP_VIEW = "seen from above at an angle, the same object only, no table, no other objects, no logo"   # 책상 위에서 본 그림 (정면 그림과 같은 제품)
@@ -92,6 +93,8 @@ def gen(item, key, items):
     path = os.path.join(OUT, item["id"] + ".png")
     if (clear or item.get("solid")) and not item.get("full"):
         cut_corners(path)
+    if item.get("kind") == "ui":
+        nine_flat(path)
     if item.get("desk"):
         desk_post(item["id"])
     if "face" in item:   # 다른 화면의 얼굴 아이콘은 같은 그림의 머리 부분을 잘라서 (똑같은 사람)
@@ -124,6 +127,25 @@ def cut_corners(path, tol=40):
             if im.getpixel(xy)[3]:
                 ImageDraw.floodfill(im, xy, (0, 0, 0, 0), thresh=tol)
         im.save(path)
+
+
+def nine_flat(path, m=12):
+    """UI 틀(9칸 늘이기용): 모서리만 살리고 변은 가운데 한 줄, 속은 한 색으로 → 늘여도 무늬가 반복되지 않음 (mode.gd frame 여백 12)."""
+    from PIL import Image
+    im = Image.open(path).convert("RGBA")
+    w, h = im.size
+    px = im.load()
+    cx, cy = w // 2, h // 2
+    for y in range(h):
+        for x in range(w):
+            ex, ey = m <= x < w - m, m <= y < h - m
+            if ex and ey:
+                px[x, y] = px[cx, cy]
+            elif ex:
+                px[x, y] = px[cx, y]
+            elif ey:
+                px[x, y] = px[x, cy]
+    im.save(path)
 
 
 def hue(im, shift):
