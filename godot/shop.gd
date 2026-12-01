@@ -9,7 +9,7 @@ const CART := [956, 76, 1276, 632]
 const BTN_PAY := [968, 6, 1264, 70]
 const BTN_PREV := [12, 6, 96, 64]
 const BTN_NEXT := [232, 6, 316, 64]
-const CART_ROWS := 5
+const CART_ROWS := 4   # 줄을 넉넉하게 (이름 · 가격 두 줄이 안 겹치게)
 
 var cat := "parts"
 var part_type := "CASE"
@@ -76,8 +76,8 @@ func sub_rect(i: int) -> Array:
 
 
 func cart_row(i: int) -> Array:
-	var y2 := 568 - i * 66
-	return [CART[0] + 10, y2 - 60, CART[2] - 10, y2]
+	var y2 := 568 - i * 82   # 줄 사이 8px 띄움
+	return [CART[0] + 10, y2 - 74, CART[2] - 14, y2]
 
 
 func down(x: float, y: float, right: bool) -> void:
@@ -245,11 +245,11 @@ func draw_cart() -> void:
 		var id: String = ids[cart_top + i]
 		var p := DB.spec(id)
 		frame("ui_slot", r)
-		box([r[0] + 6, r[1] + 8, r[0] + 40, r[3] - 8], Color8(90, 30, 60))
-		text_c([r[0] + 6, r[1], r[0] + 40, r[3]], "−", 22, PINK)
-		fit(icon_of(id), r[0] + 66, (r[1] + r[3]) / 2.0, 40, 40)
-		text(r[0] + 92, r[3] - 18, clip(p["name"], r[2] - r[0] - 100), 22)
-		text(r[0] + 92, r[1] + 18, "%d만 × %d" % [p["price"], Game.cart[id]], 22, GOLD)
+		box([r[0] + 10, r[1] + 12, r[0] + 38, r[3] - 12], Color8(90, 30, 60))   # 빼기 (테두리 안쪽에)
+		text_c([r[0] + 10, r[1], r[0] + 38, r[3]], "−", 22, PINK)
+		fit(icon_of(id), r[0] + 68, (r[1] + r[3]) / 2.0, 44, 44)
+		text(r[0] + 98, r[3] - 22, clip(p["name"], r[2] - r[0] - 112), 20)   # 글자는 테두리(12px)에서 떨어지게
+		text(r[0] + 98, r[1] + 22, "%d만 × %d" % [p["price"], Game.cart[id]], 20, GOLD)
 	if ids.size() > CART_ROWS:   # 스크롤: ▲▼ 버튼 · 마우스 휠, 오른쪽에 위치 막대
 		text(CART[0] + 14, 216, "%d~%d / %d종" % [cart_top + 1, cart_top + CART_ROWS, ids.size()], 22, QUIET)
 		button(BTN_CUP, "▲", VIOLET if cart_top > 0 else DIM)
