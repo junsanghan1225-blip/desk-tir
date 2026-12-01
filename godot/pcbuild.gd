@@ -29,7 +29,6 @@ var routes := {}               # 정리한 선이 지나는 길 (손가락으로
 var snarl := {}                # 정리는 했지만 팬 앞을 지나거나 다른 선과 꼬임: 이름 -> 이유
 const SCREWS := {"MB": 4, "COOLER": 4, "GPU": 1, "SSD": 1, "PSU": 2}
 var used := {}                 # 중고 부품이 꽂힌 자리("GPU" · "RAM1" …) -> {id, cond(상태 %), paid(산 값), known(상태 확인함)}
-var socket_bent := false       # CPU를 방향 틀리게 눌러 소켓 핀이 휨 → CPU 불 (보드를 바꿔야 풀림)
 var pin_bent := false          # 그래픽카드를 너무 세게 꽂아 보드 PCIe 슬롯 핀이 휨 → 그래픽 성능 -10% (보드를 바꾸면 풀림)
 var new_cmos := false          # 수리: 새 CMOS 배터리(CR2032)를 끼움 → 부품값 1만 (손님 부담)
 var cmos_out := false          # 헌 배터리를 빼 둔 상태
@@ -240,7 +239,6 @@ func remove(slot: String, ram_slot := -1) -> Array:
 	if slot == "MB":
 		lever_open = false
 		pin_bent = false
-		socket_bent = false
 	for child in NEEDS:
 		if NEEDS[child] == slot:
 			if child == "RAM":
@@ -433,7 +431,7 @@ func post() -> Array:
 		return [0, "CPU 불이 켜졌어요 (소켓 레버가 열려 있어요)"]
 	if not has("COOLER"):
 		return [0, "켜지자마자 과열로 꺼졌어요 (쿨러 없음)"]
-	if dead("CPU") or faults.has("eps_power") or socket_bent:
+	if dead("CPU") or faults.has("eps_power"):
 		return [0, "CPU 불이 켜진 채로 멈춰요"]
 	if not paste:
 		return [0, "몇 초 뒤 과열로 꺼졌어요 (서멀 구리스 안 바름)"]
@@ -483,7 +481,7 @@ static func level_of(fs: Array) -> int:
 
 
 func to_dict() -> Dictionary:
-	return {"parts": parts, "ram": ram, "cables": cables.keys(), "lever_open": lever_open, "paste": paste, "paste_amt": paste_amt, "chip": chip, "chip_known": chip_known, "bios_done": bios_done, "wobbly": wobbly, "shaken": shaken, "xmp": xmp, "oc": oc, "faults": faults.keys(), "screws": screws, "ties": ties.keys(), "routes": routes.keys().map(func(c): return [c, routes[c].map(func(p): return [p.x, p.y])]), "snarl": snarl, "used": used, "new_cmos": new_cmos, "pin_bent": pin_bent, "socket_bent": socket_bent, "cmos_out": cmos_out}
+	return {"parts": parts, "ram": ram, "cables": cables.keys(), "lever_open": lever_open, "paste": paste, "paste_amt": paste_amt, "chip": chip, "chip_known": chip_known, "bios_done": bios_done, "wobbly": wobbly, "shaken": shaken, "xmp": xmp, "oc": oc, "faults": faults.keys(), "screws": screws, "ties": ties.keys(), "routes": routes.keys().map(func(c): return [c, routes[c].map(func(p): return [p.x, p.y])]), "snarl": snarl, "used": used, "new_cmos": new_cmos, "pin_bent": pin_bent, "cmos_out": cmos_out}
 
 
 static func from_dict(d: Dictionary) -> PCBuild:
@@ -504,7 +502,6 @@ static func from_dict(d: Dictionary) -> PCBuild:
 	b.oc = d.get("oc", 0)
 	b.new_cmos = d.get("new_cmos", false)
 	b.pin_bent = d.get("pin_bent", false)
-	b.socket_bent = d.get("socket_bent", false)
 	b.cmos_out = d.get("cmos_out", false)
 	for f in d.get("faults", []):
 		b.faults[f] = true

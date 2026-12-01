@@ -141,10 +141,13 @@ func run() -> void:
 	on("orient")                               # CPU 방향: 눌러 돌려서 금색 삼각형을 소켓 표시에 맞추기
 	var orr = main.modes["orient"]
 	await shot("6o_cpu_orient")
+	tap(orr.BTN_DROP)                          # 틀린 방향 → 튕겨 나옴, 팝업은 그대로
+	check(orr.done_t == 0 and "튕겨" in orr.msg, "틀린 방향은 안 들어감: " + orr.msg)
+	await shot("6o2_cpu_bounce")
 	while orr.rot != orr.mark:
 		tap(orr.CPU)
 	tap(orr.BTN_DROP)
-	check(not Game.pc.socket_bent and Game.pc.has("CPU"), "CPU 방향 맞춤: " + orr.msg)
+	check(orr.done_t > 0 and Game.pc.has("CPU"), "CPU 방향 맞춤: " + orr.msg)
 	orr.done_t -= 1000
 	tap([0, 0, 100, 100])
 	on("build")

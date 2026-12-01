@@ -1733,7 +1733,7 @@ class Slot extends Mode:
 
 class Orient extends Mode:
 	## CPU 방향 맞추기 (조립 화면 위 확대 팝업): CPU를 눌러 90°씩 돌려서, 모서리 금색 삼각형을 소켓의 삼각형 표시에 맞춘 뒤 내려놓기.
-	## 틀린 방향으로 내려놓으면 소켓 핀이 휨(PCBuild.socket_bent → CPU 불, 보드를 바꿔야 풀림)
+	## 틀린 방향이면 안 들어가고 튕겨 나옴 → 돌려서 다시
 	const CPU := [490, 230, 790, 530]
 	const BTN_DROP := [520, 90, 760, 146]
 	var rot := 0          # CPU 삼각형 모서리 0~3 (0 왼아래 · 1 왼위 · 2 오른위 · 3 오른아래)
@@ -1762,13 +1762,16 @@ class Orient extends Mode:
 			rot = (rot + 1) % 4
 			sfx("click")
 		elif inside(x, y, BTN_DROP):
+			if rot != mark:
+				msg = "탁! 방향이 안 맞아 튕겨 나왔어요 → 돌려서 다시"
+				sfx("error")
+				m.shake(4.0)
+				return
 			done_t = Time.get_ticks_msec()
-			var ok := rot == mark
-			Game.pc.socket_bent = Game.pc.socket_bent or not ok
-			msg = "쏙, 딱 맞게 앉았어요" if ok else "콱… 방향이 틀려서 소켓 핀이 휘었어요 (보드 교체)"
+			msg = "쏙, 딱 맞게 앉았어요"
 			m.modes["build"].toast = msg
-			sfx("place" if ok else "error")
-			m.shake(3.0 if ok else 8.0)
+			sfx("place")
+			m.shake(3.0)
 
 	func draw() -> void:
 		dim()
@@ -1795,6 +1798,8 @@ class Orient extends Mode:
 			box(CPU, Color8(150, 150, 160, 160))
 		if done_t == 0:
 			button(BTN_DROP, "내려놓기", PINK)
+			if msg != "":
+				text_c([360, 160, 920, 200], msg, 22, PINK)
 		else:
 			text_c([360, 90, 920, 150], msg, 22, GREEN if rot == mark else PINK)
 			text_c([360, 160, 920, 200], "눌러서 닫기", 22, QUIET)
