@@ -64,8 +64,12 @@ func draw_shop(sign := true) -> void:
 	polyline(d + [d[0]], Color8(124, 92, 255, 160), 4)
 	poly([d[0].lerp(d[3], 0.45) + Vector2(22, 0), d[1].lerp(d[2], 0.48) - Vector2(18, 0), d[1].lerp(d[2], 0.92) - Vector2(18, 0), d[0].lerp(d[3], 0.93) + Vector2(22, 0)], Color8(60, 76, 110))
 	circle(196, 370, 6, GOLD)
-	if sign:
-		chip(96, 646, "OPEN", GREEN)
+	if sign:   # 문 위 벽에 붙은 네온 간판 (벽 원근을 따라 기울어짐)
+		var q := [Vector2(92, 624), Vector2(204, 582), Vector2(204, 624), Vector2(92, 668)]
+		poly(q, Color8(18, 30, 26))
+		polyline(q + [q[0]], Color(GREEN, 0.9), 3)
+		poly([q[0] + Vector2(-6, -6), q[1] + Vector2(6, -6), q[2] + Vector2(6, 6), q[3] + Vector2(-6, 6)], Color(GREEN, 0.08))   # 번진 빛
+		text(110, 622, "OPEN", 22, GREEN)
 
 
 func draw_counter() -> void:   # 내 앞 카운터 윗면 (원근으로 멀수록 좁아짐) · 계산대
@@ -76,10 +80,31 @@ func draw_counter() -> void:   # 내 앞 카운터 윗면 (원근으로 멀수�
 		var bx := -200.0 + k * 210.0
 		line(Vector2(bx, 0), Vector2(bx, 0).lerp(VP, COUNTER_Y / VP.y), Color8(46, 34, 86), 2)
 	box([far_l.x, COUNTER_Y - 10, far_r.x, COUNTER_Y], CYAN)   # 먼 쪽 모서리
-	poly([Vector2(1000, 120), Vector2(1200, 120), Vector2(1150, 186), Vector2(1030, 186)], Color8(10, 8, 14, 120))   # 계산대 그림자
-	box([1040, 150, 1170, 240], Color8(52, 52, 64))
-	box([1040, 240, 1170, 252], Color8(80, 80, 96))
-	box([1056, 196, 1154, 228], Color8(40, 120, 90))
+	draw_register()
+
+
+## 계산대 (카운터 왼쪽 앞): 화면에 우리 인터페이스처럼 날짜 · 시각 · 이번 손님 예산
+const REG := [36, 60, 340, 344]
+func draw_register() -> void:
+	var r := REG
+	draw_ellipse(Vector2((r[0] + r[2]) / 2.0, r[1] + 4), 170, 20, Color(0, 0, 0, 0.45))   # 그림자
+	poly([Vector2(r[0], r[1]), Vector2(r[2], r[1]), Vector2(r[2] - 20, r[1] + 70), Vector2(r[0] + 20, r[1] + 70)], Color8(40, 34, 64))   # 받침
+	box([r[0] + 110, r[1] + 70, r[0] + 184, r[1] + 92], Color8(30, 24, 50))   # 목
+	var sc := [r[0] + 4, r[1] + 92, r[2] - 4, r[3]]
+	box(sc, Color8(24, 20, 40))   # 베젤
+	outline(sc, Color(CYAN, 0.7), 3)
+	var inn := [sc[0] + 12, sc[1] + 12, sc[2] - 12, sc[3] - 12]
+	box(inn, Color8(12, 9, 28))
+	for k in int((inn[3] - inn[1]) / 6):   # 화면 줄무늬 (CRT 느낌)
+		box([inn[0], inn[1] + k * 6, inn[2], inn[1] + k * 6 + 2], Color(1, 1, 1, 0.025))
+	var mins := 10 * 60 + Game.order_index * 80   # 가게 시각: 10시 개점, 손님마다 1시간 20분쯤
+	var colon := ":" if int(Time.get_ticks_msec() / 500) % 2 == 0 else " "
+	var wd: String = ["월", "화", "수", "목", "금", "토", "일"][(Game.day - 1) % 7]
+	text(inn[0] + 14, inn[3] - 24, "%d일차 · %s요일" % [Game.day, wd], 22, CYAN)
+	text(inn[0] + 14, inn[3] - 82, "%02d%s%02d" % [mins / 60 % 24, colon, mins % 60], 44, GOLD)
+	var req := Game.request()
+	var bud := "공임 %d만+부품" % Game.repair_fee(req) if req.has("repair") else "예산 %d만" % req.get("budget", 0)
+	text(inn[0] + 14, inn[1] + 22, bud, 22, GREEN)
 
 
 ## 조명: 매달린 전등 빛 원뿔 + 카운터에 떨어진 빛 + 가장자리 어둠 (마지막에 덮어 그림)
