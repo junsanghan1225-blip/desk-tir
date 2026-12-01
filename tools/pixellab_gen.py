@@ -54,7 +54,8 @@ def gen(item, key, items):
         base = next(i for i in items if i["id"] == item["base"])
         init = os.path.join(OUT, base["id"] + ".png") if item["init"] == "@base" else old_sprite(item["init"])
         item = {**item, "prompt": f"{base['prompt']}, {item['view']}"}
-        item["w"], item["h"] = (base["w"], base["h"]) if item["init"] == "@base" else fit(init)
+        if "w" not in item:
+            item["w"], item["h"] = (base["w"], base["h"]) if item["init"] == "@base" else fit(init)
         extra = {"init_image": b64(init, (item["w"], item["h"])), "init_image_strength": item.get("strength", 30),   # 낮을수록 모양은 새로, 크기·자리만 예전 그림 (2026-12-01 결정)
                  "color_image": b64(os.path.join(OUT, base["id"] + ".png"))}
         if not extra["init_image_strength"]:   # 0이면 밑그림 없이 크기만 맞춤 (밑그림이 모양을 망칠 때)

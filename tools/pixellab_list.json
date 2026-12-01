@@ -747,23 +747,29 @@
  },
  {
   "id": "gpu1",
-  "prompt": "entry-level graphics card with one fan, short black plastic shroud"
+  "prompt": "short entry-level graphics card with two small fans, black plastic shroud"
  },
  {
   "id": "inb_gpu1",
   "base": "gpu1",
   "init": "inb_gpu1",
-  "view": "seen from the side as installed horizontally in a PC case, long and thin"
+  "view": "flat side view, fans facing the viewer, metal bracket on the left end, gold PCIe connector along the bottom edge, fills the canvas",
+  "w": 256,
+  "h": 96,
+  "strength": 0
  },
  {
   "id": "gpu4",
-  "prompt": "slim compact graphics card with two small fans, thin black shroud"
+  "prompt": "simple short graphics card expansion card with a single fan and a metal bracket, plain silver gray shroud"
  },
  {
   "id": "inb_gpu4",
   "base": "gpu4",
   "init": "inb_gpu4",
-  "view": "seen from the side as installed horizontally in a PC case, long and thin"
+  "view": "flat side view, fans facing the viewer, metal bracket on the left end, gold PCIe connector along the bottom edge, fills the canvas",
+  "w": 256,
+  "h": 96,
+  "strength": 0
  },
  {
   "id": "gpu2",
@@ -773,7 +779,10 @@
   "id": "inb_gpu2",
   "base": "gpu2",
   "init": "inb_gpu2",
-  "view": "seen from the side as installed horizontally in a PC case, long and thin"
+  "view": "flat side view, fans facing the viewer, metal bracket on the left end, gold PCIe connector along the bottom edge, fills the canvas",
+  "w": 256,
+  "h": 96,
+  "strength": 0
  },
  {
   "id": "gpu5",
@@ -783,7 +792,10 @@
   "id": "inb_gpu5",
   "base": "gpu5",
   "init": "inb_gpu5",
-  "view": "seen from the side as installed horizontally in a PC case, long and thin"
+  "view": "flat side view, fans facing the viewer, metal bracket on the left end, gold PCIe connector along the bottom edge, fills the canvas",
+  "w": 256,
+  "h": 96,
+  "strength": 0
  },
  {
   "id": "gpu3",
@@ -793,9 +805,10 @@
   "id": "inb_gpu3",
   "base": "gpu3",
   "init": "inb_gpu3",
-  "view": "seen from the side as installed horizontally in a PC case, long and thin",
-  "strength": 30,
-  "solid": true
+  "view": "flat side view, fans facing the viewer, metal bracket on the left end, gold PCIe connector along the bottom edge, fills the canvas",
+  "w": 256,
+  "h": 96,
+  "strength": 0
  },
  {
   "id": "gpu6",
@@ -805,9 +818,10 @@
   "id": "inb_gpu6",
   "base": "gpu6",
   "init": "inb_gpu6",
-  "view": "seen from the side as installed horizontally in a PC case, long and thin",
-  "strength": 30,
-  "solid": true
+  "view": "flat side view, fans facing the viewer, metal bracket on the left end, gold PCIe connector along the bottom edge, fills the canvas",
+  "w": 256,
+  "h": 96,
+  "strength": 0
  },
  {
   "id": "cool1",
