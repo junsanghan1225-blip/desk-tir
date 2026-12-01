@@ -11,7 +11,7 @@ LIST = os.path.join(ROOT, "tools", "pixellab_list.json")
 OUT = os.path.join(ROOT, "resource", "pixellab")
 URL = "https://api.pixellab.ai/v1/generate-image-pixflux"
 SIZE = 256   # 기본 크기 (2026-12-01 결정)
-STYLE = "pixel art, game item icon, clean dark outline, soft shading, centered, single object"   # 모든 그림 공통 화풍
+STYLE = "pixel art, game item icon, centered, single object"   # 모든 그림 공통 화풍
 
 
 def gen(item, key):
@@ -20,7 +20,8 @@ def gen(item, key):
     bg = "" if clear else ", on a plain flat solid magenta background"
     body = {"description": f"{item['prompt']}, {STYLE}{bg}",
             "image_size": {"width": w, "height": h},
-            "no_background": clear}
+            "no_background": clear,
+            "outline": "selective outline", "shading": "detailed shading", "detail": "highly detailed"}   # 화풍 (2026-12-01 결정)
     if "seed" in item:
         body["seed"] = item["seed"]
     req = urllib.request.Request(URL, json.dumps(body).encode(), {"Content-Type": "application/json", **({"Authorization": "Bearer " + key} if key else {})})
