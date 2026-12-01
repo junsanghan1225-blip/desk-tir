@@ -1013,5 +1013,93 @@
   "w": 256,
   "h": 132,
   "full": true
+ },
+ {
+  "id": "case1",
+  "prompt": "small black micro ATX PC tower case with a mesh front panel"
+ },
+ {
+  "id": "front_case1",
+  "base": "case1",
+  "init": "front_case1",
+  "strength": 0,
+  "view": "front view at eye level, standing upright, no table"
+ },
+ {
+  "id": "case2",
+  "prompt": "white mid tower PC case with a tempered glass side panel"
+ },
+ {
+  "id": "front_case2",
+  "base": "case2",
+  "init": "front_case2",
+  "strength": 0,
+  "view": "front view at eye level, standing upright, no table"
+ },
+ {
+  "id": "case3",
+  "prompt": "black mid tower PC case with a glass side panel and glowing RGB fans"
+ },
+ {
+  "id": "front_case3",
+  "base": "case3",
+  "init": "front_case3",
+  "strength": 0,
+  "view": "front view at eye level, standing upright, no table"
+ },
+ {
+  "id": "case4",
+  "prompt": "dual chamber PC case with seamless glass front and side panels showing a graphics card, fans and RGB lights inside, black frame, no plants, no water"
+ },
+ {
+  "id": "front_case4",
+  "base": "case4",
+  "init": "front_case4",
+  "strength": 0,
+  "view": "front view at eye level, standing upright, no table"
+ },
+ {
+  "id": "case5",
+  "prompt": "PC tower case with a natural wood front panel and dark gray body"
+ },
+ {
+  "id": "front_case5",
+  "base": "case5",
+  "init": "front_case5",
+  "strength": 0,
+  "view": "front view at eye level, standing upright, no table"
+ },
+ {
+  "id": "case6",
+  "prompt": "plain light gray office mini tower PC case"
+ },
+ {
+  "id": "front_case6",
+  "base": "case6",
+  "init": "front_case6",
+  "strength": 0,
+  "view": "front view at eye level, standing upright, tall tower filling the canvas, no table"
+ },
+ {
+  "id": "case7",
+  "prompt": "black mid tower PC case with a full mesh front panel"
+ },
+ {
+  "id": "front_case7",
+  "base": "case7",
+  "init": "front_case7",
+  "strength": 0,
+  "view": "front view at eye level, standing upright, no table"
+ },
+ {
+  "id": "case8",
+  "prompt": "quiet black mid tower PC case with a solid flat front panel"
+ },
+ {
+  "id": "front_case8",
+  "base": "case8",
+  "init": "front_case8",
+  "strength": 0,
+  "view": "front view at eye level, standing upright, no table"
  }
 ]
