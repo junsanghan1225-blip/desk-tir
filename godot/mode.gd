@@ -35,34 +35,89 @@ const STAND_X := 420.0     # 손님이 서는 자리
 const ON_COUNTER := [560, 190, 680, 350]   # 카운터 위에 올린 PC 자리
 
 
+## 가짜 3D: 한 점(VP)으로 모이는 원근 방 + 매달린 전등 하나 + 어두운 가장자리
+const VP := Vector2(640, 430)
+const WALL := [250, 232, 1030, 640]   # 뒷벽
+
+
 func draw_shop(sign := true) -> void:
-	box([0, 0, 1280, H], Color8(40, 32, 62))   # 뒷벽
-	for i in 2:   # 선반 + 부품 상자
-		var y := 440.0 + i * 110
-		box([720, y, 1240, y + 10], Color8(90, 70, 60))
-		for k in 6:
-			var c: Color = [CYAN, PINK, GOLD, VIOLET, GREEN, QUIET][(k + i * 2) % 6]
-			box([736 + k * 84, y + 10, 800 + k * 84, y + 54 + (k % 2) * 16], Color(c, 0.55))
-	box(DOOR, Color8(24, 18, 40))   # 문 (유리창 · 손잡이)
-	outline(DOOR, Color8(110, 90, 70), 6)
-	box([DOOR[0] + 30, DOOR[1] + 230, DOOR[2] - 30, DOOR[3] - 30], Color8(70, 90, 130))
-	circle(DOOR[2] - 26, DOOR[1] + 190, 7, GOLD)
+	box([0, 0, 1280, H], Color8(10, 7, 22))
+	poly([Vector2(0, H), Vector2(WALL[0], WALL[3]), Vector2(WALL[2], WALL[3]), Vector2(1280, H)], Color8(16, 11, 34))   # 천장
+	poly([Vector2(0, 0), Vector2(WALL[0], WALL[1]), Vector2(WALL[0], WALL[3]), Vector2(0, H)], Color8(30, 20, 60))     # 왼벽
+	poly([Vector2(1280, 0), Vector2(WALL[2], WALL[1]), Vector2(WALL[2], WALL[3]), Vector2(1280, H)], Color8(26, 18, 54))  # 오른벽
+	box(WALL, Color8(36, 25, 72))   # 뒷벽
+	box([WALL[0], WALL[3] - 8, WALL[2], WALL[3] - 4], Color(PINK, 0.8))   # 천장 네온 줄
+	box([WALL[0], WALL[3] - 22, WALL[2], WALL[3] - 8], Color(PINK, 0.12))
+	text(300, 590, "DESK·TIR", 33, Color(PINK, 0.9))   # 가게 네온 간판
+	poly([Vector2(0, 0), Vector2(1280, 0), Vector2(WALL[2], WALL[1]), Vector2(WALL[0], WALL[1])], Color8(14, 10, 28))   # 바닥
+	for i in 2:   # 뒷벽 선반 + 부품 상자 (위쪽이 살짝 보이게)
+		var y := 420.0 + i * 100
+		box([620, y - 6, 1010, y + 6], Color8(60, 48, 110))
+		for k in 5:
+			var c: Color = [CYAN, PINK, GOLD, VIOLET, GREEN][(k + i * 2) % 5]
+			var bx := 636.0 + k * 74
+			var hgt := 44.0 + (k % 2) * 14
+			box([bx, y + 6, bx + 56, y + 6 + hgt], Color(c.darkened(0.55), 1.0))
+			box([bx, y + 6 + hgt, bx + 56, y + 12 + hgt], Color(c.darkened(0.3), 1.0))
+	var d := [Vector2(80, 120), Vector2(212, 196), Vector2(212, 566), Vector2(80, 612)]   # 왼벽의 문 (원근으로 기울어짐)
+	poly(d, Color8(16, 12, 26))
+	polyline(d + [d[0]], Color8(124, 92, 255, 160), 4)
+	poly([d[0].lerp(d[3], 0.45) + Vector2(22, 0), d[1].lerp(d[2], 0.48) - Vector2(18, 0), d[1].lerp(d[2], 0.92) - Vector2(18, 0), d[0].lerp(d[3], 0.93) + Vector2(22, 0)], Color8(60, 76, 110))
+	circle(196, 370, 6, GOLD)
 	if sign:
-		chip(DOOR[0] + 46, DOOR[3] + 30, "OPEN", GREEN)
+		chip(96, 646, "OPEN", GREEN)
 
 
-func draw_counter() -> void:   # 손님 앞을 가리는 카운터 (손님보다 나중에 그림)
-	box([0, 0, 1280, COUNTER_Y], Color8(110, 72, 48))
-	box([0, COUNTER_Y - 16, 1280, COUNTER_Y], Color8(150, 104, 70))
-	box([1080, COUNTER_Y, 1220, COUNTER_Y + 80], Color8(60, 60, 72))   # 계산대
-	box([1096, COUNTER_Y + 44, 1204, COUNTER_Y + 70], Color8(40, 120, 90))
+func draw_counter() -> void:   # 내 앞 카운터 윗면 (원근으로 멀수록 좁아짐) · 계산대
+	var far_l := Vector2(110, COUNTER_Y)
+	var far_r := Vector2(1170, COUNTER_Y)
+	poly([Vector2(-200, 0), Vector2(1480, 0), far_r, far_l], Color8(28, 20, 52))
+	for k in 9:   # 나뭇결: 소실점 쪽으로 모임
+		var bx := -200.0 + k * 210.0
+		line(Vector2(bx, 0), Vector2(bx, 0).lerp(VP, COUNTER_Y / VP.y), Color8(46, 34, 86), 2)
+	box([far_l.x, COUNTER_Y - 10, far_r.x, COUNTER_Y], CYAN)   # 먼 쪽 모서리
+	poly([Vector2(1000, 120), Vector2(1200, 120), Vector2(1150, 186), Vector2(1030, 186)], Color8(10, 8, 14, 120))   # 계산대 그림자
+	box([1040, 150, 1170, 240], Color8(52, 52, 64))
+	box([1040, 240, 1170, 252], Color8(80, 80, 96))
+	box([1056, 196, 1154, 228], Color8(40, 120, 90))
+
+
+## 조명: 매달린 전등 빛 원뿔 + 카운터에 떨어진 빛 + 가장자리 어둠 (마지막에 덮어 그림)
+func draw_light() -> void:
+	line(Vector2(640, H), Vector2(640, 668), Color8(20, 20, 24), 3)
+	poly([Vector2(600, 640), Vector2(680, 640), Vector2(664, 668), Vector2(616, 668)], Color8(40, 30, 70))
+	poly([Vector2(600, 640), Vector2(680, 640), Vector2(980, COUNTER_Y), Vector2(300, COUNTER_Y)], Color(0.18, 0.9, 0.84, 0.05))
+	for i in 6:   # 카운터 위 빛 웅덩이 (겹칠수록 가운데가 밝음)
+		var r := 380.0 - i * 55
+		draw_ellipse(Vector2(640, 110), r, r * 0.28, Color(0.18, 0.9, 0.84, 0.035))
+	for i in 14:   # 가장자리 어둠 (비네트)
+		var t := 6.0 + i * 10.0
+		var c := Color(0, 0, 0, 0.07)
+		box([0, 0, t, H], c)
+		box([1280 - t, 0, 1280, H], c)
+		box([0, H - t * 0.7, 1280, H], c)
+		box([0, 0, 1280, t * 0.5], c)
+
+
+func draw_ellipse(c: Vector2, rx: float, ry: float, col: Color) -> void:
+	var pts := []
+	for k in 28:
+		var a := TAU * k / 28.0
+		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
+	poly(pts, col)
+
+
+func draw_shadow(r: Array) -> void:   # 카운터 위 물건 그림자 (빛이 위에서 → 아래 · 앞으로 번짐)
+	draw_ellipse(Vector2((r[0] + r[2]) / 2.0, r[1] - 4), (r[2] - r[0]) * 0.75, 18, Color(0, 0, 0, 0.45))
 
 
 func draw_guest(face: String, x: float, bob := 0.0) -> void:   # 카운터 뒤에 선 손님 (상반신 그림)
 	put(face, [x - 150, COUNTER_Y - 70 + bob, x + 150, COUNTER_Y + 290 + bob])
 
 
-func draw_tower(r: Array, lit := false) -> void:   # 본체 (임시 그림)
+func draw_tower(r: Array, lit := false) -> void:   # 본체 (임시 그림, 옆면이 살짝 보이는 입체)
+	poly([Vector2(r[2], r[1]), Vector2(r[2] + 22, r[1] + 14), Vector2(r[2] + 22, r[3] + 10), Vector2(r[2], r[3])], Color8(20, 18, 28))
+	poly([Vector2(r[0], r[3]), Vector2(r[2], r[3]), Vector2(r[2] + 22, r[3] + 10), Vector2(r[0] + 22, r[3] + 10)], Color8(60, 58, 74))
 	box(r, Color8(30, 28, 40))
 	outline(r, Color8(120, 116, 140), 3)
 	box([r[0] + 12, r[3] - 40, r[2] - 12, r[3] - 30], Color8(70, 68, 84))

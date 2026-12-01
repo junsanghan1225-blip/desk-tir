@@ -139,7 +139,9 @@ class Request extends Mode:
 				m.shake(4.0)
 		draw_counter()
 		if brings_pc() and not walking:
+			draw_shadow(ON_COUNTER)
 			draw_tower(ON_COUNTER)
+		draw_light()
 		text(40, 680, "%d일차  ·  손님 %d/%d  ·  %s" % [Game.day, Game.order_index + 1, Game.todays_requests().size(), req["customer"]], 22, CYAN)
 		if phase == 1:
 			var ls := Game.lines()
@@ -1066,8 +1068,10 @@ class Trial extends Mode:
 			return
 		draw_shop(false)   # 카운터 앞에서 손님이 켜 봄
 		draw_counter()
+		draw_shadow(ON_COUNTER)
 		draw_tower(ON_COUNTER, boot)
-		box([0, 0, 1280, 720], Color(0.05, 0.03, 0.1, 0.6))
+		draw_light()
+		box([0, 0, 1280, 720], Color(0.05, 0.03, 0.1, 0.5))
 		var req := Game.request()
 		var tt := t()
 		if tt > 0.6 and not beeped and boot:
@@ -1903,9 +1907,11 @@ class Handover extends Mode:
 		draw_shop()
 		draw_guest("face_%s_%s" % [req["face"], "happy" if placed else "neutral"], lerpf(170.0, STAND_X, k), absf(sin(t() * 9.0)) * 10.0 if k < 1.0 else 0.0)
 		draw_counter()
-		text(40, 680, "%s 님이 찾으러 왔어요" % req["customer"], 22, CYAN)
 		if placed:
+			draw_shadow(ON_COUNTER)
 			draw_tower(ON_COUNTER, true)
+			draw_light()
+			text(40, 680, "%s 님이 찾으러 왔어요" % req["customer"], 22, CYAN)
 			bubble([640, 330, 1240, 560], ["오, 다 됐어요? 여기서 한번 켜 볼게요!"], "누르면 켜 보기 ▶")
 			return
 		if dragging:
@@ -1914,6 +1920,9 @@ class Handover extends Mode:
 			draw_tower([p.x - 55, p.y - 75, p.x + 55, p.y + 75])
 		else:
 			draw_tower(START)
+		draw_light()
+		text(40, 680, "%s 님이 찾으러 왔어요" % req["customer"], 22, CYAN)
+		if not dragging:
 			text(START[0] - 60, START[3] + 24, "끌어서 카운터에 ▲", 22, GOLD)
 		if k >= 1.0:
 			bubble([640, 330, 1240, 560], ["제 PC 다 됐나요?"])
