@@ -2,7 +2,7 @@ extends Mode
 ## 쇼핑 탭 (데스크몰): 카테고리 → 상품 카드 → 누르면 상세 → 장바구니 → 결제 → 영수증. 두 번 누르기 = 바로 담기.
 ## 폰 기준: 글씨 22px 이상, 누르는 곳 높이 54px 이상.
 
-const CATS := [["parts", "PC 부품"], ["screen", "화면"], ["input", "키보드"], ["light", "조명"], ["audio", "오디오"], ["plant", "식물"], ["decor", "소품"], ["wall", "벽"]]
+const CATS := [["parts", "PC 부품"], ["screen", "화면"], ["input", "키보드"], ["light", "조명"], ["audio", "오디오"], ["decor", "소품"], ["wall", "벽"]]
 const PART_TYPES := [["CASE", "케이스"], ["MB", "보드"], ["CPU", "CPU"], ["COOLER", "쿨러"], ["SSD", "SSD"], ["GPU", "그래픽"], ["RAM", "RAM"], ["PSU", "파워"]]
 const PER := 6
 const CART := [956, 76, 1276, 632]

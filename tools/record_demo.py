@@ -109,13 +109,13 @@ def plan():
     yield from open_cat('lamp_warm')                       # 상품 상세 페이지 보고 담기
     yield from click(*c(shop_mode.card_rect(shop_mode.visible().index('lamp_warm'))), after=1.2)
     yield from click(*c(product_mode.BTN_ADD), after=0.4)
-    for tid in ['book', 'mug', 'monitor', 'mini_plant', 'wall_light', 'case5', 'mb1', 'cpu1', 'cool1', 'ram1', 'ssd1', 'gpu1', 'psu1']:
+    for tid in ['book', 'mug', 'monitor', 'wall_light', 'case5', 'mb1', 'cpu1', 'cool1', 'ram1', 'ssd1', 'gpu1', 'psu1']:
         yield from quick_buy(tid)
     yield from wait(0.6)
     yield from key(SDLK_RETURN, after=1.6)                 # 결제 → 영수증
     yield from key(SDLK_RETURN, after=0.3)
     yield from key(SDLK_2, after=0.5)                      # 책상
-    for iid, x in [('monitor', 640), ('lamp_warm', 360), ('book', 470), ('mini_plant', 820), ('mug', 950)]:   # 스탠드 옆에 책 = 독서 콤보
+    for iid, x in [('monitor', 640), ('lamp_warm', 360), ('book', 470), ('speaker', 820), ('mug', 950)]:   # 스탠드 옆에 책 = 독서 콤보
         yield from drag(c(dm.shop_row(dm.shop_ids().index(iid))), (x, DESK_Y + 60))
     yield from drag(c(dm.shop_row(dm.shop_ids().index('wall_light'))), (430, 520))   # 벽 조명 + 스탠드 = 균형 조명
     mug = next(p for p in state.room.placed if p['id'] == 'mug')

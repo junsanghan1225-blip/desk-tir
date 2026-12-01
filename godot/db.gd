@@ -1,7 +1,7 @@
 class_name DB
 ## data/*.json 과 resource/*.png 를 읽는다 (pico2d 버전과 같은 파일).
 
-const THEME_NAMES := {"cozy": "아늑", "focus": "집중", "gamer": "게이머", "minimal": "미니멀", "plant": "플랜테리어"}
+const THEME_NAMES := {"cozy": "아늑", "focus": "집중", "gamer": "게이머", "minimal": "미니멀"}
 static var ITEMS := {}
 static var PARTS := {}
 static var REQUESTS := []

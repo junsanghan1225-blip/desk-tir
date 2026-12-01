@@ -395,8 +395,6 @@ static func synergies(placed: Array, pc: PCBuild) -> Array:
 	var colors := placed.map(func(p): return p.get("color", 0)).filter(func(c): return c > 0)
 	if colors.any(func(c): return colors.count(c) >= 3):
 		found.append("톤 온 톤")   # 색을 바꾼 소품 3개를 같은 색으로
-	if tags.count("plant") >= 3:
-		found.append("플랜테리어")
 	if pc_case == "case3" and "rgb_bar" in ids and "gaming_kb" in ids:
 		found.append("풀 RGB 셋업")
 	if pc_case == "case2" and tags.count("minimal") >= 3:

@@ -35,8 +35,7 @@ const LIGHTS := ["lamp_warm", "lamp_cool", "monitor_bar", "mood_lamp", "moon_lam
 	"wall_light", "neon_sign", "neon_heart", "neon_gg", "rgb_bar", "hex_light"]
 const GLOW := {"lamp_warm": Color8(255, 200, 120), "lamp_cool": Color8(190, 225, 255), "moon_lamp": Color8(255, 236, 180),
 	"salt_lamp": Color8(255, 150, 90), "candle": Color8(255, 180, 90), "mood_lamp": Color8(200, 140, 255)}   # 켜진 탁상 조명 주변 빛
-const FX := {"mini_plant": "drops", "cactus": "drops", "monstera": "drops", "terrarium": "drops", "succulents": "drops",
-	"bonsai": "drops", "hanging_plant": "drops", "moss_frame": "drops",
+const FX := {
 	"speaker": "notes", "speaker_bt": "notes", "soundbar": "notes", "turntable": "notes", "headphones": "notes", "headset": "notes",
 	"mug": "steam", "tumbler": "steam", "humidifier": "steam", "diffuser": "steam",
 	"lucky_cat": "coin", "globe": "wobble", "rubik": "wobble", "figure": "wobble", "block_ship": "wobble",
