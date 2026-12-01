@@ -63,6 +63,16 @@ func screw_all(b, only := "") -> void:
 	tap(b.BTN_DRIVER)
 
 
+func intake() -> void:   # 카운터: 걸어오기 · 말풍선 건너뛰고 주문 메모로
+	main.modes["request"].phase = 2
+
+
+func hand_over() -> void:   # 카운터에 PC 올리고 켜 보기로
+	if main.top() == main.modes["handover"]:
+		main.modes["handover"].hand()
+		tap([0, 0, 100, 100])
+
+
 func on(name: String) -> void:
 	check(main.top() == main.modes[name], "화면이 %s 이어야 함" % name)
 
@@ -74,6 +84,12 @@ func run() -> void:
 	await shot("2_news")
 	tap([0, 0, 100, 100])
 	on("request")
+	main.modes["request"].t0 -= 300
+	await shot("3_0_counter_walk")
+	tap([0, 0, 100, 100])
+	main.modes["request"].t0 -= 2000
+	await shot("3_1_counter_talk")
+	intake()
 	await shot("3_request")
 	tap([0, 0, 100, 100])
 	on("shop")
@@ -312,6 +328,10 @@ func run() -> void:
 		bn.stop_t -= 1000
 		await shot("10z_burn_done")
 		tap([0, 0, 100, 100])
+	on("handover")
+	main.modes["handover"].t0 -= 2000
+	await shot("10w_handover")
+	hand_over()
 	on("trial")
 	check(main.modes["trial"].stage == 0, "납품: 책상 정면부터")
 	main.modes["trial"].t0 -= 2000
@@ -332,6 +352,7 @@ func run() -> void:
 	var money := Game.money
 	tap([0, 0, 100, 100])
 	on("request")
+	intake()
 	check(Game.order_index == 1 and Game.placed.is_empty())
 	Game.order_index = Game.todays_requests().size() - 1
 	main.go("result")
@@ -380,10 +401,12 @@ func run() -> void:
 	Game.day = 3                               # 셋째 날: 특이 조건 있는 의뢰 / 다섯째 날: 결제 뒤 책상에 가면 손님 전화
 	Game.order_index = Game.todays_requests().find(Game.todays_requests().filter(func(q): return q.has("twist"))[0])
 	main.go("request")
+	intake()
 	await shot("3b_request_twist")
 	Game.upgrades.erase("premium")             # 기본 부품으론 못 깨는 의뢰: 해금 힌트
 	Game.order_index = Game.todays_requests().find(Game.todays_requests().filter(func(q): return q.get("needs", "") != "")[0])
 	main.go("request")
+	intake()
 	await shot("3g_request_needs")
 	Game.order_index = Game.todays_requests().find(Game.todays_requests().filter(func(q): return q.has("twist"))[0])
 	Game.checkouts = 1
@@ -406,6 +429,7 @@ func run() -> void:
 	Game.day = 2                               # PC 조립만 (본체만) 의뢰: 책상 · 배선 탭 없음
 	Game.order_index = Game.todays_requests().find(Game.todays_requests().filter(func(q): return q.get("type") == "pc")[0])
 	main.go("request")
+	intake()
 	await shot("3c_request_pc")
 	tap([0, 0, 100, 100])
 	on("shop")
@@ -416,10 +440,13 @@ func run() -> void:
 	tap(main.modes["build"].BTN_DIAG)          # 본체만: 조립 화면에서 바로 납품
 	for i in 10:
 		await process_frame
-	check(main.top() in [main.modes["burn"], main.modes["trial"]], "본체만 납품 버튼")
+	check(main.top() in [main.modes["burn"], main.modes["handover"]], "본체만 납품 버튼")
 	Game.day = 3                               # 업그레이드: 쓰던 PC가 조립대에 올라온 채로 시작 → 성능 테스트로 발목 찾기
 	Game.order_index = Game.todays_requests().find(Game.todays_requests().filter(func(q): return q.has("upgrade"))[0])
 	main.go("request")
+	main.modes["request"].t0 -= 2000
+	await shot("3e0_counter_pc")
+	intake()
 	await shot("3e_request_upgrade")
 	tap([0, 0, 100, 100])
 	on("build")
@@ -431,6 +458,7 @@ func run() -> void:
 	Game.day = 4                               # 수리: 진단 화면을 3곳 열면 무료 2곳을 넘어 점검비
 	Game.order_index = Game.todays_requests().find(Game.todays_requests().filter(func(q): return q.has("repair"))[0])
 	main.go("request")
+	intake()
 	main.go("build")
 	main.push("diag")
 	var dg = main.modes["diag"]
@@ -469,6 +497,7 @@ func run() -> void:
 	Game.day = 5                               # 수리를 조립 화면에서 직접: 반쯤 빠진 RAM · 빠진 CPU 8핀 · 전원 버튼선
 	Game.order_index = Game.todays_requests().find(Game.todays_requests().filter(func(q): return q.get("repair", {}).get("break", []) == ["ram_seat"])[0])
 	main.go("request")
+	intake()
 	main.go("build")
 	Game.pc.faults.erase(Game.hidden)   # 숨은 고장(먼지 · 채굴)은 이 장면과 무관
 	Game.pc.faults["eps_power"] = true

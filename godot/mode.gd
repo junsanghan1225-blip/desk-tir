@@ -28,6 +28,66 @@ func enter() -> void:
 	pass
 
 
+## ---------- 가게 카운터 (의뢰 받기 · 건네주기 공통, 그림은 임시) ----------
+const COUNTER_Y := 190.0   # 카운터 윗면 높이
+const DOOR := [70, 190, 270, 600]
+const STAND_X := 420.0     # 손님이 서는 자리
+const ON_COUNTER := [560, 190, 680, 350]   # 카운터 위에 올린 PC 자리
+
+
+func draw_shop(sign := true) -> void:
+	box([0, 0, 1280, H], Color8(40, 32, 62))   # 뒷벽
+	for i in 2:   # 선반 + 부품 상자
+		var y := 440.0 + i * 110
+		box([720, y, 1240, y + 10], Color8(90, 70, 60))
+		for k in 6:
+			var c: Color = [CYAN, PINK, GOLD, VIOLET, GREEN, QUIET][(k + i * 2) % 6]
+			box([736 + k * 84, y + 10, 800 + k * 84, y + 54 + (k % 2) * 16], Color(c, 0.55))
+	box(DOOR, Color8(24, 18, 40))   # 문 (유리창 · 손잡이)
+	outline(DOOR, Color8(110, 90, 70), 6)
+	box([DOOR[0] + 30, DOOR[1] + 230, DOOR[2] - 30, DOOR[3] - 30], Color8(70, 90, 130))
+	circle(DOOR[2] - 26, DOOR[1] + 190, 7, GOLD)
+	if sign:
+		chip(DOOR[0] + 46, DOOR[3] + 30, "OPEN", GREEN)
+
+
+func draw_counter() -> void:   # 손님 앞을 가리는 카운터 (손님보다 나중에 그림)
+	box([0, 0, 1280, COUNTER_Y], Color8(110, 72, 48))
+	box([0, COUNTER_Y - 16, 1280, COUNTER_Y], Color8(150, 104, 70))
+	box([1080, COUNTER_Y, 1220, COUNTER_Y + 80], Color8(60, 60, 72))   # 계산대
+	box([1096, COUNTER_Y + 44, 1204, COUNTER_Y + 70], Color8(40, 120, 90))
+
+
+func draw_guest(face: String, x: float, bob := 0.0) -> void:   # 카운터 뒤에 선 손님 (상반신 그림)
+	put(face, [x - 150, COUNTER_Y - 70 + bob, x + 150, COUNTER_Y + 290 + bob])
+
+
+func draw_tower(r: Array, lit := false) -> void:   # 본체 (임시 그림)
+	box(r, Color8(30, 28, 40))
+	outline(r, Color8(120, 116, 140), 3)
+	box([r[0] + 12, r[3] - 40, r[2] - 12, r[3] - 30], Color8(70, 68, 84))
+	circle(r[2] - 22, r[3] - 60, 7, GREEN if lit else Color8(80, 80, 90))
+	for k in 3:
+		box([r[0] + 12, r[1] + 20 + k * 16, r[2] - 12, r[1] + 26 + k * 16], Color8(50, 48, 62))
+
+
+func bubble(r: Array, lines: Array, hint := "") -> void:   # 손님 말풍선 (위쪽 고정, 내용만큼 높이)
+	var n := 0
+	for ln in lines:
+		n += wrap_text(ln, r[2] - r[0] - 60, 24).size()
+	r = [r[0], maxf(r[1], r[3] - 70 - n * 42 - (50 if hint != "" else 0)), r[2], r[3]]
+	panel(r, true)
+	poly([Vector2(r[0], r[1] + 60), Vector2(r[0] - 30, r[1] + 30), Vector2(r[0], r[1] + 90)], PANEL)
+	var y: float = r[3] - 44
+	for ln in lines:
+		for w in wrap_text(ln, r[2] - r[0] - 60, 24):
+			text(r[0] + 30, y, w, 24)
+			y -= 34
+		y -= 8
+	if hint != "":
+		text(r[2] - 30 - text_w(hint, 22), r[1] + 30, hint, 22, QUIET)
+
+
 func sfx(n: String) -> void:
 	m.sfx(n)
 

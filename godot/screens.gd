@@ -75,11 +75,37 @@ class News extends Mode:
 
 
 class Request extends Mode:
+	## 가게 카운터: 손님이 문으로 들어와 카운터 앞에 섬(수리 · 업그레이드는 자기 PC를 카운터에 털썩) → 말풍선 한 줄씩 → 주문 메모
+	const WALK := 1.2
+	var phase := 0   # 0 들어오는 중 · 1 말풍선 · 2 주문 메모
+	var li := 0
+	var t0 := 0
+	var thumped := false
+
 	func enter() -> void:
 		Game.reset_order()
 		sfx("door")
+		phase = 0
+		li = 0
+		thumped = false
+		t0 = Time.get_ticks_msec()
+
+	func t() -> float:
+		return (Time.get_ticks_msec() - t0) / 1000.0
+
+	func brings_pc() -> bool:
+		return Game.request().has("repair") or Game.request().has("upgrade")
 
 	func down(_x: float, _y: float, _right: bool) -> void:
+		if phase == 0:   # 누르면 걸어오기 건너뜀
+			phase = 1
+			return
+		if phase == 1:
+			li += 1
+			sfx("click")
+			if li >= Game.lines().size():
+				phase = 2
+			return
 		m.modes["shop"].cat = "parts"
 		if Game.request().has("repair"):   # 수리 의뢰: 맡긴 PC를 수리 화면에서 바로 살펴봄
 			m.go("build")
@@ -95,7 +121,35 @@ class Request extends Mode:
 			return "neutral"
 		return "happy" if Game.history.get(req["customer"], 0) >= 2 else "sad"
 
+	func draw_counter_scene() -> void:
+		var req := Game.request()
+		var k := clampf(t() / WALK, 0.0, 1.0) if phase == 0 else 1.0
+		if phase == 0 and k >= 1.0:
+			phase = 1
+		var x := lerpf(170.0, STAND_X, k)
+		draw_shop()
+		var walking := k < 1.0
+		draw_guest("face_%s_%s" % [req["face"], mood()], x, absf(sin(t() * 9.0)) * 10.0 if walking else 0.0)
+		if brings_pc():
+			if walking:   # 옆구리에 끼고 옴
+				draw_tower([x + 100, COUNTER_Y - 30, x + 200, COUNTER_Y + 120])
+			elif not thumped:   # 카운터에 털썩
+				thumped = true
+				sfx("place")
+				m.shake(4.0)
+		draw_counter()
+		if brings_pc() and not walking:
+			draw_tower(ON_COUNTER)
+		text(40, 680, "%d일차  ·  손님 %d/%d  ·  %s" % [Game.day, Game.order_index + 1, Game.todays_requests().size(), req["customer"]], 22, CYAN)
+		if phase == 1:
+			var ls := Game.lines()
+			var shown := [("\"%s\"" % ls[li]) if li == 0 else ls[li]] if li < ls.size() else []
+			bubble([640, 300, 1240, 600], shown, "누르면 다음 ▼")
+
 	func draw() -> void:
+		if phase < 2:
+			draw_counter_scene()
+			return
 		var req := Game.request()
 		box([0, 0, 1280, H], BG)
 		text(80, 650, "%d일차  ·  손님 %d/%d" % [Game.day, Game.order_index + 1, Game.todays_requests().size()], 20, CYAN)
@@ -1010,7 +1064,10 @@ class Trial extends Mode:
 		if stage < 2:
 			draw_view()
 			return
-		box([0, 0, 1280, 720], BG)
+		draw_shop(false)   # 카운터 앞에서 손님이 켜 봄
+		draw_counter()
+		draw_tower(ON_COUNTER, boot)
+		box([0, 0, 1280, 720], Color(0.05, 0.03, 0.1, 0.6))
 		var req := Game.request()
 		var tt := t()
 		if tt > 0.6 and not beeped and boot:
@@ -1104,13 +1161,13 @@ class Burn extends Mode:
 			elif inside(x, y, BTN_SKIP):
 				Game.skip_burn()
 				sfx("click")
-				m.go("trial")
+				m.go("handover")
 			return
 		if stop_k < 0:
 			if Time.get_ticks_msec() - t0 > 300:
 				stop()
 		elif Time.get_ticks_msec() - stop_t > 600:
-			m.go("trial")
+			m.go("handover")
 
 	func draw() -> void:
 		if picking:
@@ -1803,3 +1860,60 @@ class Orient extends Mode:
 		else:
 			text_c([360, 90, 920, 150], msg, 22, GREEN if rot == mark else PINK)
 			text_c([360, 160, 920, 200], "눌러서 닫기", 22, QUIET)
+
+
+class Handover extends Mode:
+	## 납품: 손님이 다시 가게에 옴 → 다 만든 PC를 끌어 카운터에 올림 → (카운터에서 켜서 써 보기 = Trial)
+	const START := [1000, 30, 1110, 180]   # 내 쪽 바닥에 둔 PC
+	var t0 := 0
+	var dragging := false
+	var placed := false
+
+	func enter() -> void:
+		t0 = Time.get_ticks_msec()
+		dragging = false
+		placed = false
+		sfx("door")
+
+	func t() -> float:
+		return (Time.get_ticks_msec() - t0) / 1000.0
+
+	func down(x: float, y: float, _right: bool) -> void:
+		if placed:
+			m.go("trial")
+		elif inside(x, y, grow(START, 20)):
+			dragging = true
+
+	func up(x: float, y: float) -> void:
+		if not dragging:
+			return
+		dragging = false
+		if inside(x, y, grow(ON_COUNTER, 80)):
+			hand()
+
+	func hand() -> void:   # 카운터에 탁
+		placed = true
+		t0 = Time.get_ticks_msec()
+		sfx("place")
+		m.shake(4.0)
+
+	func draw() -> void:
+		var req := Game.request()
+		var k := clampf(t() / 1.0, 0.0, 1.0) if not placed else 1.0
+		draw_shop()
+		draw_guest("face_%s_%s" % [req["face"], "happy" if placed else "neutral"], lerpf(170.0, STAND_X, k), absf(sin(t() * 9.0)) * 10.0 if k < 1.0 else 0.0)
+		draw_counter()
+		text(40, 680, "%s 님이 찾으러 왔어요" % req["customer"], 22, CYAN)
+		if placed:
+			draw_tower(ON_COUNTER, true)
+			bubble([640, 330, 1240, 560], ["오, 다 됐어요? 여기서 한번 켜 볼게요!"], "누르면 켜 보기 ▶")
+			return
+		if dragging:
+			var p := m.mouse
+			outline(grow(ON_COUNTER, 10), CYAN, 3)
+			draw_tower([p.x - 55, p.y - 75, p.x + 55, p.y + 75])
+		else:
+			draw_tower(START)
+			text(START[0] - 60, START[3] + 24, "끌어서 카운터에 ▲", 22, GOLD)
+		if k >= 1.0:
+			bubble([640, 330, 1240, 560], ["제 PC 다 됐나요?"])
