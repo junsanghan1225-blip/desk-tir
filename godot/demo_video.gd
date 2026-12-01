@@ -1,0 +1,581 @@
+extends SceneTree
+## 시연 영상 녹화용: smoke.gd와 같은 플레이를 화면마다 HOLD초씩 보여 준다. (smoke.gd 복사본)
+## 실행: tools/record_godot_demo.sh → build/demo_raw.mp4 + build/demo_seg.txt (화면 이름 · 시작 초)
+
+var main: Main
+const HOLD := 2.5
+var shots := true
+
+
+func _initialize() -> void:
+	Game.SAVE_PATH = "user://test_save.json"   # 실제 플레이 저장은 그대로 두기
+	Game.delete_save()
+	main = load("res://godot/main.tscn").instantiate()
+	root.add_child(main)
+	run()
+
+
+func tap(r: Array, right := false) -> void:
+	var c := Vector2((r[0] + r[2]) / 2.0, (r[1] + r[3]) / 2.0)
+	main.mouse = c
+	main.top().down(c.x, c.y, right)
+	main.top().up(c.x, c.y)
+
+
+func drag(a: Array, b: Array) -> void:
+	main.top().down((a[0] + a[2]) / 2.0, (a[1] + a[3]) / 2.0, false)
+	main.mouse = Vector2((b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0)
+	main.top().up(main.mouse.x, main.mouse.y)
+
+
+func shot(name: String) -> void:   # 영상용: 화면마다 실제 시간으로 잠깐 멈춤 (ffmpeg가 X 화면을 녹화)
+	print("SEG %s %.3f" % [name, Time.get_unix_time_from_system()])
+	var m = main.top()
+	if name == "6p_paste_hold":    # 시간에 맞춰 멈추는 손맛은 실제로 그만큼 누르고 있기
+		var k: float = (Time.get_ticks_msec() - m.t0) / 1000.0
+		m.t0 = Time.get_ticks_msec()
+		await create_timer(k).timeout
+	elif name == "10z_burn_run":
+		var k: float = (Time.get_ticks_msec() - m.t0) / 1000.0
+		m.t0 = Time.get_ticks_msec()
+		await create_timer(k).timeout
+	else:
+		await create_timer(HOLD).timeout
+
+
+## 그래픽카드 장착 팝업: 카드를 잡아 슬롯 줄에 맞춰 내림 (dx = 줄에서 어긋난 정도, sec = 내리는 데 걸린 시간)
+func slot_in(dx: float, sec: float) -> void:
+	on("slot")
+	var sl = main.modes["slot"]
+	main.mouse = Vector2(sl.cx, sl.cy + 50)
+	sl.down(main.mouse.x, main.mouse.y, false)
+	main.mouse = Vector2(sl.SLOT_X + sl.grab.x - sl.wob() + dx, sl.SLOT_Y + sl.grab.y)
+	sl.last = [Time.get_ticks_msec() - int(sec * 1000), sl.cy]
+	sl.step()
+
+
+## 실패하면 이유를 찍고 바로 끝낸다 (assert는 헤드리스에서 멈춰 버림)
+func check(cond: bool, what := "") -> void:
+	if not cond:
+		printerr("smoke 실패: ", what, " @ 줄 ", get_stack()[1]["line"] if get_stack().size() > 1 else "?")
+		quit(1)
+
+
+## 드라이버로 아직 안 조인 나사를 전부 조인다 (slot을 주면 그 자리만 풀기 · 조이기 전환)
+func screw_all(b, only := "") -> void:
+	tap(b.BTN_DRIVER)
+	for s in b.screw_points():
+		if only != "" and s[0] == only or only == "" and not Game.pc.screws[s[0]][s[1]]:
+			var p: Vector2 = s[2]
+			tap([p.x - 1, p.y - 1, p.x + 1, p.y + 1])
+	tap(b.BTN_DRIVER)
+
+
+func intake() -> void:   # 카운터: 걸어오기 · 말풍선 건너뛰고 주문 메모로
+	main.modes["request"].phase = 2
+
+
+func accept() -> void:
+	tap(main.modes["request"].BTN_ACCEPT)
+
+
+func hand_over() -> void:   # 카운터에 PC 올리고 켜 보기로
+	if main.top() == main.modes["handover"]:
+		main.modes["handover"].hand()
+		tap([0, 0, 100, 100])
+
+
+func on(name: String) -> void:
+	check(main.top() == main.modes[name], "화면이 %s 이어야 함" % name)
+
+
+func run() -> void:
+	await create_timer(6.0).timeout   # 녹화(ffmpeg)가 먼저 시작되게
+	await shot("1_title")
+	tap(main.modes["title"].BTN_CONTINUE)
+	on("news")
+	await shot("2_news")
+	tap([0, 0, 100, 100])
+	on("request")
+	main.modes["request"].t0 -= 300
+	await shot("3_0_counter_walk")
+	tap([0, 0, 100, 100])
+	main.modes["request"].t0 -= 2000
+	await shot("3_1_counter_talk")
+	intake()
+	await shot("3_request")
+	accept()
+	on("shop")
+
+	var shop = main.modes["shop"]
+	tap(shop.card_rect(0))                     # 상품 상세 → 담기
+	on("product")
+	await shot("4_product")
+	tap(main.modes["product"].BTN_ADD)
+	on("shop")
+	check(Game.cart.size() == 1)
+	Game.cart.clear()
+	Game.upgrades["gamer"] = true               # 게이밍 마우스는 게이밍 라인 업그레이드 상품
+	for id in ["monitor", "keyboard", "mouse_gaming", "lamp_warm", "mug", "case1", "mb1", "cpu1", "cool1", "ssd1", "gpu1", "ram1", "psu1"]:
+		Game.add_to_cart(id)
+	await shot("5_shop")
+	tap(shop.BTN_PAY)
+	on("receipt")
+	await shot("6_receipt")
+	tap(main.modes["receipt"].BTN_OK)
+	check(Game.stock["monitor"] == 1 and Game.cart.is_empty())
+
+	tap(shop.tab_rect(1))
+	on("desk")
+	Game.placed.clear()   # 손님 모니터 · 키보드는 치우고 빈 책상에서 배치 테스트
+	Game.cables.clear()
+	Game.request()["budget"] = 200   # 배치 테스트용: 5개 다 놓고 부품도 다 꽂을 수 있게 (실제 사무용 예산은 100만)
+	var desk = main.modes["desk"]
+	drag(desk.row_rect(desk.rows().find("monitor")), [500, 250, 500, 250])
+	drag(desk.row_rect(desk.rows().find("keyboard")), [800, 250, 800, 250])
+	check(Game.placed.size() == 2, desk.toast)
+	await shot("7_desk")
+	tap(desk.BTN_VIEW)                         # 탑뷰: 키보드를 모니터 앞으로 옮기기 (같은 x, 다른 앞뒤)
+	check(desk.top_view)
+	var kb: Dictionary = Game.placed[1]
+	var mon_r: Array = desk.shown_rect(Game.placed[0])
+	drag(desk.shown_rect(kb), [mon_r[0] + 60, 200, mon_r[0] + 60, 200])
+	check(kb["z"] > 0 and kb["x"] < mon_r[2], "탑뷰 이동: %s %s" % [kb, desk.toast])
+	for d in [["mouse_gaming", 940, 160], ["lamp_warm", 1060, 520], ["mug", 1150, 200]]:
+		drag(desk.row_rect(desk.rows().find(d[0])), [d[1], d[2], d[1], d[2]])
+	check(Game.placed.size() == 5, "%s %s" % [desk.toast, Game.placed.map(func(p): return p["id"])])
+	await shot("7b_desk_top")
+	tap(desk.BTN_VIEW)
+	var lamp: Dictionary = Game.placed.filter(func(p): return p["id"] == "lamp_warm")[0]   # 소품 기믹: 조명 끄기 · 머그 김
+	tap(Rules.rect_of(lamp))
+	check(lamp.get("off", false), "조명 끄기: " + desk.toast)
+	tap(Rules.rect_of(lamp))
+	check(not lamp.has("off"), "조명 다시 켜기")
+	tap(Rules.rect_of(lamp))
+	tap(Rules.rect_of(Game.placed.filter(func(p): return p["id"] == "mug")[0]))
+	await shot("7c_desk_gimmick")
+	desk.selected = null   # 머그 색 칩이 조명을 가리지 않게
+	tap(Rules.rect_of(lamp))
+
+	main.go("build")   # 첫 손님은 데스크테리어라 조립 탭이 없음 → 조립 화면 테스트는 바로 이동
+	on("build")
+	var b = main.modes["build"]
+	var part := func(id: String, to: Array): drag(b.inv_row(b.inv_ids().find(id)), to)
+	Game.pc = PCBuild.new()   # 첫 손님은 데스크테리어(손님 PC 있음) → 조립 테스트는 빈 케이스부터
+	check("케이스" in b.next_step()[0], "다음 할 일 안내: " + b.next_step()[0])
+	part.call("case1", b.CASE_AREA)
+	part.call("mb1", b.mb_rect())
+	tap(b.lever_rect())
+	part.call("cpu1", b.cpu_rect())
+	on("orient")                               # CPU 방향: 눌러 돌려서 금색 삼각형을 소켓 표시에 맞추기
+	var orr = main.modes["orient"]
+	await shot("6o_cpu_orient")
+	tap(orr.BTN_DROP)                          # 틀린 방향 → 튕겨 나옴, 팝업은 그대로
+	check(orr.done_t == 0 and "튕겨" in orr.msg, "틀린 방향은 안 들어감: " + orr.msg)
+	await shot("6o2_cpu_bounce")
+	while orr.rot != orr.mark:
+		tap(orr.CPU)
+	tap(orr.BTN_DROP)
+	check(orr.done_t > 0 and Game.pc.has("CPU"), "CPU 방향 맞춤: " + orr.msg)
+	orr.done_t -= 1000
+	tap([0, 0, 100, 100])
+	on("build")
+	tap(b.lever_rect())
+	tap(b.PASTE_ROW)                           # 서멀 구리스 확대 팝업: 꾹 누르다 콩알만큼에서 떼기
+	on("paste")
+	var pa = main.modes["paste"]
+	main.mouse = pa.center(pa.CPU)
+	pa.down(main.mouse.x, main.mouse.y, false)
+	pa.t0 -= int(0.5 * pa.FILL * 1000)
+	await shot("6p_paste_hold")
+	pa.up(main.mouse.x, main.mouse.y)
+	check(Game.pc.paste and Game.pc.paste_heat() < 0, "구리스 콩알만큼: %d" % Game.pc.paste_heat())
+	pa.done_t -= 1000
+	await shot("6q_paste_done")
+	tap([0, 0, 100, 100])
+	on("build")
+	part.call("cool1", b.cooler_rect())
+	part.call("ram1", b.ram_rect(0))
+	part.call("ssd1", b.ssd_rect())
+	part.call("gpu1", b.gpu_rect())
+	slot_in(60, 1.0)                           # 그래픽카드 확대 팝업: 줄이 어긋나면 탁 튕김
+	var sl = main.modes["slot"]
+	check(sl.done_t == 0 and "어긋" in sl.msg, "슬롯 줄 어긋남: " + sl.msg)
+	await shot("6s_slot_miss")
+	slot_in(0, 1.0)                            # 줄 맞춰 천천히 → 딸깍
+	check(sl.done_t > 0 and not Game.pc.pin_bent and not b.seat.has("GPU"), "슬롯 딸깍: " + sl.msg)
+	await shot("6t_slot_ok")
+	sl.done_t -= 1000
+	tap([0, 0, 100, 100])
+	on("build")
+	part.call("psu1", b.PSU_BAY)
+	for c in Game.pc.cable_targets():
+		drag(b.psu_port(c), b.socket_rect(c))
+	tap(b.BTN_POST)
+	check(b.post.is_empty() and "덜 꽂힌" in b.toast, "덜 꽂힌 채로는 전원 테스트 안 됨")
+	await shot("8a_seat")
+	for k in b.seat.keys():   # 손맛: 들뜬 부품 · 선을 눌러 딸깍
+		tap(b.seat_rect(k))
+	check(b.seat.is_empty())
+	PCBuild.WOBBLE = 1.0   # 첫 전원: 일부러 어딘가 헐겁게
+	tap(b.BTN_POST)
+	PCBuild.WOBBLE = 0.0
+	on("power")
+	await shot("8g_power_spin")
+	tap([0, 0, 1, 1])   # 연출 건너뛰기
+	tap([0, 0, 1, 1])   # 닫기
+	on("build")
+	check(b.post[0] == 3 and "SSD" in b.post[1], "나사 안 조이면 SSD 들뜸: %s" % [b.post])
+	await screw_all(b)
+	check(Game.pc.loose().is_empty(), "나사 다 조임 %s %s" % [Game.pc.screws, b.screw_points()])
+	check(Game.skill.get("SSD", 0) == 1, "직접 다 조이면 숙련 +1: %s" % [Game.skill])
+	Game.skill["SSD"] = Game.SKILL_AT   # 숙련: 손에 익은 자리는 다시 끼우면 바로 조여짐
+	Game.pc.remove("SSD")
+	Game.pc.place("ssd1")
+	b.auto_screw("ssd1")
+	check(Game.pc.loose().is_empty() and "익숙한" in b.toast, "숙련이면 나사 자동: %s" % [Game.pc.screws])
+	await shot("8k_skill_auto")
+	check(not b.messy().is_empty() and not Game.pc.tidy(), "꽂은 선은 처음엔 엉켜 있음")
+	await shot("8l_cable_messy")
+	var c0: String = b.messy()[0]              # 선 정리: 선 아무 데나 잡아 끌면 그 자리가 꺾임
+	var p0: Vector2 = b.messy_mid(c0)
+	b.down(p0.x, p0.y, false)
+	main.mouse = Vector2(850, 420)             # 일부러 팬 앞으로 → 꼬임
+	b.draw_drag()
+	b.up(main.mouse.x, main.mouse.y)
+	check(Game.pc.snarl.has(c0) and "팬" in b.toast and not Game.pc.tidy(), "팬 앞을 지나면 꼬임: " + b.toast)
+	await shot("8l2_cable_fan")
+	for c in Game.pc.cables:                   # ㄱ자로: 파워에서 옆으로 → 소켓 아래에서 위로 (서로 안 겹침)
+		if c == "front":
+			continue
+		var p: Vector2 = b.cable_pts(c)[1]
+		b.down(p.x, p.y, false)
+		main.mouse = Vector2(b.center(b.socket_rect(c)).x, b.cable_start(c).y)
+		b.draw_drag()
+		b.up(main.mouse.x, main.mouse.y)
+	check(Game.pc.tidy() and "선 정리 끝" in b.toast, "선 정리: %s %s %s" % [b.messy(), Game.pc.snarl, b.toast])
+	await shot("8m_cable_tidy")
+	check("전원" in b.next_step()[0], "다 조립하면 안내는 전원: " + b.next_step()[0])
+	tap(b.BTN_POST)
+	var wob: String = Game.pc.wobbly
+	check(wob != "" and b.post[0] < 4, "첫 전원에 헐거움: %s %s" % [wob, b.post])
+	tap([0, 0, 1, 1])
+	await shot("8h_power_fail")
+	tap([0, 0, 1, 1])
+	tap(b.seat_rect(wob))   # 헐거운 곳 꾹 → 딸깍
+	check(Game.pc.wobbly == "", "헐거운 곳 눌러 고침")
+	tap(b.BTN_POST)
+	check(b.post[0] == 4, "부팅 실패: %s / %s" % [b.post, b.toast])
+	tap([0, 0, 1, 1])
+	await shot("8i_power_ok")
+	tap([0, 0, 1, 1])
+	on("bios")                                 # 새 CPU 첫 부팅: BIOS에서 XMP 켜고 클럭 +1칸
+	var bi = main.modes["bios"]
+	tap(bi.BTN_XMP)
+	tap(bi.dial(1))
+	check(Game.pc.xmp and Game.pc.oc == 1, "BIOS 설정")
+	await shot("8f_bios")
+	tap(bi.BTN_SAVE)
+	check(Game.pc.bios_done)
+	on("boot")
+	await shot("8b_boot")
+	main.modes["boot"].t0 -= 10000                 # 바이오스 글자 다 지나간 뒤 = 바탕화면
+	await shot("8c_boot_desktop")
+	tap([0, 0, 100, 100])
+	on("build")
+	await shot("8_build")
+	Game.pc.chip = 1                           # CPU 뽑기: 성능 테스트를 돌리면 칩 등급이 드러남
+	main.modes["bench"].open()
+	check(Game.pc.chip_known, "테스트하면 칩 등급 공개")
+	main.modes["bench"].t0 -= 3000
+	await shot("8e_chip_bench")
+	main.pop()
+	tap(b.zone("GPU"), true)                   # 나사가 조여져 있으면 안 빠짐
+	check(Game.pc.has("GPU") and "나사" in b.toast)
+	await screw_all(b, "GPU")
+	drag(b.zone("GPU"), b.inv_row(0))          # 재고 쪽으로 끌어내기 = 빼기 → 다시 꽂기
+	check(not Game.pc.has("GPU") and Game.stock["gpu1"] == 1)
+	part.call("gpu1", b.gpu_rect())
+	slot_in(0, 0.05)                           # 너무 빨리 쾅 → 슬롯 핀 휨 (그래픽 -10%)
+	check(Game.pc.pin_bent, "세게 꽂으면 핀 휨")
+	await shot("6u_slot_bent")
+	Game.pc.pin_bent = false
+	sl.done_t -= 1000
+	tap([0, 0, 100, 100])
+	on("build")
+	await screw_all(b)
+	for c in Game.pc.cable_targets():
+		drag(b.psu_port(c), b.socket_rect(c))
+	for k in b.seat.keys():
+		tap(b.seat_rect(k))
+	check(Game.pc.boots() and b.seat.is_empty())
+
+	var saved := Game.peek()                   # 자동 저장 → 이어하기
+	check(saved["day"] == 1)
+	tap(b.tab_rect(1))                         # 책상에서 PC 전원 → 선은 알아서 꽂히고 모니터가 켜짐
+	on("desk")
+	check(not Game.power)
+	tap(desk.BTN_POWER)
+	check(Game.power and desk.dp_linked(Game.placed[0]), "전원: " + desk.toast)
+	Game.power_t -= 1000
+	await shot("7g_power_boot")
+	Game.power_t -= 5000
+	await shot("7h_power_desktop")
+	check(Game.cables.size() == 3 and Rules.wiring_score(Game.cables, Game.placed)[1] == 0, "책상 선 자동 연결")
+	main.back()                                # 뒤로 = 일시정지 (주문 다시 보기)
+	on("pause")
+	await shot("9b_pause")
+	tap(main.modes["pause"].btn_rect(0))
+	on("desk")
+	tap(desk.BTN_DONE)
+	for i in 10:                               # 납품 사진 찍고 넘어갈 때까지
+		await process_frame
+	if main.top() == main.modes["burn"]:       # 번인 테스트: 초록 구간 가운데서 멈추기
+		var bn = main.modes["burn"]
+		await shot("10y_burn_pick")
+		tap(bn.BTN_RUN)                        # 고르기: 번인 돌리기 (건너뛰면 가끔 A/S)
+		bn.t0 -= int((bn.zone[0] + bn.zone[1]) / 2.0 * bn.DUR * 1000)
+		await shot("10z_burn_run")
+		tap(bn.BTN_STOP)
+		check(Game.burn == "good", "번인 적정: " + Game.burn)
+		bn.stop_t -= 1000
+		await shot("10z_burn_done")
+		tap([0, 0, 100, 100])
+	on("handover")
+	main.modes["handover"].t0 -= 2000
+	await shot("10w_handover")
+	hand_over()
+	on("trial")
+	check(main.modes["trial"].stage == 0, "납품: 책상 정면부터")
+	main.modes["trial"].t0 -= 2000
+	await shot("10b_view_front")
+	tap([0, 0, 100, 100])
+	check(main.modes["trial"].stage == 1, "정면 → 탑뷰")
+	main.modes["trial"].t0 -= 2000
+	await shot("10c_view_top")
+	tap([0, 0, 100, 100])
+	check(main.modes["trial"].stage == 2 and main.top() == main.modes["trial"], "탑뷰 → 부팅")
+	main.modes["trial"].t0 -= 4000
+	await shot("10a_trial")
+	tap([0, 0, 100, 100])
+	on("result")
+	check(main.modes["result"].result["boot"] == "" or true)
+	check(main.modes["result"].craft().size() == 5 and main.modes["result"].craft()[3][0] == "선 정리", "솜씨표 %s" % [main.modes["result"].craft()])
+	await shot("10_result")
+	var money := Game.money
+	tap([0, 0, 100, 100])
+	on("request")
+	intake()
+	check(Game.order_index == 1 and Game.placed.is_empty())
+	Game.order_index = Game.todays_requests().size() - 1
+	main.go("result")
+	tap([0, 0, 100, 100])
+	on("day_end")
+	await shot("11_day_end")
+	Game.shelf = [PCBuild.full().to_dict(), PCBuild.full({"case": "case1", "mb": "mb1", "cpu": "cpu1", "gpu": "", "ram": ["ram1"]}).to_dict()]   # 창고: 랙 PC 두 대
+	for id in ["ram2", "gpu2", "psu2", "monitor", "keyboard", "lamp_warm", "mug"]:   # 캡처용 재고 상자
+		Game.stock[id] = 2
+	tap(main.modes["day_end"].BTN_STORAGE)
+	on("storage")
+	var st = main.modes["storage"]
+	tap(st.rack_rect(0))
+	check(Game.my_desk.get("pc", {}).get("parts", {}).has("CASE") and Game.shelf.size() == 1, "진열대 PC → 내 책상")
+	await shot("13_storage")
+	tap(st.view_rect(1))                       # 내 책상: 손님 책상과 같은 화면 (테마만 내 방)
+	on("desk")
+	check(Game.mine and Game.pc.has("CASE"), "내 책상 꾸미기 시작")
+	var dk = main.modes["desk"]
+	for d in [["monitor", 640, 250], ["keyboard", 820, 250], ["lamp_warm", 520, 250], ["mug", 980, 250]]:
+		drag(dk.row_rect(dk.rows().find(d[0])), [d[1], d[2], d[1], d[2]])
+	check(Game.placed.size() == 4, "내 책상 배치 %s" % dk.toast)
+	await shot("13b_my_desk")
+	tap(dk.BTN_DONE)
+	on("storage")
+	check(not Game.mine and Game.my_desk["placed"].size() == 4 and Game.placed.is_empty(), "내 책상 저장하고 창고로")
+	tap(st.BTN_BACK)
+	on("day_end")
+	var fee_before := Game.money
+	tap(main.modes["day_end"].BTN_NEXT)
+	check(Game.money == fee_before - Game.SHELF_FEE, "보관료")
+	on("news")
+	check(Game.day == 2)
+	if shots:                                  # 납품 사진 → 앨범
+		check(FileAccess.file_exists(Main.PHOTOS + "/day1_1.png"), "납품 사진")
+		main.go("title")
+		tap(main.modes["title"].BTN_ALBUM)
+		on("album")
+		check(main.modes["album"].files.size() >= 1, "앨범")
+		await shot("12_album")
+		main.back()
+		on("title")
+	check(Game.load_save() == "news")
+	for n in ["door", "click", "cart", "buy", "pick", "place", "lever", "paste", "plug", "boot_ok"]:   # 그 순간에 실제 소리 파일을 불러와 틀었는지
+		check(main.sounds.get(n) != null, "소리 " + n)
+	Game.day = 3                               # 셋째 날: 특이 조건 있는 의뢰 / 다섯째 날: 결제 뒤 책상에 가면 손님 전화
+	Game.order_index = Game.todays_requests().find(Game.todays_requests().filter(func(q): return q.has("twist"))[0])
+	main.go("request")
+	intake()
+	await shot("3b_request_twist")
+	Game.upgrades.erase("premium")             # 기본 부품으론 못 깨는 의뢰: 해금 힌트
+	Game.order_index = Game.todays_requests().find(Game.todays_requests().filter(func(q): return q.get("needs", "") != "")[0])
+	main.go("request")
+	intake()
+	await shot("3g_request_needs")
+	Game.order_index = Game.todays_requests().find(Game.todays_requests().filter(func(q): return q.has("twist"))[0])
+	Game.checkouts = 1
+	check(not Game.call_due(), "특이 조건 의뢰엔 전화 없음 (신경 쓸 거리 하나만)")
+	Game.day = 5
+	for i in Game.todays_requests().size():   # 전화가 오는 손님
+		Game.order_index = i
+		Game.reset_order()
+		Game.checkouts = 1
+		if Game.call_due():
+			break
+	main.go("desk")
+	check(main.top() == main.modes["call"], "다섯째 날 전화")
+	if main.top() == main.modes["call"]:
+		await shot("7k_call")
+		main.modes["call"].t0 -= 1000
+		tap([0, 0, 100, 100])
+		on("desk")
+		check(Game.request().has("call"), "전화 내용이 의뢰에 반영")
+	Game.day = 2                               # PC 조립만 (본체만) 의뢰: 책상 · 배선 탭 없음
+	Game.order_index = Game.todays_requests().find(Game.todays_requests().filter(func(q): return q.get("type") == "pc")[0])
+	main.go("request")
+	intake()
+	await shot("3c_request_pc")
+	accept()
+	on("shop")
+	check(main.modes["shop"].tabs_now().size() == 2 and main.modes["shop"].tab_at(main.modes["shop"].tab_rect(1)[0] + 5, 680) == "build", "본체만: 1 쇼핑 · 2 조립 단계 (창고는 따로)")
+	Game.pc = PCBuild.full({"case": "case1", "mb": "mb1", "cpu": "cpu1", "gpu": "", "ram": ["ram1"]})
+	main.go("build")
+	await shot("3d_build_pc")
+	tap(main.modes["build"].BTN_DIAG)          # 본체만: 조립 화면에서 바로 납품
+	for i in 10:
+		await process_frame
+	check(main.top() in [main.modes["burn"], main.modes["handover"]], "본체만 납품 버튼")
+	Game.day = 3                               # 업그레이드: 쓰던 PC가 조립대에 올라온 채로 시작 → 성능 테스트로 발목 찾기
+	Game.order_index = Game.todays_requests().find(Game.todays_requests().filter(func(q): return q.has("upgrade"))[0])
+	main.go("request")
+	main.modes["request"].t0 -= 2000
+	await shot("3e0_counter_pc")
+	intake()
+	await shot("3e_request_upgrade")
+	accept()
+	on("build")
+	check(Game.pc.boots() and Game.pc.parts["GPU"] == "gpu7" and Game.spent() == 0, "업그레이드: 손님 PC (부품값 0)")
+	main.modes["bench"].open()
+	main.modes["bench"].t0 -= 3000
+	await shot("3f_upgrade_bench")
+	main.pop()
+	Game.day = 4                               # 수리: 진단 화면을 3곳 열면 무료 2곳을 넘어 점검비
+	Game.order_index = Game.todays_requests().find(Game.todays_requests().filter(func(q): return q.has("repair"))[0])
+	main.go("request")
+	intake()
+	main.go("build")
+	main.push("diag")
+	var dg = main.modes["diag"]
+	for i in [1, 2, 5]:
+		tap(dg.view_rect(i))
+	check(Game.look_cost() == Game.LOOK_FEE, "점검비 %d" % Game.look_cost())
+	await shot("8d_diag_fee")
+	Game.pc.faults["dust"] = true             # 먼지 청소 팝업: 꾹 누른 채 문지르기
+	Game.hidden = "dust"                       # 손님이 말 안 한 숨은 고장으로 → 고치면 추가 수리 전화
+	Game.hidden_state = ""
+	tap(dg.view_rect(2))
+	tap(dg.TILES[3])
+	on("dust")
+	var du = main.modes["dust"]
+	main.held_down = true
+	for i in 18:
+		main.mouse = du.cell(i)
+		await process_frame
+	await shot("8j_dust")
+	for i in du.left.size():
+		main.mouse = du.cell(i)
+		await process_frame
+	main.held_down = false
+	check(not Game.pc.faults.has("dust"), "먼지 다 털면 고쳐짐")
+	await shot("8k_dust_clean")
+	du.done_t -= 1000
+	tap([0, 0, 1, 1])
+	on("diag")
+	for i in 3:
+		await process_frame
+	check(main.top() == main.modes["call"] and Game.hidden_state in ["yes", "no"], "숨은 고장 고치면 손님에게 전화")
+	main.modes["call"].t0 -= 1000
+	await shot("8n_hidden_call")
+	tap([0, 0, 1, 1])
+	on("diag")
+	Game.day = 5                               # 수리를 조립 화면에서 직접: 반쯤 빠진 RAM · 빠진 CPU 8핀 · 전원 버튼선
+	Game.order_index = Game.todays_requests().find(Game.todays_requests().filter(func(q): return q.get("repair", {}).get("break", []) == ["ram_seat"])[0])
+	main.go("request")
+	intake()
+	main.go("build")
+	Game.pc.faults.erase(Game.hidden)   # 숨은 고장(먼지 · 채굴)은 이 장면과 무관
+	Game.pc.faults["eps_power"] = true
+	Game.pc.faults["front_panel"] = true
+	Game.pc.break_hands()
+	var rb = main.modes["build"]
+	check(not Game.pc.boots() and Game.pc.wobbly.begins_with("RAM") and not Game.pc.cables.has("cpu8"), "수리 PC는 실제로 빠진 채로 옴")
+	await shot("8o_repair_hands")
+	tap(rb.seat_rect(Game.pc.wobbly))
+	Game.pc.plug("front")
+	Game.pc.plug("cpu8")
+	check(Game.pc.boots() and Game.pc.faults.is_empty(), "조립 화면에서 직접 꽂으면 고장도 풀림 %s" % [Game.pc.faults])
+	await shot("8p_repair_hands_done")
+	Game.pc.faults["monitor_mb"] = true        # 뒷면: 모니터 선을 끌어 그래픽카드 단자로 · 파워 스위치 밀어 올리기
+	Game.pc.faults["psu_switch"] = true
+	tap(rb.BTN_SHOW)
+	check(rb.back, "수리: 뒷면 보기")
+	var dgb = main.modes["diag"]
+	main.mouse = Vector2((dgb.MB_HDMI[0] + dgb.MB_HDMI[2]) / 2.0, (dgb.MB_HDMI[1] + dgb.MB_HDMI[3]) / 2.0)
+	rb.down(main.mouse.x, main.mouse.y, false)
+	main.mouse = Vector2(560, 360)
+	await shot("8q_repair_back_drag")
+	var gp := Vector2((dgb.GPU_DP[0] + dgb.GPU_DP[2]) / 2.0, (dgb.GPU_DP[1] + dgb.GPU_DP[3]) / 2.0)
+	rb.up(gp.x, gp.y)
+	var sw := Vector2((dgb.PSU_SWITCH[0] + dgb.PSU_SWITCH[2]) / 2.0, dgb.PSU_SWITCH[1] + 6)
+	rb.down(sw.x, sw.y, false)
+	rb.up(sw.x, sw.y + 40)
+	check(Game.pc.faults.is_empty() and Game.pc.picture(), "뒷면에서 직접 고침 %s" % [Game.pc.faults])
+	await shot("8r_repair_back_done")
+	tap(rb.BTN_SHOW)                           # 앞면: 빠진 쿨러 팬 선 끌어 꽂기 · CMOS 배터리 빼고 새것
+	Game.pc.faults["cpu_fan"] = true
+	Game.pc.faults["cmos_battery"] = true
+	var spent0 := Game.spent()
+	await shot("8s_repair_fan_cmos")
+	rb.down(rb.fan_end().x, rb.fan_end().y, false)
+	var fh: Vector2 = rb.center(rb.fan_header())
+	rb.up(fh.x, fh.y)
+	tap(rb.battery_rect())
+	tap(rb.battery_rect())
+	check(Game.pc.faults.is_empty() and Game.spent() == spent0 + Game.CMOS_PRICE, "팬 선 · 배터리 직접 %s" % [Game.pc.faults])
+	await shot("8t_repair_fan_cmos_done")
+	Game.pc.smoke = 0.0                        # 화재: 켠 채 만지면 연기 → 스위치 O로 내리면 멈춤 → 남은 연기만큼 확률로 불
+	Game.pc.fumes.clear()
+	Game.pc.live = true
+	tap(rb.zone("GPU"))
+	check(Game.pc.fumes.has("zap"), "켠 채 만지면 합선")
+	Game.pc.smoke_tick(10.0)
+	check(Game.pc.smoke >= 29.0, "안 고치면 연기가 짙어짐 %.1f" % Game.pc.smoke)
+	await shot("8u_repair_smoke")
+	tap(rb.BTN_SHOW)
+	rb.down(sw.x, sw.y + 40, false)
+	rb.up(sw.x, sw.y)
+	await shot("8v_repair_switch_off")
+	tap(rb.BTN_SHOW)
+	var s0: float = Game.pc.smoke
+	Game.pc.smoke_tick(5.0)
+	tap(rb.zone("GPU"))
+	check(not Game.pc.live and Game.pc.smoke == s0 and Game.pc.fumes.is_empty(), "스위치 O면 연기가 멈추고 만져도 안전")
+	Game.pc.smoke = 100.0
+	var fire_m := Game.money
+	Game.settle({"stars": 3})
+	check(Game.bill.any(func(b): return "불" in b[0] and b[1] == -Game.pc_value() and b[1] < 0), "연기 100%%면 불 → PC값 배상 %s" % [Game.bill])
+	Game.pc.smoke = 0.0
+	Game.pc.parts["GPU"] = "gpu6"               # 450W 카드 + 400W 파워 → 과부하 막대
+	check(Game.pc.overloaded(), "과부하 %d/%d" % [Game.pc.watt(), Game.pc.capacity()])
+	await shot("8w_power_over")
+	print("godot smoke ok  (가게 돈 %d만)" % money)
+	quit()
