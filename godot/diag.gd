@@ -410,8 +410,10 @@ func draw_back() -> void:
 	var mid: float = (PSU_SWITCH[1] + PSU_SWITCH[3]) / 2.0
 	box([PSU_SWITCH[0] + 8, (PSU_SWITCH[1] + 6) if off else mid, PSU_SWITCH[2] - 8, mid if off else (PSU_SWITCH[3] - 6)], Color8(220, 60, 70))
 	box([PSU_SWITCH[0] + 8, mid if off else (PSU_SWITCH[1] + 6), PSU_SWITCH[2] - 8, (PSU_SWITCH[3] - 6) if off else mid], Color8(120, 30, 40))
-	text(PSU_SWITCH[2] + 10, PSU_SWITCH[3] - 14, "I", 22, INK)
-	text(PSU_SWITCH[2] + 10, PSU_SWITCH[1] + 14, "O", 22, INK)
+	var cx: float = (PSU_SWITCH[0] + PSU_SWITCH[2]) / 2.0   # 실제 스위치처럼 버튼 위에 I · O를 찍음 (위 I, 아래 O)
+	var mark := Color8(250, 235, 235)
+	line(Vector2(cx, mid + 5), Vector2(cx, PSU_SWITCH[3] - 11), mark, 3)
+	m.draw_arc(Vector2(cx, H - (PSU_SWITCH[1] + mid) / 2.0), 6, 0, TAU, 16, mark, 2)
 	# 모니터 선: 그래픽카드가 있으면 그래픽카드 단자가 정답, 없으면(내장 그래픽) 보드 단자
 	var on_mb: bool = faults().has("monitor_mb") or not pc.has("GPU")
 	var plug: Array = MB_HDMI if on_mb else GPU_DP
