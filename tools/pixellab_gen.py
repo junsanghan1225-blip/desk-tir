@@ -75,7 +75,7 @@ def gen(item, key, items):
     clear = not scene   # PixelLab 투명 배경 (256 이상도 됨, 2026-12-01 확인) → 둘레 번짐 없음
     bg = ""
     if item.get("solid"):   # 얇고 어두운 그림은 투명 배경이면 몸통까지 지워져서 회색 바탕으로 뽑고 모서리부터 지움
-        clear, bg = False, ", on a plain flat light gray background"
+        clear, bg = False, item.get("bg", ", on a plain flat light gray background")   # 흰 제품은 어두운 바탕으로 ("bg")
     if item.get("full"):   # 메인보드처럼 칸을 꽉 채우는 그림은 배경 없음
         clear, bg = False, ", fills the whole canvas edge to edge"
     view = "" if "base" in item or item.get("top") else FLAT_VIEW if item.get("flat") else DESK_VIEW if item.get("desk") else ICON_VIEW
@@ -109,7 +109,7 @@ def desk_post(pid):
     from PIL import Image
     items = json.load(open(LIST, encoding="utf-8"))
     it = next(i for i in items if i["id"] == pid)
-    top = {"id": "top_" + pid, "top": True, "prompt": it["prompt"] + ", " + TOP_VIEW}   # 비스듬히 위에서 (2026-12-01 결정), 게임이 폭에 맞춰 그림
+    top = {"id": "top_" + pid, "top": True, "prompt": it["prompt"] + ", " + TOP_VIEW, **{k: it[k] for k in ("solid", "bg") if k in it}}   # 흰 제품은 위 그림도 어두운 바탕으로   # 비스듬히 위에서 (2026-12-01 결정), 게임이 폭에 맞춰 그림
     key = os.environ.get("PIXELLAB_API_KEY", "").strip()
     gen({**top, "color": pid}, key, items)
     if os.path.exists(os.path.join(ROOT, "resource", "top_" + pid + "__c1.png")):
