@@ -16,6 +16,8 @@ LOOK = {   # kind별 공통 문구 (없으면 아이콘)
     "char": "pixel art character portrait, centered, plain background",
     "scene": "pixel art game background, wide room view, no people",
 }
+DESK_VIEW = "front view from slightly above, standing alone, no table, no desk surface"   # 책상 소품: 쇼핑·책상 같은 그림 (2026-12-01 결정)
+PX_PER_CM = 5.5   # 게임 책상 축척 (db.gd size_of)
 ICON_VIEW = "three-quarter view from slightly above"   # 아이콘 시점 (각도별 그림은 view로 따로)   # 모든 그림 공통 화풍
 
 
@@ -60,7 +62,7 @@ def gen(item, key, items):
     scene = item.get("kind") == "scene"
     clear = not scene   # PixelLab 투명 배경 (256 이상도 됨, 2026-12-01 확인) → 둘레 번짐 없음
     bg = ""
-    style = LOOK.get(item.get("kind"), ("" if extra else ICON_VIEW + ", ") + STYLE)
+    style = LOOK.get(item.get("kind"), ("" if extra else (DESK_VIEW if item.get("desk") else ICON_VIEW) + ", ") + STYLE)
     body = {"description": f"{item['prompt']}, {style}{bg}",
             "image_size": {"width": w, "height": h},
             "no_background": clear,
@@ -74,9 +76,35 @@ def gen(item, key, items):
     with open(os.path.join(OUT, item["id"] + ".png"), "wb") as f:
         f.write(base64.b64decode(data))
     path = os.path.join(OUT, item["id"] + ".png")
+    if item.get("desk"):
+        desk_post(item["id"])
     if "face" in item:   # 다른 화면의 얼굴 아이콘은 같은 그림의 머리 부분을 잘라서 (똑같은 사람)
         crop_face(path, os.path.join(OUT, item["face"] + ".png"))
     return res.get("usage", {})
+
+
+def desk_post(pid):
+    """책상 소품: 같은 그림을 실제 폭(cm)에 맞춰 top_<id>로, 색 있는 소품은 색상만 돌려 __c1~3."""
+    from PIL import Image
+    w_cm = next(i["w_cm"] for i in json.load(open(os.path.join(ROOT, "data", "items.json"), encoding="utf-8")) if i["id"] == pid)
+    im = Image.open(os.path.join(OUT, pid + ".png")).convert("RGBA")
+    im = im.crop(im.getbbox())
+    w = round(w_cm * PX_PER_CM)
+    top = im.resize((w, max(1, round(im.height * w / im.width))), Image.NEAREST if w >= im.width else Image.BOX)
+    top.save(os.path.join(OUT, "top_" + pid + ".png"))
+    if os.path.exists(os.path.join(ROOT, "resource", "top_" + pid + "__c1.png")):
+        for k in (1, 2, 3):   # ponytail: 색 바꾸기는 색상 회전 90·180·270도, 정해진 색이 필요하면 kind별 표로
+            for src, name in ((im, pid), (top, "top_" + pid)):
+                hue(src, k * 64).save(os.path.join(OUT, f"{name}__c{k}.png"))
+
+
+def hue(im, shift):
+    from PIL import Image
+    h, s, v = im.convert("RGB").convert("HSV").split()
+    h = h.point(lambda x: (x + shift) % 256)
+    out = Image.merge("HSV", (h, s, v)).convert("RGB").convert("RGBA")
+    out.putalpha(im.getchannel("A"))
+    return out
 
 
 def crop_face(src, dst):
@@ -94,6 +122,10 @@ def main():
     items = json.load(open(LIST, encoding="utf-8"))
     items.sort(key=lambda i: "base" in i)   # 기준 그림 먼저
     only = sys.argv[1:]
+    if only[:1] == ["--post"]:   # 뽑지 않고 책상용 그림만 다시 만들기
+        for pid in only[1:]:
+            desk_post(pid)
+        return
     for it in items:
         path = os.path.join(OUT, it["id"] + ".png")
         if only and it["id"] not in only:

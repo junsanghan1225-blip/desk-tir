@@ -89,11 +89,13 @@
  },
  {
   "id": "mouse_gaming",
-  "prompt": "black gaming mouse with RGB stripe, top view"
+  "prompt": "black wireless gaming mouse on a dark mouse pad, small RGB stripe",
+  "desk": true
  },
  {
   "id": "headset",
-  "prompt": "over-ear gaming headset with microphone, side view"
+  "prompt": "black gaming headset hanging on a desk edge clamp hook, glowing ear cups",
+  "desk": true
  },
  {
   "id": "speaker_book",
@@ -101,7 +103,8 @@
  },
  {
   "id": "lamp_warm",
-  "prompt": "articulated metal desk lamp with a warm yellow lamp head and round base"
+  "prompt": "articulated metal desk lamp with a warm yellow lamp head and round base",
+  "desk": true
  },
  {
   "id": "light_bar",
@@ -113,7 +116,8 @@
  },
  {
   "id": "mug",
-  "prompt": "white coffee mug with a pink heart print on a round coaster, light steam"
+  "prompt": "white coffee mug with a pink heart print on a round coaster, light steam",
+  "desk": true
  },
  {
   "id": "book_stand",
@@ -144,20 +148,6 @@
   "base": "cooler_tower",
   "init": "inb_cool2",
   "view": "seen from the front as mounted on a motherboard, fan facing the viewer"
- },
- {
-  "id": "top_mug",
-  "base": "mug",
-  "init": "top_mug",
-  "strength": 0,
-  "view": "seen from directly above, top-down view on a desk"
- },
- {
-  "id": "top_lamp_warm",
-  "base": "lamp_warm",
-  "init": "top_lamp_warm",
-  "strength": 0,
-  "view": "seen from directly above, top-down view on a desk"
  },
  {
   "id": "shop_bg",
@@ -477,5 +467,290 @@
   "strength": 600,
   "face": "face_granddaughter_sad",
   "view": "same person, same clothes and pose, disappointed frowning face, eyebrows down"
+ },
+ {
+  "id": "monitor",
+  "prompt": "24 inch black computer monitor with simple stand, glowing screen",
+  "desk": true
+ },
+ {
+  "id": "monitor_27",
+  "prompt": "27 inch black QHD computer monitor with sturdy stand, crisp glowing screen",
+  "desk": true
+ },
+ {
+  "id": "monitor_white",
+  "prompt": "slim white computer monitor with thin bezels and white stand, plain unbranded, no logo",
+  "desk": true
+ },
+ {
+  "id": "monitor_curve",
+  "prompt": "34 inch ultrawide curved gaming monitor, black, glowing screen",
+  "desk": true
+ },
+ {
+  "id": "laptop",
+  "prompt": "open silver office laptop with document on screen",
+  "desk": true
+ },
+ {
+  "id": "tablet",
+  "prompt": "black pen drawing tablet with stylus pen",
+  "desk": true
+ },
+ {
+  "id": "webcam",
+  "prompt": "small black full HD webcam with clip mount",
+  "desk": true
+ },
+ {
+  "id": "keyboard",
+  "prompt": "plain black office membrane keyboard",
+  "desk": true
+ },
+ {
+  "id": "gaming_kb",
+  "prompt": "black mechanical gaming keyboard with rainbow RGB backlit keys",
+  "desk": true
+ },
+ {
+  "id": "kb_white",
+  "prompt": "white mechanical keyboard with round keycaps",
+  "desk": true
+ },
+ {
+  "id": "kb_mini",
+  "prompt": "compact 60 percent mini mechanical keyboard, pastel keycaps",
+  "desk": true
+ },
+ {
+  "id": "mouse_vertical",
+  "prompt": "black ergonomic vertical mouse",
+  "desk": true
+ },
+ {
+  "id": "lamp_cool",
+  "prompt": "articulated silver metal desk lamp with a light gray lamp head and round base, cool white bulb",
+  "desk": true
+ },
+ {
+  "id": "monitor_bar",
+  "prompt": "horizontal long thin black aluminum screen light bar, a slim cylinder lamp with a small hook clamp in the middle, small white LED strip",
+  "desk": true
+ },
+ {
+  "id": "mood_lamp",
+  "prompt": "neon mood lamp glowing purple and pink",
+  "desk": true
+ },
+ {
+  "id": "moon_lamp",
+  "prompt": "round moon shaped lamp glowing softly on a small wooden stand",
+  "desk": true
+ },
+ {
+  "id": "speaker",
+  "prompt": "pair of small wooden bookshelf speakers",
+  "desk": true
+ },
+ {
+  "id": "speaker_bt",
+  "prompt": "small cylindrical bluetooth speaker with fabric cover",
+  "desk": true
+ },
+ {
+  "id": "soundbar",
+  "prompt": "long slim black soundbar speaker",
+  "desk": true
+ },
+ {
+  "id": "mic",
+  "prompt": "black streaming microphone on an articulated boom arm with clamp",
+  "desk": true
+ },
+ {
+  "id": "mic_desk",
+  "prompt": "silver desktop condenser microphone on a small tripod stand",
+  "desk": true
+ },
+ {
+  "id": "headphones",
+  "prompt": "white wireless noise cancelling over-ear headphones",
+  "desk": true
+ },
+ {
+  "id": "turntable",
+  "prompt": "retro wooden turntable record player with black vinyl record",
+  "desk": true
+ },
+ {
+  "id": "book",
+  "prompt": "wooden book stand holding colorful books upright",
+  "desk": true
+ },
+ {
+  "id": "figure",
+  "prompt": "small cute robot figure with glowing eyes",
+  "desk": true
+ },
+ {
+  "id": "block_ship",
+  "prompt": "toy brick built spaceship model",
+  "desk": true
+ },
+ {
+  "id": "candle",
+  "prompt": "aroma candle in a glass jar with a small flame",
+  "desk": true
+ },
+ {
+  "id": "diffuser",
+  "prompt": "glass reed diffuser bottle with wooden sticks",
+  "desk": true
+ },
+ {
+  "id": "desk_clock",
+  "prompt": "retro flip clock showing numbers",
+  "desk": true
+ },
+ {
+  "id": "calendar",
+  "prompt": "small standing desk calendar with marked dates",
+  "desk": true
+ },
+ {
+  "id": "pen_holder",
+  "prompt": "round pen holder cup with pens and a ruler",
+  "desk": true
+ },
+ {
+  "id": "photo",
+  "prompt": "small standing photo frame with a family photo",
+  "desk": true
+ },
+ {
+  "id": "globe",
+  "prompt": "small desk globe on a stand",
+  "desk": true
+ },
+ {
+  "id": "gamepad",
+  "prompt": "wireless game controller on a charging stand",
+  "desk": true
+ },
+ {
+  "id": "headphone_stand",
+  "prompt": "aluminum headphone stand with black headphones hanging",
+  "desk": true
+ },
+ {
+  "id": "tumbler",
+  "prompt": "stainless steel insulated tumbler on a round coaster",
+  "desk": true
+ },
+ {
+  "id": "book_stack",
+  "prompt": "stack of four hardcover books lying flat",
+  "desk": true
+ },
+ {
+  "id": "salt_lamp",
+  "prompt": "orange himalayan salt lamp glowing warmly on wooden base",
+  "desk": true
+ },
+ {
+  "id": "rgb_cube",
+  "prompt": "small glowing RGB cube light",
+  "desk": true
+ },
+ {
+  "id": "desk_fan",
+  "prompt": "small white USB desk fan",
+  "desk": true
+ },
+ {
+  "id": "humidifier",
+  "prompt": "small white mini humidifier puffing mist",
+  "desk": true
+ },
+ {
+  "id": "lucky_cat",
+  "prompt": "white Japanese lucky cat figurine with raised paw",
+  "desk": true
+ },
+ {
+  "id": "rubik",
+  "prompt": "colorful 3x3 puzzle cube",
+  "desk": true
+ },
+ {
+  "id": "tissue",
+  "prompt": "white fabric covered tissue box with tissue sticking out",
+  "desk": true
+ },
+ {
+  "id": "stream_deck",
+  "prompt": "black stream control deck with grid of glowing LCD buttons",
+  "desk": true
+ },
+ {
+  "id": "monitor_22",
+  "prompt": "22 inch basic black office monitor",
+  "desk": true
+ },
+ {
+  "id": "monitor_144",
+  "prompt": "24 inch black gaming monitor with red accents on the stand",
+  "desk": true
+ },
+ {
+  "id": "monitor_240",
+  "prompt": "25 inch esports gaming monitor with slim red accented stand",
+  "desk": true
+ },
+ {
+  "id": "monitor_qhd165",
+  "prompt": "27 inch black gaming monitor with sleek stand, vivid screen",
+  "desk": true
+ },
+ {
+  "id": "monitor_4k",
+  "prompt": "32 inch large black 4K monitor showing a photo editing screen",
+  "desk": true
+ },
+ {
+  "id": "monitor_oled",
+  "prompt": "27 inch OLED gaming monitor with triangular silver stand, deep black screen",
+  "desk": true
+ },
+ {
+  "id": "monitor_pivot",
+  "prompt": "24 inch monitor rotated vertically in portrait mode showing code",
+  "desk": true
+ },
+ {
+  "id": "monitor_portable",
+  "prompt": "thin portable 15.6 inch monitor on a folding cover stand",
+  "desk": true
+ },
+ {
+  "id": "laptop_gaming",
+  "prompt": "open black gaming laptop with RGB keyboard",
+  "desk": true
+ },
+ {
+  "id": "laptop_budget",
+  "prompt": "open cheap plain gray budget laptop",
+  "desk": true
+ },
+ {
+  "id": "laptop_creator",
+  "prompt": "open slim silver creator laptop with vivid colorful screen",
+  "desk": true
+ },
+ {
+  "id": "laptop_gaming_pro",
+  "prompt": "open thick high-end gaming laptop with glowing vents and RGB keyboard",
+  "desk": true
  }
 ]
