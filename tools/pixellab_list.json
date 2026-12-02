@@ -25,319 +25,429 @@
   "kind": "scene",
   "w": 400,
   "h": 224,
-  "prompt": "interior of a small cozy PC repair and desk setup shop at night, seen from behind the counter, back wall with shelves of colorful parts boxes, pink neon sign reading DESK TIR, door with green OPEN neon sign on the left wall, dark purple walls, pink and cyan neon glow, empty space in the center for a customer"
+  "prompt": "interior of a small cozy PC repair and desk setup shop at night, seen from behind the counter, back wall with shelves of colorful parts boxes, pink neon sign shaped like a simple desk lamp icon, no letters, no text, door with green OPEN neon sign on the left wall, dark purple walls, pink and cyan neon glow, empty space in the center for a customer",
+  "init": "shop_bg_old",
+  "strength": 250
  },
  {
   "id": "guest_student_neutral",
   "kind": "char",
-  "w": 248,
-  "h": 300,
+  "w": 128,
+  "h": 152,
   "face": "face_student_neutral",
-  "prompt": "waist-up portrait of a young Korean university freshman, messy short dark hair, grey hoodie, facing the viewer, calm neutral expression"
+  "prompt": "waist-up portrait of a young Korean university freshman, messy short dark hair, grey hoodie, facing the viewer, calm neutral expression, cozy indie game pixel art like a hand-made sprite, soft colors, simple shapes, minimal shading",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_student_happy",
   "kind": "char",
   "base": "guest_student_neutral",
   "init": "@base",
-  "strength": 600,
+  "strength": 400,
   "face": "face_student_happy",
-  "view": "same person, same clothes and pose, big happy smile, eyes bright"
+  "view": "same person, same clothes and pose, very happy wide open-mouth grin, eyes squeezed shut with joy, cheeks raised",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_student_sad",
   "kind": "char",
   "base": "guest_student_neutral",
   "init": "@base",
-  "strength": 600,
+  "strength": 400,
   "face": "face_student_sad",
-  "view": "same person, same clothes and pose, disappointed frowning face, eyebrows down"
+  "view": "same person, same clothes and pose, sad face, mouth turned down, eyebrows slanted up in the middle, teary eyes, shoulders slumped",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_office_neutral",
   "kind": "char",
-  "w": 248,
-  "h": 300,
+  "w": 128,
+  "h": 152,
   "face": "face_office_neutral",
-  "prompt": "waist-up portrait of a Korean office worker in their 30s working from home, glasses, cardigan over a shirt, facing the viewer, calm neutral expression"
+  "prompt": "waist-up portrait of a Korean office worker in their 30s working from home, glasses, cardigan over a shirt, facing the viewer, calm neutral expression, cozy indie game pixel art like a hand-made sprite, soft colors, simple shapes, minimal shading",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_office_happy",
   "kind": "char",
   "base": "guest_office_neutral",
   "init": "@base",
-  "strength": 600,
+  "strength": 400,
   "face": "face_office_happy",
-  "view": "same person, same clothes and pose, big happy smile, eyes bright"
+  "view": "same person, same clothes and pose, very happy wide open-mouth grin, eyes squeezed shut with joy, cheeks raised",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_office_sad",
   "kind": "char",
   "base": "guest_office_neutral",
   "init": "@base",
-  "strength": 600,
+  "strength": 400,
   "face": "face_office_sad",
-  "view": "same person, same clothes and pose, disappointed frowning face, eyebrows down"
+  "view": "same person, same clothes and pose, sad face, mouth turned down, eyebrows slanted up in the middle, teary eyes, shoulders slumped",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_grad_neutral",
   "kind": "char",
-  "w": 248,
-  "h": 300,
+  "w": 128,
+  "h": 152,
   "face": "face_grad_neutral",
-  "prompt": "waist-up portrait of a Korean graduate student who loves plants, ponytail, green apron with a small leaf pin, facing the viewer, calm neutral expression"
+  "prompt": "waist-up portrait of a Korean graduate student who loves plants, ponytail, green apron with a small leaf pin, facing the viewer, calm neutral expression, cozy indie game pixel art like a hand-made sprite, soft colors, simple shapes, minimal shading",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_grad_happy",
   "kind": "char",
   "base": "guest_grad_neutral",
   "init": "@base",
-  "strength": 600,
+  "strength": 400,
   "face": "face_grad_happy",
-  "view": "same person, same clothes and pose, big happy smile, eyes bright"
+  "view": "same person, same clothes and pose, very happy wide open-mouth grin, eyes squeezed shut with joy, cheeks raised",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_grad_sad",
   "kind": "char",
   "base": "guest_grad_neutral",
   "init": "@base",
-  "strength": 600,
+  "strength": 400,
   "face": "face_grad_sad",
-  "view": "same person, same clothes and pose, disappointed frowning face, eyebrows down"
+  "view": "same person, same clothes and pose, sad face, mouth turned down, eyebrows slanted up in the middle, teary eyes, shoulders slumped",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_dev_neutral",
   "kind": "char",
-  "w": 248,
-  "h": 300,
+  "w": 128,
+  "h": 152,
   "face": "face_dev_neutral",
-  "prompt": "waist-up portrait of a tired Korean software developer, dark circles under eyes, black hoodie, headphones around neck, facing the viewer, calm neutral expression"
+  "prompt": "waist-up portrait of a tired Korean software developer, dark circles under eyes, black hoodie, headphones around neck, facing the viewer, calm neutral expression, cozy indie game pixel art like a hand-made sprite, soft colors, simple shapes, minimal shading",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_dev_happy",
   "kind": "char",
   "base": "guest_dev_neutral",
   "init": "@base",
-  "strength": 600,
+  "strength": 400,
   "face": "face_dev_happy",
-  "view": "same person, same clothes and pose, big happy smile, eyes bright"
+  "view": "same person, same clothes and pose, very happy wide open-mouth grin, eyes squeezed shut with joy, cheeks raised",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_dev_sad",
   "kind": "char",
   "base": "guest_dev_neutral",
   "init": "@base",
-  "strength": 600,
+  "strength": 400,
   "face": "face_dev_sad",
-  "view": "same person, same clothes and pose, disappointed frowning face, eyebrows down"
+  "view": "same person, same clothes and pose, sad face, mouth turned down, eyebrows slanted up in the middle, teary eyes, shoulders slumped",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_writer_neutral",
   "kind": "char",
-  "w": 248,
-  "h": 300,
+  "w": 128,
+  "h": 152,
   "face": "face_writer_neutral",
-  "prompt": "waist-up portrait of a Korean web novel writer in their 20s, bob haircut, oversized sweater, pencil behind ear, facing the viewer, calm neutral expression"
+  "prompt": "waist-up portrait of a Korean web novel writer in their 20s, bob haircut, oversized sweater, pencil behind ear, facing the viewer, calm neutral expression, cozy indie game pixel art like a hand-made sprite, soft colors, simple shapes, minimal shading",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_writer_happy",
   "kind": "char",
   "base": "guest_writer_neutral",
   "init": "@base",
-  "strength": 600,
+  "strength": 400,
   "face": "face_writer_happy",
-  "view": "same person, same clothes and pose, big happy smile, eyes bright"
+  "view": "same person, same clothes and pose, very happy wide open-mouth grin, eyes squeezed shut with joy, cheeks raised",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_writer_sad",
   "kind": "char",
   "base": "guest_writer_neutral",
   "init": "@base",
-  "strength": 600,
+  "strength": 400,
   "face": "face_writer_sad",
-  "view": "same person, same clothes and pose, disappointed frowning face, eyebrows down"
+  "view": "same person, same clothes and pose, sad face, mouth turned down, eyebrows slanted up in the middle, teary eyes, shoulders slumped",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_grandma_neutral",
   "kind": "char",
-  "w": 248,
-  "h": 300,
+  "w": 128,
+  "h": 152,
   "face": "face_grandma_neutral",
-  "prompt": "waist-up portrait of a kind Korean grandmother, short permed grey hair, floral blouse and knitted vest, facing the viewer, calm neutral expression"
+  "prompt": "waist-up portrait of a kind Korean grandmother, short permed grey hair, floral blouse and knitted vest, facing the viewer, calm neutral expression, cozy indie game pixel art like a hand-made sprite, soft colors, simple shapes, minimal shading",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_grandma_happy",
   "kind": "char",
   "base": "guest_grandma_neutral",
   "init": "@base",
-  "strength": 600,
+  "strength": 400,
   "face": "face_grandma_happy",
-  "view": "same person, same clothes and pose, big happy smile, eyes bright"
+  "view": "same person, same clothes and pose, very happy wide open-mouth grin, eyes squeezed shut with joy, cheeks raised",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_grandma_sad",
   "kind": "char",
   "base": "guest_grandma_neutral",
   "init": "@base",
-  "strength": 600,
+  "strength": 400,
   "face": "face_grandma_sad",
-  "view": "same person, same clothes and pose, disappointed frowning face, eyebrows down"
+  "view": "same person, same clothes and pose, sad face, mouth turned down, eyebrows slanted up in the middle, teary eyes, shoulders slumped",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_streamer_neutral",
   "kind": "char",
-  "w": 248,
-  "h": 300,
+  "w": 128,
+  "h": 152,
   "face": "face_streamer_neutral",
-  "prompt": "waist-up portrait of a young Korean beginner streamer, bright dyed pink hair, cat-ear headset, colorful jacket, facing the viewer, calm neutral expression"
+  "prompt": "waist-up portrait of a young Korean beginner streamer, bright dyed pink hair, cat-ear headset, colorful jacket, facing the viewer, calm neutral expression, cozy indie game pixel art like a hand-made sprite, soft colors, simple shapes, minimal shading",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_streamer_happy",
   "kind": "char",
   "base": "guest_streamer_neutral",
   "init": "@base",
-  "strength": 600,
+  "strength": 400,
   "face": "face_streamer_happy",
-  "view": "same person, same clothes and pose, big happy smile, eyes bright"
+  "view": "same person, same clothes and pose, very happy wide open-mouth grin, eyes squeezed shut with joy, cheeks raised",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_streamer_sad",
   "kind": "char",
   "base": "guest_streamer_neutral",
   "init": "@base",
-  "strength": 600,
+  "strength": 400,
   "face": "face_streamer_sad",
-  "view": "same person, same clothes and pose, disappointed frowning face, eyebrows down"
+  "view": "same person, same clothes and pose, sad face, mouth turned down, eyebrows slanted up in the middle, teary eyes, shoulders slumped",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_progamer_neutral",
   "kind": "char",
-  "w": 248,
-  "h": 300,
+  "w": 128,
+  "h": 152,
   "face": "face_progamer_neutral",
-  "prompt": "waist-up portrait of a Korean teenage pro gamer hopeful, team jersey, gaming headset on head, confident, facing the viewer, calm neutral expression"
+  "prompt": "waist-up portrait of a Korean teenage pro gamer hopeful, team jersey, gaming headset on head, confident, facing the viewer, calm neutral expression, cozy indie game pixel art like a hand-made sprite, soft colors, simple shapes, minimal shading",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_progamer_happy",
   "kind": "char",
   "base": "guest_progamer_neutral",
   "init": "@base",
-  "strength": 600,
+  "strength": 400,
   "face": "face_progamer_happy",
-  "view": "same person, same clothes and pose, big happy smile, eyes bright"
+  "view": "same person, same clothes and pose, very happy wide open-mouth grin, eyes squeezed shut with joy, cheeks raised",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_progamer_sad",
   "kind": "char",
   "base": "guest_progamer_neutral",
   "init": "@base",
-  "strength": 600,
+  "strength": 400,
   "face": "face_progamer_sad",
-  "view": "same person, same clothes and pose, disappointed frowning face, eyebrows down"
+  "view": "same person, same clothes and pose, sad face, mouth turned down, eyebrows slanted up in the middle, teary eyes, shoulders slumped",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_designer_neutral",
   "kind": "char",
-  "w": 248,
-  "h": 300,
+  "w": 128,
+  "h": 152,
   "face": "face_designer_neutral",
-  "prompt": "waist-up portrait of a Korean graphic designer, stylish beret, black turtleneck, round glasses, facing the viewer, calm neutral expression"
+  "prompt": "waist-up portrait of a Korean graphic designer, stylish beret, black turtleneck, round glasses, facing the viewer, calm neutral expression, cozy indie game pixel art like a hand-made sprite, soft colors, simple shapes, minimal shading",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_designer_happy",
   "kind": "char",
   "base": "guest_designer_neutral",
   "init": "@base",
-  "strength": 600,
+  "strength": 400,
   "face": "face_designer_happy",
-  "view": "same person, same clothes and pose, big happy smile, eyes bright"
+  "view": "same person, same clothes and pose, very happy wide open-mouth grin, eyes squeezed shut with joy, cheeks raised",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_designer_sad",
   "kind": "char",
   "base": "guest_designer_neutral",
   "init": "@base",
-  "strength": 600,
+  "strength": 400,
   "face": "face_designer_sad",
-  "view": "same person, same clothes and pose, disappointed frowning face, eyebrows down"
+  "view": "same person, same clothes and pose, sad face, mouth turned down, eyebrows slanted up in the middle, teary eyes, shoulders slumped",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_cafe_neutral",
   "kind": "char",
-  "w": 248,
-  "h": 300,
+  "w": 128,
+  "h": 152,
   "face": "face_cafe_neutral",
-  "prompt": "waist-up portrait of a friendly Korean neighborhood cafe owner, brown apron, rolled-up sleeves, short beard, facing the viewer, calm neutral expression"
+  "prompt": "waist-up portrait of a friendly Korean neighborhood cafe owner, brown apron, rolled-up sleeves, short beard, facing the viewer, calm neutral expression, cozy indie game pixel art like a hand-made sprite, soft colors, simple shapes, minimal shading",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_cafe_happy",
   "kind": "char",
   "base": "guest_cafe_neutral",
   "init": "@base",
-  "strength": 600,
+  "strength": 400,
   "face": "face_cafe_happy",
-  "view": "same person, same clothes and pose, big happy smile, eyes bright"
+  "view": "same person, same clothes and pose, very happy wide open-mouth grin, eyes squeezed shut with joy, cheeks raised",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_cafe_sad",
   "kind": "char",
   "base": "guest_cafe_neutral",
   "init": "@base",
-  "strength": 600,
+  "strength": 400,
   "face": "face_cafe_sad",
-  "view": "same person, same clothes and pose, disappointed frowning face, eyebrows down"
+  "view": "same person, same clothes and pose, sad face, mouth turned down, eyebrows slanted up in the middle, teary eyes, shoulders slumped",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_professor_neutral",
   "kind": "char",
-  "w": 248,
-  "h": 300,
+  "w": 128,
+  "h": 152,
   "face": "face_professor_neutral",
-  "prompt": "waist-up portrait of a retired Korean professor, neat white hair, glasses, tweed jacket with elbow patches, facing the viewer, calm neutral expression"
+  "prompt": "waist-up portrait of a retired Korean professor, neat white hair, glasses, tweed jacket with elbow patches, facing the viewer, calm neutral expression, cozy indie game pixel art like a hand-made sprite, soft colors, simple shapes, minimal shading",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_professor_happy",
   "kind": "char",
   "base": "guest_professor_neutral",
   "init": "@base",
-  "strength": 600,
+  "strength": 400,
   "face": "face_professor_happy",
-  "view": "same person, same clothes and pose, big happy smile, eyes bright"
+  "view": "same person, same clothes and pose, very happy wide open-mouth grin, eyes squeezed shut with joy, cheeks raised",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_professor_sad",
   "kind": "char",
   "base": "guest_professor_neutral",
   "init": "@base",
-  "strength": 600,
+  "strength": 400,
   "face": "face_professor_sad",
-  "view": "same person, same clothes and pose, disappointed frowning face, eyebrows down"
+  "view": "same person, same clothes and pose, sad face, mouth turned down, eyebrows slanted up in the middle, teary eyes, shoulders slumped",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_granddaughter_neutral",
   "kind": "char",
-  "w": 248,
-  "h": 300,
+  "w": 128,
+  "h": 152,
   "face": "face_granddaughter_neutral",
-  "prompt": "waist-up portrait of a Korean girl in her early 20s, long straight hair, casual denim jacket, facing the viewer, calm neutral expression"
+  "prompt": "waist-up portrait of a Korean girl in her early 20s, long straight hair, casual denim jacket, facing the viewer, calm neutral expression, cozy indie game pixel art like a hand-made sprite, soft colors, simple shapes, minimal shading",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_granddaughter_happy",
   "kind": "char",
   "base": "guest_granddaughter_neutral",
   "init": "@base",
-  "strength": 600,
+  "strength": 400,
   "face": "face_granddaughter_happy",
-  "view": "same person, same clothes and pose, big happy smile, eyes bright"
+  "view": "same person, same clothes and pose, very happy wide open-mouth grin, eyes squeezed shut with joy, cheeks raised",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "guest_granddaughter_sad",
   "kind": "char",
   "base": "guest_granddaughter_neutral",
   "init": "@base",
-  "strength": 600,
+  "strength": 400,
   "face": "face_granddaughter_sad",
-  "view": "same person, same clothes and pose, disappointed frowning face, eyebrows down"
+  "view": "same person, same clothes and pose, sad face, mouth turned down, eyebrows slanted up in the middle, teary eyes, shoulders slumped",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  },
  {
   "id": "monitor",
@@ -1187,5 +1297,93 @@
   "id": "vinyl_frame",
   "prompt": "square frame holding a vinyl record album with colorful cover art",
   "wall": true
+ },
+ {
+  "id": "side_case1",
+  "init": "side_case1",
+  "strength": 150,
+  "w": 192,
+  "h": 208,
+  "full": true,
+  "pview": "side",
+  "prompt": "small black micro ATX PC tower case with a mesh front panel, seen exactly from the side, flat side view, the side panel is a large tempered glass window with an empty dark interior, front panel edge on the right with power button and USB ports, small feet at the bottom, fills the canvas, no background",
+  "vt": "flat orthographic side view"
+ },
+ {
+  "id": "side_case2",
+  "init": "side_case2",
+  "strength": 150,
+  "w": 192,
+  "h": 208,
+  "full": true,
+  "pview": "side",
+  "prompt": "white mid tower PC case with a tempered glass side panel, seen exactly from the side, flat side view, the side panel is a large tempered glass window with an empty dark interior, front panel edge on the right with power button and USB ports, small feet at the bottom, fills the canvas, no background",
+  "vt": "flat orthographic side view"
+ },
+ {
+  "id": "side_case3",
+  "init": "side_case3",
+  "strength": 150,
+  "w": 192,
+  "h": 208,
+  "full": true,
+  "pview": "side",
+  "prompt": "black mid tower PC case with a glass side panel and glowing RGB fans, seen exactly from the side, flat side view, the side panel is a large tempered glass window with an empty dark interior, front panel edge on the right with power button and USB ports, small feet at the bottom, fills the canvas, no background",
+  "vt": "flat orthographic side view"
+ },
+ {
+  "id": "side_case4",
+  "init": "side_case4",
+  "strength": 150,
+  "w": 192,
+  "h": 208,
+  "full": true,
+  "pview": "side",
+  "prompt": "dual chamber PC case with seamless glass front and side panels showing a graphics card, fans and RGB lights inside, black frame, no plants, no water, seen exactly from the side, flat side view, the side panel is a large tempered glass window with an empty dark interior, front panel edge on the right with power button and USB ports, small feet at the bottom, fills the canvas, no background",
+  "vt": "flat orthographic side view"
+ },
+ {
+  "id": "side_case5",
+  "init": "side_case5",
+  "strength": 150,
+  "w": 192,
+  "h": 208,
+  "full": true,
+  "pview": "side",
+  "prompt": "PC tower case with a natural wood front panel and dark gray body, seen exactly from the side, flat side view, the side panel is a large tempered glass window with an empty dark interior, front panel edge on the right with power button and USB ports, small feet at the bottom, fills the canvas, no background",
+  "vt": "flat orthographic side view"
+ },
+ {
+  "id": "side_case6",
+  "init": "side_case6",
+  "strength": 150,
+  "w": 192,
+  "h": 208,
+  "full": true,
+  "pview": "side",
+  "prompt": "plain light gray office mini tower PC case, seen exactly from the side, flat side view, the side panel is solid metal, front panel edge on the right with power button and USB ports, small feet at the bottom, fills the canvas, no background",
+  "vt": "flat orthographic side view"
+ },
+ {
+  "id": "side_case7",
+  "init": "side_case7",
+  "strength": 150,
+  "w": 192,
+  "h": 208,
+  "full": true,
+  "pview": "side",
+  "prompt": "black mid tower PC case with a full mesh front panel, seen exactly from the side, flat side view, the side panel is a large tempered glass window with an empty dark interior, front panel edge on the right with power button and USB ports, small feet at the bottom, fills the canvas, no background",
+  "vt": "flat orthographic side view"
+ },
+ {
+  "id": "side_case8",
+  "init": "side_case8",
+  "strength": 150,
+  "w": 192,
+  "h": 208,
+  "full": true,
+  "pview": "side",
+  "prompt": "quiet black mid tower PC case with a solid flat front panel, seen exactly from the side, flat side view, the side panel is solid metal, front panel edge on the right with power button and USB ports, small feet at the bottom, fills the canvas, no background",
+  "vt": "flat orthographic side view"
  }
 ]

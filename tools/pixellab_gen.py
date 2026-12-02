@@ -81,12 +81,12 @@ def gen(item, key, items):
         clear, bg = False, item.get("bg", ", on a plain flat light gray background")   # 흰 제품은 어두운 바탕으로 ("bg")
     if item.get("full"):   # 메인보드처럼 칸을 꽉 채우는 그림은 배경 없음
         clear, bg = False, ", fills the whole canvas edge to edge"
-    view = "" if "base" in item or item.get("top") else WALL_VIEW if item.get("wall") else FLAT_VIEW if item.get("flat") else DESK_VIEW if item.get("desk") else ICON_VIEW
+    view = item["vt"] if "vt" in item else "" if "base" in item or item.get("top") else WALL_VIEW if item.get("wall") else FLAT_VIEW if item.get("flat") else DESK_VIEW if item.get("desk") else ICON_VIEW
     style = LOOK.get(item.get("kind"), (view + ", " if view else "") + STYLE)
     body = {"description": f"{item['prompt']}, {style}{bg}",
             "image_size": {"width": w, "height": h},
             "no_background": clear,
-            "outline": "selective outline", "shading": "detailed shading", "detail": "highly detailed", **extra}   # 화풍 (2026-12-01 결정)
+            "outline": item.get("outline", "selective outline"), "shading": item.get("shading", "detailed shading"), "detail": item.get("detail", "highly detailed"), **extra}   # 화풍 (2026-12-01 결정)
     if "seed" in item:
         body["seed"] = item["seed"]
     req = urllib.request.Request(URL, json.dumps(body).encode(), {"Content-Type": "application/json", **({"Authorization": "Bearer " + key} if key else {})})
