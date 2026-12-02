@@ -681,6 +681,11 @@ func draw_top() -> void:
 			continue
 		var r := shown_rect(p)
 		if top_art(art(p)) != "":
+			var ts := DB.tex(DB.skin(top_art(art(p)))).get_size()   # put()과 같은 크기 계산: 벽 쪽 물건이 책상 뒤 가장자리를 넘으면 그만큼 앞으로 내려 그림
+			var hh: float = ts.y * minf((r[2] - r[0]) / ts.x, 1.8 * (r[3] - r[1]) / ts.y)
+			if r[1] + hh > d[3] - 4:
+				var dy: float = r[1] + hh - (d[3] - 4)
+				r = [r[0], r[1] - dy, r[2], r[3] - dy]
 			put(top_art(art(p)), r, tint_of(p))
 		else:   # ponytail: 위에서 본 그림이 아직 없는 소품은 정면 그림을 칸에 넣어 임시로
 			frame("ui_slot", r)
