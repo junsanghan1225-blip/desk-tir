@@ -1470,31 +1470,37 @@
   "full": true
  },
  {
-  "id": "title_v1",
+  "id": "title_v4",
   "kind": "scene",
   "w": 400,
   "h": 224,
-  "prompt": "cozy small room at night, front view, one simple wooden desk in the middle with one monitor (screen off) and one warm desk lamp, one PC tower standing on the floor beside the desk, a window behind with a few city lights, empty space at the top for a title, very few objects, no clutter, cozy indie game pixel art like a hand-made sprite, soft colors, limited palette, simple shapes, minimal shading, clean flat areas, soft purple and navy palette",
+  "init": "/tmp/claude-0/-home-user/2c8782e4-5e72-5331-8147-0fa9ba6629bf/scratchpad/title_cur",
+  "strength": 300,
+  "prompt": "cozy bedroom at night, front view, large window in the center with city lights, a simple desk under the window with one monitor (screen off) and one warm desk lamp on the left, one plain PC tower on the right side of the desk with a single glowing fan, a desk chair, curtains at the sides, purple and navy neon night palette, no clutter, no pencil cups, cozy indie game pixel art like a hand-made sprite, limited palette, simple shapes, minimal shading, clean flat areas",
   "outline": "single color outline",
   "shading": "basic shading",
   "detail": "medium detail"
  },
  {
-  "id": "title_v2",
+  "id": "title_v5",
   "kind": "scene",
   "w": 400,
   "h": 224,
-  "prompt": "cozy small room at night, front view, one simple wooden desk in the middle with one monitor (screen off) and one warm desk lamp, one PC tower standing on the floor beside the desk, a window behind with a few city lights, empty space at the top for a title, very few objects, no clutter, cozy indie game pixel art like a hand-made sprite, soft colors, limited palette, simple shapes, minimal shading, clean flat areas, warm orange lamp light against deep blue night",
+  "init": "/tmp/claude-0/-home-user/2c8782e4-5e72-5331-8147-0fa9ba6629bf/scratchpad/title_cur",
+  "strength": 180,
+  "prompt": "cozy bedroom at night, front view, large window in the center with city lights, a simple desk under the window with one monitor (screen off) and one warm desk lamp on the left, one plain PC tower on the right side of the desk with a single glowing fan, a desk chair, curtains at the sides, purple and navy neon night palette, no clutter, no pencil cups, cozy indie game pixel art like a hand-made sprite, limited palette, simple shapes, minimal shading, clean flat areas",
   "outline": "single color outline",
   "shading": "basic shading",
   "detail": "medium detail"
  },
  {
-  "id": "title_v3",
+  "id": "title_v6",
   "kind": "scene",
   "w": 400,
   "h": 224,
-  "prompt": "cozy small room at night, front view, one simple wooden desk in the middle with one monitor (screen off) and one warm desk lamp, one PC tower standing on the floor beside the desk, a window behind with a few city lights, empty space at the top for a title, very few objects, no clutter, cozy indie game pixel art like a hand-made sprite, soft colors, limited palette, simple shapes, minimal shading, clean flat areas, pastel lavender and mint palette, slightly brighter",
+  "init": "/tmp/claude-0/-home-user/2c8782e4-5e72-5331-8147-0fa9ba6629bf/scratchpad/title_cur",
+  "strength": 100,
+  "prompt": "cozy bedroom at night, front view, large window in the center with city lights, a simple desk under the window with one monitor (screen off) and one warm desk lamp on the left, one plain PC tower on the right side of the desk with a single glowing fan, a desk chair, curtains at the sides, purple and navy neon night palette, no clutter, no pencil cups, cozy indie game pixel art like a hand-made sprite, limited palette, simple shapes, minimal shading, clean flat areas",
   "outline": "single color outline",
   "shading": "basic shading",
   "detail": "medium detail"
