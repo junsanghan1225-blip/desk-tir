@@ -147,11 +147,11 @@ func down(x: float, y: float, _right: bool) -> void:
 		1:
 			if inside(x, y, PSU_SWITCH):
 				if faults().has("psu_switch"):
-					found("psu_switch", "파워 스위치가 O(꺼짐)! '뒷면 보기'에서 밀기")
+					found("psu_switch", "파워 스위치가 O(꺼짐)! 책상에서 PC 눌러 뒷면에서 밀기")
 				else:
 					toast = "스위치는 이미 켜져 있어요"
 			elif inside(x, y, grow(MB_HDMI, 10)) and faults().has("monitor_mb"):
-				found("monitor_mb", "모니터 선이 보드 단자에! '뒷면 보기'에서 옮기기")
+				found("monitor_mb", "모니터 선이 보드 단자에! 책상에서 PC 눌러 뒷면에서 옮기기")
 			elif inside(x, y, grow(GPU_DP, 10)):
 				toast = "모니터 선이 잘 꽂혀 있어요" if not faults().has("monitor_mb") else "여긴 비어 있어요"
 		2:
@@ -418,7 +418,7 @@ func draw_back() -> void:
 	var on_mb: bool = faults().has("monitor_mb") or not pc.has("GPU")
 	var plug: Array = MB_HDMI if on_mb else GPU_DP
 	var e := center(plug)
-	if not lifted:   # 조립 화면 뒷면에서 선을 들고 있으면 꽂힌 선은 안 그림
+	if not lifted and Game.repairing():   # 손님 모니터 선 (수리). 책상 기기 선은 책상 뒷면이 그림
 		polyline([Vector2(plug[2] + 20, e.y), Vector2(760, e.y), Vector2(800, 400), Vector2(1270, 400)], Color8(30, 30, 40), 10)
 		box([plug[0] - 2, plug[1] - 4, plug[2] + 24, plug[3] + 4], Color8(60, 60, 72))   # 커넥터 머리
 		box([plug[2] + 4, plug[1], plug[2] + 24, plug[3]], Color8(90, 90, 104))
@@ -426,7 +426,7 @@ func draw_back() -> void:
 	frame("ui_panel", [790, 440, 1260, 610])
 	text(810, 584, "뒷면", 22, PINK)
 	text(810, 548, "모니터 선 · 파워 스위치", 22, INK)
-	text(810, 514, "고치기는 조립 화면 '뒷면 보기'", 22, QUIET)
+	text(810, 514, "고치기는 책상에서 PC 누르기", 22, QUIET)
 	text(810, 470, "파워 %dW" % pc.capacity() if pc.has("PSU") else "파워 없음", 22, GOLD)
 	if not pc.has("GPU"):
 		text(810, 410, "그래픽카드 없음:", 22, QUIET)

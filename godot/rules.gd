@@ -318,10 +318,16 @@ static func crossings(cables: Array, placed: Array) -> int:
 static func wiring_score(cables: Array, placed: Array) -> Array:
 	var devices := placed.filter(needs_cable)
 	if devices.is_empty():
-		return [10.0, 0, 0]
-	var connected := devices.filter(func(p): return cables.any(func(c): return is_same(c["dev"], p))).size()
-	var x := crossings(cables, placed)
-	return [max(0.0, 10.0 * connected / devices.size() - 2 * x), devices.size() - connected, x]
+		return [0.0, 0, 0]
+	var loose := devices.filter(func(p): return not cables.any(func(c): return is_same(c["dev"], p)))
+	var pen := 0
+	for p in loose:   # 안 꽂은 선 감점: 모니터는 화면이 안 나와서 크게
+		pen += WIRE_PEN_MONITOR if is_monitor(p["id"]) else WIRE_PEN
+	return [-float(pen), loose.size(), 0]   # [감점, 안 꽂은 수, 꼬임(없앰)]
+
+
+const WIRE_PEN := 3
+const WIRE_PEN_MONITOR := 10
 
 
 # ---------- 채점 ----------
@@ -484,6 +490,10 @@ static func score(req: Dictionary, placed: Array, pc: PCBuild, cables: Array) ->
 	for k in w:
 		pp[k] = fr[k] * w[k]
 	var res := _total(pp, w, syn, boot, wire[1])
+	if wire[0] < 0:   # 선을 안 꽂고 납품: 총점에서 깎음
+		res["total"] = maxi(0, res["total"] + int(wire[0]))
+		res["stars"] = 3 if res["total"] >= 90 else 2 if res["total"] >= 75 else 1 if res["total"] >= 60 else 0
+		res["wire_pen"] = int(wire[0])
 	if used_bad and boot == "ok":
 		res["line"] = "새 제품만 부탁드렸는데… 중고 부품이 들어갔네요."
 	return res
