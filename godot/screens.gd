@@ -24,16 +24,15 @@ class Title extends Mode:
 
 	func draw() -> void:
 		spr("title_bg", 640, 360)
-		text(120, 470, "데스크테리어 의뢰소", 64, GOLD)   # 조명 분홍빛과 겹치지 않게 (2026-12-02)
+		text(120, 470, "데스크테리어 의뢰소", 64, PINK)   # 조명은 노란빛으로 바꿔 분홍 글자와 구분 (2026-12-02 사용자 선택)
 		text(124, 400, "손님의 애매한 주문을 읽고, 책상을 꾸미고 PC를 조립해 주세요", 22, Color8(200, 192, 240))
 		if saved.is_empty():
-			button(BTN_CONTINUE, "새 게임 시작", GOLD)
+			button(BTN_CONTINUE, "새 게임 시작", PINK)
 		else:
-			button(BTN_CONTINUE, "이어하기  ·  %d일차 · 가게 돈 %d만" % [saved["day"], saved["money"]], GOLD)
+			button(BTN_CONTINUE, "이어하기  ·  %d일차 · 가게 돈 %d만" % [saved["day"], saved["money"]], PINK)
 			button(BTN_NEW, "새 게임 (저장 기록이 지워져요)", VIOLET)
 		button(BTN_ALBUM, "앨범", CYAN)
-		frame("ui_slot", [112, 176, 400, 216])
-		text(124, 196, "진행은 자동으로 저장돼요", 15, Color8(200, 192, 240))
+		text(BTN_ALBUM[2] + 24, 324, "진행은 자동으로 저장돼요", 22, Color8(200, 192, 240))   # 버튼 줄 오른쪽 끝에 같은 높이로 (조명 빛 위는 글자가 안 읽혀서)
 		if message != "":
 			text(124, 610, message, 20, GREEN)
 
