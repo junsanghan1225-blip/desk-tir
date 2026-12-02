@@ -103,10 +103,12 @@
   "w": 128,
   "h": 152,
   "face": "face_grad_neutral",
-  "prompt": "waist-up portrait of a Korean graduate student who loves plants, ponytail, green apron with a small leaf pin, facing the viewer, calm neutral expression, cozy indie game pixel art like a hand-made sprite, soft colors, simple shapes, minimal shading",
+  "prompt": "close-up bust portrait from the chest up, head fills the upper half, soft anime-style face with large eyes, of a Korean graduate student who loves plants, ponytail, green apron with a small leaf pin, facing the viewer, calm neutral expression, cozy indie game pixel art like a hand-made sprite, soft colors, simple shapes, minimal shading",
   "outline": "single color outline",
   "shading": "basic shading",
-  "detail": "medium detail"
+  "detail": "medium detail",
+  "init": "pixellab/guest_student_neutral",
+  "strength": 25
  },
  {
   "id": "guest_grad_happy",
@@ -348,10 +350,12 @@
   "w": 128,
   "h": 152,
   "face": "face_cafe_neutral",
-  "prompt": "waist-up portrait of a friendly Korean neighborhood cafe owner, brown apron, rolled-up sleeves, short beard, facing the viewer, calm neutral expression, cozy indie game pixel art like a hand-made sprite, soft colors, simple shapes, minimal shading",
+  "prompt": "close-up bust portrait from the chest up, head fills the upper half, soft anime-style face with large eyes, of a friendly Korean neighborhood cafe owner, a 40-year-old man with a short black beard and stubble, masculine face, brown apron, rolled-up sleeves, short beard, facing the viewer, calm neutral expression, cozy indie game pixel art like a hand-made sprite, soft colors, simple shapes, minimal shading",
   "outline": "single color outline",
   "shading": "basic shading",
-  "detail": "medium detail"
+  "detail": "medium detail",
+  "init": "/tmp/claude-0/-home-user/2c8782e4-5e72-5331-8147-0fa9ba6629bf/scratchpad/bak3/bak/guest_cafe_neutral",
+  "strength": 80
  },
  {
   "id": "guest_cafe_happy",
@@ -383,10 +387,12 @@
   "w": 128,
   "h": 152,
   "face": "face_professor_neutral",
-  "prompt": "waist-up portrait of a retired Korean professor, neat white hair, glasses, tweed jacket with elbow patches, facing the viewer, calm neutral expression, cozy indie game pixel art like a hand-made sprite, soft colors, simple shapes, minimal shading",
+  "prompt": "close-up bust portrait from the chest up, head fills the upper half, soft anime-style face with large eyes, of a retired Korean professor, a 70-year-old grandfather, elderly man with wrinkles, neat white hair, glasses, tweed jacket with elbow patches, facing the viewer, calm neutral expression, cozy indie game pixel art like a hand-made sprite, soft colors, simple shapes, minimal shading",
   "outline": "single color outline",
   "shading": "basic shading",
-  "detail": "medium detail"
+  "detail": "medium detail",
+  "init": "/tmp/claude-0/-home-user/2c8782e4-5e72-5331-8147-0fa9ba6629bf/scratchpad/bak3/bak/guest_professor_neutral",
+  "strength": 80
  },
  {
   "id": "guest_professor_happy",
