@@ -18,19 +18,21 @@ def monitor(front, out, scale=1.0):
     bw=int(W*0.32); d.rounded_rectangle([cx-bw//2,40,cx+bw//2,76],radius=6,fill=dark+(255,),outline=shade(dark,0.5)+(255,))  # 받침
     d.line([cx-bw//2+4,43,cx+bw//2-4,43],fill=shade(light,1.0)+(255,))
     img.save(out)
-def lamp(front, out):
+def lamp(front, out):   # 위에서 본 스탠드: 동그란 갓 하나 + 빛 테두리
     im=Image.open(front).convert('RGBA'); dark,light=body_color(im)
-    img=Image.new('RGBA',(120,150),(0,0,0,0)); d=ImageDraw.Draw(img)
-    d.ellipse([28,104,92,146],fill=dark+(255,),outline=shade(dark,0.5)+(255,))     # 둥근 받침 (앞쪽)
-    d.ellipse([36,110,84,124],fill=shade(light,0.9)+(255,))
-    d.line([60,118,52,70],fill=shade(dark,0.8)+(255,),width=5)                     # 팔 (위에서 보면 짧게 겹침)
-    d.line([52,70,64,40],fill=shade(dark,0.8)+(255,),width=5)
-    d.ellipse([50,62,58,74],fill=shade(light,1.0)+(255,))
-    d.ellipse([34,8,94,56],fill=dark+(255,),outline=shade(dark,0.5)+(255,))         # 갓 윗면 (원뿔을 위에서)
-    d.ellipse([46,18,82,46],fill=shade(dark,1.4)+(255,))
-    d.ellipse([58,26,70,38],fill=shade(light,1.2)+(255,))                           # 꼭지
-    d.ellipse([40,14,88,50],outline=(255,206,110,255),width=2)                    # 갓 안쪽 따뜻한 빛 테두리
+    img=Image.new('RGBA',(150,150),(0,0,0,0)); d=ImageDraw.Draw(img)   # 칸(팔 길이 포함)보다 갓이 작게: 둘레 여백
+    d.ellipse([29,29,121,121],fill=(255,226,140,110))                                         # 빛 테두리
+    d.ellipse([35,35,115,115],fill=light+(255,),outline=shade(light,0.5)+(255,),width=2)     # 갓
+    for xy in [(0,0),(149,149)]: img.putpixel(xy,(0,0,0,1))   # ponytail: 게임이 투명 여백을 잘라내므로(db.gd used_rect) 모서리 점으로 여백 유지
+    img.save(out)
+def mug(front, out, white=0):   # 위에서 본 컵: 바깥 원(컵) + 안 원(커피) + 작은 손잡이
+    im=Image.open(front).convert('RGBA'); dark,light=body_color(im)
+    c=(240,236,228) if white else light
+    img=Image.new('RGBA',(72,60),(0,0,0,0)); d=ImageDraw.Draw(img)
+    d.rounded_rectangle([52,24,68,36],radius=5,fill=c+(255,),outline=shade(c,0.6)+(255,))  # 손잡이
+    d.ellipse([2,2,58,58],fill=c+(255,),outline=shade(c,0.6)+(255,),width=2)                # 컵
+    d.ellipse([11,11,49,49],fill=(96,58,36,255))                                            # 커피
     img.save(out)
 if __name__=='__main__':
     kind,front,out=sys.argv[1:4]
-    (monitor if kind=='monitor' else lamp)(front,out,*( [float(sys.argv[4])] if len(sys.argv)>4 else []))
+    {'monitor':monitor,'lamp':lamp,'mug':mug}[kind](front,out,*( [float(sys.argv[4])] if len(sys.argv)>4 else []))
