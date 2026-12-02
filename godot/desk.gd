@@ -656,7 +656,7 @@ func draw_screen(p: Dictionary) -> void:
 func draw_my_room() -> void:
 	spr("room_bg_night", 775, 325)
 	box([270, 0, 1280, 650], Color(1.0, 0.55, 0.25, 0.12))   # 따뜻한 조명
-	box([270, 0, 1280, 200], Color8(120, 76, 44, 110))   # 네온 가게 책상 대신 원목 느낌
+	# 원목 책상은 room_bg_night 그림에 들어 있음 (2026-12-02)
 	var t := Time.get_ticks_msec() / 1000.0
 	line(Vector2(290, 622), Vector2(1260, 622), Color8(60, 50, 40), 2)
 	for i in 25:

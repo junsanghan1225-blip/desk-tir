@@ -1594,5 +1594,27 @@
   "prompt": "top-down view straight from above of a CPU cooler fan, round black fan with seven curved blades inside a square black frame with four corner screws, clean pixel art game asset, no text, no logos",
   "solid": true,
   "bg": "flat light gray background"
+ },
+ {
+  "id": "desk_front_shop",
+  "kind": "scene",
+  "w": 400,
+  "h": 84,
+  "vt": "front view",
+  "prompt": "front of a long modern shop work desk seen straight on, thin top edge with a cyan neon strip, dark purple panel with three wide drawers with small handles, straight-on flat front view, fills the whole image edge to edge, no objects on top, no legs visible, cozy indie game pixel art like a hand-made sprite, limited palette, simple shapes, minimal shading, clean flat areas, no text",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
+ },
+ {
+  "id": "desk_front_home",
+  "kind": "scene",
+  "w": 400,
+  "h": 84,
+  "vt": "front view",
+  "prompt": "front of a long warm wooden home desk seen straight on, light oak top edge, wooden panel with three wide drawers with small round brass knobs, soft warm light, straight-on flat front view, fills the whole image edge to edge, no objects on top, no legs visible, cozy indie game pixel art like a hand-made sprite, limited palette, simple shapes, minimal shading, clean flat areas, no text",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  }
 ]
