@@ -133,7 +133,7 @@ func _initialize() -> void:
 	var pc := PCBuild.full({"gpu": "gpu1", "psu": "psu1"})
 	ok(Rules.port_count("DP", pc) == 1 and Rules.port_count("USB", pc) == 4 and Rules.port_count("DP", PCBuild.new()) == 0, "포트 수")
 	var wired := [{"dev": mon, "type": "DP", "port": 0}, {"dev": kb, "type": "USB", "port": 0}]
-	ok(Rules.wiring_score(wired, placed) == [10.0, 0, 0], "배선 만점")
+	ok(Rules.wiring_score(wired, placed) == [0.0, 0, 0] and Rules.wiring_score([wired[1]], placed) == [-10.0, 1, 0], "배선: 다 꽂으면 감점 없음 · 모니터 빠지면 -10")
 	var sp := Rules.place_slot(placed, "speaker", "desk", 4)
 	var tangled := [{"dev": kb, "type": "AUDIO", "port": 1}, {"dev": sp, "type": "USB", "port": 0}]
 	ok(Rules.crossings(tangled, placed) == 1, "꼬임 1")

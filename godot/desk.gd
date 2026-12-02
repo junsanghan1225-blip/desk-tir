@@ -41,12 +41,18 @@ const FX := {
 	"lucky_cat": "coin", "globe": "wobble", "rubik": "wobble", "figure": "wobble", "block_ship": "wobble",
 	"desk_fan": "wobble", "gamepad": "wobble", "desk_clock": "time", "wall_clock": "time", "calendar": "date"}
 const FX_SEC := 1.4
+var back := false       # PC 뒷면 (책상 기기 선 꽂기 · 파워 스위치 · 수리 모니터 선)
+var bheld := []         # 뒷면에서 잡은 것: ["dev", 기기] · ["switch", y] · ["monitor", y]
+var warned := -1        # 안 꽂힌 선 경고를 한 주문 (같은 주문엔 한 번만)
 var poked = null        # 마지막으로 누른 소품 (효과 하나만)
 var poke_t := -100000
 
 
 func enter() -> void:
-	Game.cables = Rules.auto_plug(Game.cables, Game.placed, Game.computer())   # 배선 화면 없이 자동 연결
+	if not Game.pc.has("CASE"):   # 노트북은 뒷면이 없어서 알아서 연결 (본체 선은 뒷면에서 손으로)
+		Game.cables = Rules.auto_plug(Game.cables, Game.placed, Game.computer())
+	back = false
+	bheld = []
 	held = ""
 	moving = null
 	selected = null
@@ -220,6 +226,9 @@ func chip_rect(p: Dictionary, k: int) -> Array:
 
 # ---------- 입력 ----------
 func down(x: float, y: float, right: bool) -> void:
+	if back:
+		back_down(x, y)
+		return
 	if inside(x, y, BTN_PREV) or inside(x, y, BTN_NEXT):
 		var last: int = max(0, (all_ids().size() - 1) / PER)
 		page = max(0, page - 1) if inside(x, y, BTN_PREV) else min(last, page + 1)
@@ -274,12 +283,17 @@ func down(x: float, y: float, right: bool) -> void:
 	else:
 		selected = null
 		if not top_view and inside(x, y, PC_RECT):
-			m.go("build")
+			if Game.pc.has("CASE"):   # 다 만든 PC는 뒤로 돌려 선 꽂기 (조립은 조립 탭)
+				back = true
+				bheld = []
+				toast = ""
+				sfx("click")
+			else:
+				m.go("build")
 
 
 ## 케이스 전원 버튼: 부팅되면 켜지고(연결된 모니터가 켜짐), 안 되면 LED가 빨갛게 깜빡이며 이유를 알려 줌
 func press_power() -> void:
-	Game.cables = Rules.auto_plug(Game.cables, Game.placed, Game.computer())
 	if Game.power:
 		Game.power = false
 		sfx("click")
@@ -294,7 +308,7 @@ func press_power() -> void:
 	Game.power_t = Time.get_ticks_msec()
 	sfx("boot_ok")
 	var shown := Game.placed.filter(func(q): return SCREEN.has(q["id"]) and dp_linked(q))
-	toast = "" if not shown.is_empty() else "PC는 켜졌는데 모니터 선(HDMI · DP)이 안 꽂혔어요 (배선 탭)"
+	toast = "" if not shown.is_empty() else "PC는 켜졌는데 모니터 선이 안 꽂혔어요 (PC를 눌러 뒷면에서)"
 
 
 func dp_linked(p: Dictionary) -> bool:
@@ -308,6 +322,9 @@ func take_photo() -> void:
 
 
 func up(x: float, y: float) -> void:
+	if back:
+		back_up(x, y)
+		return
 	if held == "":
 		return
 	var id := held
@@ -742,6 +759,9 @@ func draw_stock() -> void:
 func draw() -> void:
 	Rules.sync_mounts(Game.placed)   # 옮긴 모니터를 따라 위에 끼운 것도 이동
 	Game.cables = Rules.prune(Game.cables, Game.placed, Game.computer())   # 치운 기기 · 사라진 포트의 선은 자동으로 뽑힘
+	if back and not capturing:
+		draw_back()
+		return
 	draw_room()
 	if capturing:
 		return
@@ -770,3 +790,231 @@ func draw() -> void:
 			draw_without_stand(moving, rr)
 		else:
 			spr(a, m.mouse.x, m.mouse.y)
+
+
+# ---------- PC 뒷면: 책상 기기 선을 손으로 끌어 단자에 꽂기 (+ 파워 스위치 · 수리 모니터 선) ----------
+# 단자 자리는 뒷면 그림(diag_back)에 그려진 단자 위 (아래가 0인 좌표)
+const GPU_PORTS := [Vector2(437, 297), Vector2(480, 297), Vector2(521, 297)]   # 그래픽카드 영상 단자 3칸
+const MB_VIDEO := [["HDMI", Vector2(270, 452)], ["DP", Vector2(270, 421)]]     # 그래픽카드가 없을 때만 (내장 그래픽)
+const USB_PORTS := [Vector2(260, 555), Vector2(310, 555), Vector2(260, 527), Vector2(310, 527), Vector2(260, 389), Vector2(310, 389)]
+const AUDIO_PORTS := [Vector2(251, 358), Vector2(285, 358)]   # 초록 = 스피커 · 분홍 = 마이크
+const TAIL_X := 860.0     # 안 꽂은 선 끝이 놓이는 자리 (오른쪽, 책상 쪽에서 늘어짐)
+const TAIL_TOP := 400.0
+const TAIL_GAP := 46.0
+const BTN_FRONT := [920, 10, 1090, 50]   # 탑뷰 버튼 자리 = '◀ 책상'
+
+
+## 지금 쓸 수 있는 단자: [종류, 번호, 위치]
+func back_ports() -> Array:
+	var pc := Game.pc
+	var out := []
+	if pc.has("GPU"):
+		var dp := Rules.port_count("DP", pc)
+		var n: int = mini(GPU_PORTS.size(), dp + Rules.port_count("HDMI", pc))
+		for i in n:
+			out.append(["DP", i, GPU_PORTS[i]] if i < dp else ["HDMI", i - dp, GPU_PORTS[i]])
+	elif pc.igpu():
+		for v in MB_VIDEO:
+			out.append([v[0], 0, v[1]])
+	for i in mini(USB_PORTS.size(), Rules.port_count("USB", pc)):
+		out.append(["USB", i, USB_PORTS[i]])
+	for i in AUDIO_PORTS.size():
+		out.append(["AUDIO", i, AUDIO_PORTS[i]])
+	return out
+
+
+func port_xy(c: Dictionary) -> Vector2:
+	for q in back_ports():
+		if q[0] == c["type"] and q[1] == c["port"]:
+			return q[2]
+	return Vector2(-100, -100)
+
+
+func back_devices() -> Array:   # 책상 왼쪽 → 오른쪽 순서
+	var devs := Game.placed.filter(Rules.needs_cable)
+	devs.sort_custom(func(a, b): return Rules.center_x(a) < Rules.center_x(b))
+	return devs
+
+
+func tail_pos(i: int) -> Vector2:
+	return Vector2(TAIL_X, TAIL_TOP - i * TAIL_GAP)
+
+
+func cable_of(p: Dictionary):
+	for c in Game.cables:
+		if is_same(c["dev"], p):
+			return c
+	return null
+
+
+func unplugged() -> int:
+	return back_devices().filter(func(p): return cable_of(p) == null).size()
+
+
+func back_down(x: float, y: float) -> void:
+	if tabs(x, y):
+		return
+	if inside(x, y, BTN_DONE):
+		m.done()
+		return
+	if inside(x, y, BTN_FRONT):
+		back = false
+		bheld = []
+		sfx("click")
+		return
+	var dg = m.modes["diag"]
+	if inside(x, y, grow(dg.PSU_SWITCH, 16)):
+		bheld = ["switch", y]
+		return
+	if Game.repairing() and inside(x, y, grow(dg.MB_HDMI if Game.pc.faults.has("monitor_mb") else dg.GPU_DP, 24)):
+		bheld = ["monitor", y]
+		return
+	var devs := back_devices()
+	for i in devs.size():   # 꽂힌 선 머리를 잡으면 뽑힘 · 늘어진 선 끝을 잡으면 들기
+		var c = cable_of(devs[i])
+		var at: Vector2 = port_xy(c) if c != null else tail_pos(i)
+		if abs(x - at.x) <= 28 and abs(y - at.y) <= 22:
+			if c != null:
+				Game.cables.erase(c)
+				sfx("pick")
+			bheld = ["dev", devs[i]]
+			toast = ""
+			return
+
+
+func back_up(x: float, y: float) -> void:
+	var h := bheld
+	bheld = []
+	if h.is_empty():
+		return
+	var pc := Game.pc
+	var dg = m.modes["diag"]
+	if h[0] == "switch":
+		var on := pc.live and not pc.faults.has("psu_switch")
+		if y - h[1] <= -20 and on:   # 아래로 내리면 O (꺼짐)
+			pc.live = false
+			Game.power = false
+			toast = "딸깍! 파워 스위치 O (꺼짐). 이제 안전하게 만져요"
+			sfx("snap")
+		elif y - h[1] >= 20 and not on:   # 위로 밀어 올리면 I
+			pc.faults.erase("psu_switch")
+			pc.live = true
+			toast = "딸깍! 파워 스위치 I (켜짐)" + (". 켠 채로 부품을 만지면 위험해요" if Game.repairing() else "")
+			sfx("snap")
+			m.shake(3.0)
+		else:
+			toast = "스위치를 아래(O)로 내려 끄기" if on else "스위치를 위(I)로 밀어 올려 켜기"
+		return
+	if h[0] == "monitor":
+		if not pc.faults.has("monitor_mb"):
+			toast = "모니터 선은 그래픽카드 단자에 잘 꽂혀 있어요"
+		elif inside(x, y, grow(dg.GPU_DP, 24)):
+			pc.faults.erase("monitor_mb")
+			toast = "모니터 선을 그래픽카드 단자로 옮겨 꽂았어요"
+			sfx("plug")
+			m.shake(3.0)
+		else:
+			toast = "선을 그래픽카드 단자(가로로 긴 쪽)까지 끌어요"
+		return
+	var p: Dictionary = h[1]
+	var need: String = DB.ITEMS[p["id"]]["port"]
+	var video := ["HDMI", "DP"]
+	var near = null
+	for q in back_ports():
+		if abs(x - q[2].x) <= 26 and abs(y - q[2].y) <= 20:
+			near = q
+	if near == null:
+		var mb := inside(x, y, [230, 400, 310, 470])   # 그래픽카드가 있는데 보드 영상 단자에 대 봄
+		if mb and need in video and pc.has("GPU"):
+			toast = "보드 단자는 막혀 있어요. 모니터는 그래픽카드 단자에"
+			sfx("error")
+		return   # 빈 곳에 놓으면 선은 다시 늘어짐
+	if near[0] != need and not (need in video and near[0] in video):
+		toast = {"HDMI": "모니터 선은 그래픽카드 단자에", "DP": "모니터 선은 그래픽카드 단자에", "USB": "USB 선은 USB 단자(파란 칸)에", "AUDIO": "오디오 선은 동그란 단자에"}[need]
+		sfx("error")
+		return
+	if Game.cables.any(func(c): return c["type"] == near[0] and c["port"] == near[1]):
+		toast = "이미 다른 선이 꽂혀 있어요"
+		sfx("error")
+		return
+	Game.cables.append({"dev": p, "type": near[0], "port": near[1]})
+	toast = "딸깍! %s 연결" % DB.ITEMS[p["id"]]["name"]
+	sfx("plug")
+	m.shake(2.0)
+
+
+## 처지는 선: a → b
+func sag(a: Vector2, b: Vector2, c: Color) -> void:
+	var pts := []
+	var low: float = min(a.y, b.y) - 40
+	for i in 25:
+		pts.append(a.bezier_interpolate(Vector2(a.x - 60, low), Vector2(b.x + 60, low), b, i / 24.0))
+	polyline(pts, c, 6)
+
+
+func plug_at(p: Dictionary, at: Vector2, col: Color) -> void:   # 선 머리: 단자 위에 가운데 맞춰
+	if DB.ITEMS[p["id"]].get("dongle", false):   # 무선 동글: 선 없이 작은 USB
+		box([at.x - 15, at.y - 7, at.x + 15, at.y + 7], Color8(200, 200, 215))
+		box([at.x - 6, at.y - 3, at.x + 6, at.y + 3], CYAN)
+		return
+	box([at.x - 20, at.y - 10, at.x + 20, at.y + 10], Color8(36, 34, 44))
+	outline([at.x - 20, at.y - 10, at.x + 20, at.y + 10], Color8(201, 204, 214), 2)
+	box([at.x - 12, at.y - 3, at.x + 12, at.y + 3], col)
+
+
+func draw_back() -> void:
+	box([0, 0, 1280, H], BG)
+	grid()
+	var dg = m.modes["diag"]
+	dg.lifted = not bheld.is_empty() and bheld[0] == "monitor"
+	dg.draw_back()
+	dg.lifted = false
+	box([770, 60, 1280, 640], BG)   # 진단용 설명 자리 → 선 끝 자리
+	text(790, 610, "PC 뒷면", 24, PINK)
+	text(790, 576, "선 끝을 끌어 맞는 단자에 꽂기", 22, INK)
+	text(790, 544, "꽂힌 선을 끌면 뽑혀요", 22, QUIET)
+	var devs := back_devices()
+	if Game.repairing():
+		text(790, 490, "손님 모니터 선: 끌어서 옮겨 꽂기", 22, INK)
+		text(790, 456, "파워 스위치: 위 I 켜기 · 아래 O 끄기", 22, INK)
+	elif devs.is_empty():
+		text(790, 470, "책상에 선 있는 기기가 없어요", 22, QUIET)
+	for i in devs.size():
+		var p: Dictionary = devs[i]
+		var t := tail_pos(i)
+		var it: Dictionary = DB.ITEMS[p["id"]]
+		var col: Color = Rules.PORT_COLOR[it["port"]]
+		var c = cable_of(p)
+		var lifted_now: bool = not bheld.is_empty() and bheld[0] == "dev" and is_same(bheld[1], p)
+		var dongle: bool = it.get("dongle", false)
+		var end: Vector2 = m.mouse if lifted_now else (port_xy(c) if c != null else t)
+		if not dongle:
+			sag(Vector2(1290, t.y - 14), end + Vector2(20, 0), col)
+		if c == null and not lifted_now:
+			plug_at(p, t, col)
+			if Time.get_ticks_msec() / 333 % 2 and not dongle:
+				circle(t.x - 24, t.y, 5, PINK)
+		elif c != null and not lifted_now:
+			plug_at(p, end, col)
+	for i in devs.size():   # 이름표는 선 위에 (읽히게)
+		var t := tail_pos(i)
+		var nm: String = clip(DB.ITEMS[devs[i]["id"]]["name"], 1240 - t.x - 70)
+		var done: bool = cable_of(devs[i]) != null
+		box([t.x + 38, t.y - 17, t.x + 62 + text_w(nm, 22), t.y + 17], Color(0.08, 0.06, 0.16, 0.92))
+		text(t.x + 50, t.y, nm, 22, GREEN if done else INK)
+		if done:
+			text(1240, t.y, "✓", 22, GREEN)
+	if not bheld.is_empty() and bheld[0] == "dev":
+		plug_at(bheld[1], m.mouse, Rules.PORT_COLOR[DB.ITEMS[bheld[1]["id"]]["port"]])
+	if not bheld.is_empty() and bheld[0] == "monitor":   # 수리: 손님 모니터 선 머리
+		var q := m.mouse
+		polyline([Vector2(1270, 400), Vector2(800, 400), q], Color8(30, 30, 40), 10)
+		box([q.x - 12, q.y - 10, q.x + 24, q.y + 10], Color8(90, 90, 104))
+	top_bar("desk")
+	var n := unplugged()
+	if not devs.is_empty():
+		text(790, 80, "안 꽂은 선 %d개" % n if n else "선을 다 꽂았어요", 22, GOLD if n else GREEN)
+	button(BTN_FRONT, "◀ 책상", VIOLET)
+	button(BTN_DONE, "창고로" if Game.mine else "납품하기", PINK)
+	if toast != "":
+		text(20, 30, toast, 22, PINK)

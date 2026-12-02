@@ -303,16 +303,40 @@ func run() -> void:
 
 	var saved := Game.peek()                   # 자동 저장 → 이어하기
 	check(saved["day"] == 1)
-	tap(b.tab_rect(1))                         # 책상에서 PC 전원 → 선은 알아서 꽂히고 모니터가 켜짐
+	tap(b.tab_rect(1))                         # 책상에서 PC를 누르면 뒷면: 선 끝을 끌어 단자에 꽂기
 	on("desk")
 	check(not Game.power)
+	check(Game.cables.is_empty(), "책상 선은 자동으로 안 꽂힘")
+	tap(desk.PC_RECT)
+	check(desk.back, "책상: PC 뒷면")
+	var devs: Array = desk.back_devices()
+	var t0: Vector2 = desk.tail_pos(0)
+	desk.down(t0.x, t0.y, false)
+	main.mouse = Vector2(470, 330)
+	await shot("7d_back_drag")
+	var bad: Vector2 = desk.USB_PORTS[0] if DB.ITEMS[devs[0]["id"]]["port"] != "USB" else desk.AUDIO_PORTS[0]
+	desk.up(bad.x, bad.y)
+	check(Game.cables.is_empty(), "안 맞는 단자엔 안 들어감: " + desk.toast)
+	for i in devs.size():
+		var need: String = DB.ITEMS[devs[i]["id"]]["port"]
+		for q in desk.back_ports():
+			var fits: bool = q[0] == need or (need in ["HDMI", "DP"] and q[0] in ["HDMI", "DP"])
+			if fits and not Game.cables.any(func(c): return c["type"] == q[0] and c["port"] == q[1]):
+				var tp: Vector2 = desk.tail_pos(i)
+				desk.down(tp.x, tp.y, false)
+				desk.up(q[2].x, q[2].y)
+				break
+	check(desk.unplugged() == 0 and Game.cables.size() == devs.size(), "뒷면에서 손으로 다 꽂음")
+	await shot("7e_back_done")
+	tap(desk.BTN_FRONT)
+	check(not desk.back)
 	tap(desk.BTN_POWER)
 	check(Game.power and desk.dp_linked(Game.placed[0]), "전원: " + desk.toast)
 	Game.power_t -= 1000
 	await shot("7g_power_boot")
 	Game.power_t -= 5000
 	await shot("7h_power_desktop")
-	check(Game.cables.size() == 3 and Rules.wiring_score(Game.cables, Game.placed)[1] == 0, "책상 선 자동 연결")
+	check(Rules.wiring_score(Game.cables, Game.placed)[1] == 0, "책상 선 다 꽂힘")
 	main.back()                                # 뒤로 = 일시정지 (주문 다시 보기)
 	on("pause")
 	await shot("9b_pause")
@@ -515,23 +539,25 @@ func run() -> void:
 	Game.pc.plug("cpu8")
 	check(Game.pc.boots() and Game.pc.faults.is_empty(), "조립 화면에서 직접 꽂으면 고장도 풀림 %s" % [Game.pc.faults])
 	await shot("8p_repair_hands_done")
-	Game.pc.faults["monitor_mb"] = true        # 뒷면: 모니터 선을 끌어 그래픽카드 단자로 · 파워 스위치 밀어 올리기
+	Game.pc.faults["monitor_mb"] = true        # 뒷면(책상에서 PC 누르기): 모니터 선을 끌어 그래픽카드 단자로 · 파워 스위치 밀어 올리기
 	Game.pc.faults["psu_switch"] = true
-	tap(rb.BTN_SHOW)
-	check(rb.back, "수리: 뒷면 보기")
+	main.go("desk")
+	dk = main.modes["desk"]
+	tap(dk.PC_RECT)
+	check(dk.back, "수리: 뒷면 보기")
 	var dgb = main.modes["diag"]
 	main.mouse = Vector2((dgb.MB_HDMI[0] + dgb.MB_HDMI[2]) / 2.0, (dgb.MB_HDMI[1] + dgb.MB_HDMI[3]) / 2.0)
-	rb.down(main.mouse.x, main.mouse.y, false)
+	dk.down(main.mouse.x, main.mouse.y, false)
 	main.mouse = Vector2(560, 360)
 	await shot("8q_repair_back_drag")
 	var gp := Vector2((dgb.GPU_DP[0] + dgb.GPU_DP[2]) / 2.0, (dgb.GPU_DP[1] + dgb.GPU_DP[3]) / 2.0)
-	rb.up(gp.x, gp.y)
+	dk.up(gp.x, gp.y)
 	var sw := Vector2((dgb.PSU_SWITCH[0] + dgb.PSU_SWITCH[2]) / 2.0, dgb.PSU_SWITCH[1] + 6)
-	rb.down(sw.x, sw.y, false)
-	rb.up(sw.x, sw.y + 40)
+	dk.down(sw.x, sw.y, false)
+	dk.up(sw.x, sw.y + 40)
 	check(Game.pc.faults.is_empty() and Game.pc.picture(), "뒷면에서 직접 고침 %s" % [Game.pc.faults])
 	await shot("8r_repair_back_done")
-	tap(rb.BTN_SHOW)                           # 앞면: 빠진 쿨러 팬 선 끌어 꽂기 · CMOS 배터리 빼고 새것
+	main.go("build")                           # 앞면: 빠진 쿨러 팬 선 끌어 꽂기 · CMOS 배터리 빼고 새것
 	Game.pc.faults["cpu_fan"] = true
 	Game.pc.faults["cmos_battery"] = true
 	var spent0 := Game.spent()
@@ -551,11 +577,12 @@ func run() -> void:
 	Game.pc.smoke_tick(10.0)
 	check(Game.pc.smoke >= 29.0, "안 고치면 연기가 짙어짐 %.1f" % Game.pc.smoke)
 	await shot("8u_repair_smoke")
-	tap(rb.BTN_SHOW)
-	rb.down(sw.x, sw.y + 40, false)
-	rb.up(sw.x, sw.y)
+	main.go("desk")                            # 책상에서 PC 눌러 뒷면 → 스위치 O
+	tap(dk.PC_RECT)
+	dk.down(sw.x, sw.y + 40, false)
+	dk.up(sw.x, sw.y)
 	await shot("8v_repair_switch_off")
-	tap(rb.BTN_SHOW)
+	main.go("build")
 	var s0: float = Game.pc.smoke
 	Game.pc.smoke_tick(5.0)
 	tap(rb.zone("GPU"))

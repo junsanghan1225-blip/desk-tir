@@ -114,7 +114,16 @@ func deliver() -> void:
 		b.toast = "덜 꽂힌 곳을 눌러 끝까지 (딸깍)"
 		go("build")
 		return
-	Game.cables = Rules.auto_plug(Game.cables, Game.placed, Game.computer())   # 책상 선은 납품할 때 알아서 깔끔하게
+	var dk = modes["desk"]
+	if not Game.pc.has("CASE"):   # 노트북은 뒷면이 없어 알아서 연결
+		Game.cables = Rules.auto_plug(Game.cables, Game.placed, Game.computer())
+	elif dk.unplugged() > 0 and dk.warned != Game.day * 100 + Game.order_index:   # 안 꽂은 선: 한 번만 알려 주고, 또 누르면 그대로 납품(감점)
+		dk.warned = Game.day * 100 + Game.order_index
+		go("desk")
+		dk.back = true
+		dk.toast = "안 꽂은 선 %d개! 그래도 납품하려면 한 번 더 누르기 (감점)" % dk.unplugged()
+		sfx("error")
+		return
 	await photo("day%d_%d" % [Game.day, Game.order_index + 1])
 	if Rules.kind_of(Game.request()) == "full":   # 손님에게 보여 줄 탑뷰도 (앨범엔 정면만)
 		await photo("_top", true)
