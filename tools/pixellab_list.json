@@ -350,11 +350,11 @@
   "w": 128,
   "h": 152,
   "face": "face_cafe_neutral",
-  "prompt": "close-up bust portrait from the chest up, head fills the upper half, soft anime-style face with large eyes, of a friendly Korean neighborhood cafe owner, a 40-year-old man with a short black beard and stubble, masculine face, brown apron, rolled-up sleeves, short beard, facing the viewer, calm neutral expression, cozy indie game pixel art like a hand-made sprite, soft colors, simple shapes, minimal shading",
+  "prompt": "close-up bust portrait from the chest up of a friendly Korean neighborhood cafe owner, a 40-year-old man with a short black beard and stubble, short dark hair, brown apron over a beige shirt with rolled-up sleeves, facing the viewer, calm neutral expression, soft anime-style face, cozy indie game pixel art like a hand-made sprite, soft colors, simple shapes, minimal shading",
   "outline": "single color outline",
   "shading": "basic shading",
   "detail": "medium detail",
-  "init": "/tmp/claude-0/-home-user/2c8782e4-5e72-5331-8147-0fa9ba6629bf/scratchpad/bak3/bak/guest_cafe_neutral",
+  "init": "pixellab/guest_cafe_neutral",
   "strength": 80
  },
  {
@@ -387,12 +387,12 @@
   "w": 128,
   "h": 152,
   "face": "face_professor_neutral",
-  "prompt": "close-up bust portrait from the chest up, head fills the upper half, soft anime-style face with large eyes, of a retired Korean professor, a 70-year-old grandfather, elderly man with wrinkles, neat white hair, glasses, tweed jacket with elbow patches, facing the viewer, calm neutral expression, cozy indie game pixel art like a hand-made sprite, soft colors, simple shapes, minimal shading",
+  "prompt": "close-up bust portrait from the chest up of an old Korean man, 70-year-old grandfather professor, very short cropped white hair above the ears, receding hairline, masculine square jaw, wrinkles, round glasses, tweed jacket with elbow patches over a sweater, facing the viewer, calm neutral expression, soft anime-style face, cozy indie game pixel art like a hand-made sprite, soft colors, simple shapes, minimal shading",
   "outline": "single color outline",
   "shading": "basic shading",
   "detail": "medium detail",
-  "init": "/tmp/claude-0/-home-user/2c8782e4-5e72-5331-8147-0fa9ba6629bf/scratchpad/bak3/bak/guest_professor_neutral",
-  "strength": 80
+  "init": "pixellab/guest_grandma_neutral",
+  "strength": 90
  },
  {
   "id": "guest_professor_happy",
