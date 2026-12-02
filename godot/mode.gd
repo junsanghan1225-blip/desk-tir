@@ -207,12 +207,8 @@ func dialog(name: String, lines: Array, hint := "", rr: Array = DIALOG) -> void:
 ## 손님 옆 말풍선 (카운터 화면: 아래는 넓은 카운터라 대화는 손님 머리 옆에)
 const BUBBLE_R := [830, 462, 1260, 642]
 const BUBBLE_L := [20, 462, 450, 642]
-func talk(name: String, lines: Array, hint := "", rr: Array = BUBBLE_R) -> void:
-	var left: bool = rr[0] < 640
-	var tx: float = rr[2] if left else rr[0]
-	var dx := 26.0 if left else -26.0
-	poly([Vector2(tx, rr[3] - 70), Vector2(tx + dx, rr[3] - 96), Vector2(tx, rr[3] - 110)], Color8(46, 30, 84))   # 손님 쪽으로 뾰족한 꼬리
-	dialog(name, lines, hint, rr)
+func talk(name: String, lines: Array, hint := "", _rr: Array = BUBBLE_R) -> void:   # 대화창은 화면 아래 카운터 자리에 (사용자 결정)
+	dialog(name, lines, hint, [60, 14, 1220, 180])
 
 
 func draw_tower(r: Array, lit := false, cid := "") -> void:   # 본체: 케이스 그림이 있으면 그 그림 (조립한 그 케이스), 없으면 임시 상자
