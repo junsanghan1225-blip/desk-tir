@@ -1869,7 +1869,7 @@ class Orient extends Mode:
 
 class Handover extends Mode:
 	## 납품: 손님이 다시 가게에 옴 → 다 만든 PC를 끌어 카운터에 올림 → (카운터에서 켜서 써 보기 = Trial)
-	const START := [1080, 30, 1190, 180]   # 내 쪽 바닥에 둔 PC
+	const START := [820, 196, 930, 346]   # 카운터 상판 앞쪽에 올려 둔 PC (손님 쪽으로 밀어 줌)
 	var t0 := 0
 	var dragging := false
 	var placed := false

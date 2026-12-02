@@ -218,7 +218,8 @@ func talk(name: String, lines: Array, hint := "", rr: Array = BUBBLE_R) -> void:
 func draw_tower(r: Array, lit := false, cid := "") -> void:   # 본체: 케이스 그림이 있으면 그 그림 (조립한 그 케이스), 없으면 임시 상자
 	if cid != "" and DB._has("pixellab/front_" + cid):   # 정면 그림 (카운터 너머로 보는 시점과 맞음)
 		var cx: float = (r[0] + r[2]) / 2.0
-		put("front_" + cid, [cx - 60, r[1], cx + 60, r[1] + 250])
+		draw_ellipse(Vector2(cx, r[1] + 2), 70, 9, Color(0, 0, 0, 0.6))   # 상판에 닿는 그림자 (떠 보이지 않게)
+		put("front_" + cid, [cx - 60, r[1], cx + 60, r[1] + 250], Color(0.82, 0.78, 0.92))   # 가게 조명 톤에 맞게 살짝 어둡게
 		if lit:
 			circle(cx + 40, r[1] + 230, 5, GREEN)
 		return
