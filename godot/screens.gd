@@ -149,7 +149,7 @@ class Request extends Mode:
 		draw_counter()
 		if brings_pc() and not walking:
 			draw_shadow(ON_COUNTER)
-			draw_tower(ON_COUNTER)
+			draw_tower(ON_COUNTER, false, Game.request().get("repair", Game.request().get("upgrade", {})).get("pc", {}).get("case", ""))
 		draw_light()
 		text(40, 680, "%d일차  ·  손님 %d/%d  ·  %s" % [Game.day, Game.order_index + 1, Game.todays_requests().size(), req["customer"]], 22, CYAN)
 		if req.get("returns", false):
@@ -157,7 +157,7 @@ class Request extends Mode:
 		if phase == 1:
 			var ls := Game.lines()
 			var shown := [("\"%s\"" % ls[li]) if li == 0 else ls[li]] if li < ls.size() else []
-			dialog(req["customer"], shown, "누르면 다음 ▼")
+			talk(req["customer"], shown, "누르면 다음 ▼")
 		elif phase == 2:
 			draw_memo()
 
@@ -1070,7 +1070,7 @@ class Trial extends Mode:
 		draw_shop(false)   # 카운터 앞에서 손님이 켜 봄
 		draw_counter()
 		draw_shadow(ON_COUNTER)
-		draw_tower(ON_COUNTER, boot)
+		draw_tower(ON_COUNTER, boot, Game.computer().parts.get("CASE", ""))
 		draw_light()
 		box([0, 0, 1280, 720], Color(0.05, 0.03, 0.1, 0.5))
 		var req := Game.request()
@@ -1910,18 +1910,18 @@ class Handover extends Mode:
 		draw_counter()
 		if placed:
 			draw_shadow(ON_COUNTER)
-			draw_tower(ON_COUNTER, true)
+			draw_tower(ON_COUNTER, true, Game.computer().parts.get("CASE", ""))
 			draw_light()
 			text(40, 680, "%s 님이 찾으러 왔어요" % req["customer"], 22, CYAN)
-			dialog(req["customer"], ["오, 다 됐어요? 여기서 한번 켜 볼게요!"], "누르면 켜 보기 ▶")
+			talk(req["customer"], ["오, 다 됐어요? 여기서 한번 켜 볼게요!"], "누르면 켜 보기 ▶")
 			return
 		if dragging:
 			var p := m.mouse
 			outline(grow(ON_COUNTER, 10), CYAN, 3)
-			draw_tower([p.x - 55, p.y - 75, p.x + 55, p.y + 75])
+			draw_tower([p.x - 55, p.y - 75, p.x + 55, p.y + 75], false, Game.computer().parts.get("CASE", ""))
 		else:
-			draw_tower(START)
+			draw_tower(START, false, Game.computer().parts.get("CASE", ""))
 		draw_light()
 		text(40, 680, "%s 님이 찾으러 왔어요" % req["customer"], 22, CYAN)
 		if k >= 1.0:
-			dialog(req["customer"], ["제 PC 다 됐나요?"], "오른쪽 PC를 끌어 카운터에 ▶", [30, 16, 1040, 196])
+			talk(req["customer"], ["제 PC 다 됐나요?"], "오른쪽 PC를 끌어 카운터에 ▶", BUBBLE_L)

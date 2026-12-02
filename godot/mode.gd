@@ -77,8 +77,7 @@ func draw_shop(sign := true) -> void:
 
 func draw_counter() -> void:   # 내 앞 카운터 윗면 (원근으로 멀수록 좁아짐) · 계산대
 	if DB._has("pixellab/counter_front"):   # 화면 아래를 가로지르는 넓은 카운터 그림 (손님은 그 건너편)
-		box([0, 0, 1280, COUNTER_Y - 120], Color8(22, 16, 40))
-		put("counter_front", [0, COUNTER_Y - 134, 1280, COUNTER_Y])
+		m.draw_texture_rect(DB.tex(DB.skin("counter_front")), _rect([0, 0, 1280, COUNTER_Y]), false)   # 화면 아래 전체가 카운터 (좋은 피자처럼 넓게)
 		draw_register()
 		return
 	var far_l := Vector2(110, COUNTER_Y)
@@ -205,7 +204,24 @@ func dialog(name: String, lines: Array, hint := "", rr: Array = DIALOG) -> void:
 		text(DIALOG[2] - 30 - text_w(hint, 22), DIALOG[1] + 26, hint, 22, QUIET)
 
 
-func draw_tower(r: Array, lit := false) -> void:   # 본체 (임시 그림, 옆면이 살짝 보이는 입체)
+## 손님 옆 말풍선 (카운터 화면: 아래는 넓은 카운터라 대화는 손님 머리 옆에)
+const BUBBLE_R := [830, 462, 1260, 642]
+const BUBBLE_L := [20, 462, 450, 642]
+func talk(name: String, lines: Array, hint := "", rr: Array = BUBBLE_R) -> void:
+	var left: bool = rr[0] < 640
+	var tx: float = rr[2] if left else rr[0]
+	var dx := 26.0 if left else -26.0
+	poly([Vector2(tx, rr[3] - 70), Vector2(tx + dx, rr[3] - 96), Vector2(tx, rr[3] - 110)], Color8(46, 30, 84))   # 손님 쪽으로 뾰족한 꼬리
+	dialog(name, lines, hint, rr)
+
+
+func draw_tower(r: Array, lit := false, cid := "") -> void:   # 본체: 케이스 그림이 있으면 그 그림 (조립한 그 케이스), 없으면 임시 상자
+	if cid != "" and DB._has("pixellab/" + cid):
+		var cx: float = (r[0] + r[2]) / 2.0
+		put(cid, [cx - 115, r[1] - 6, cx + 115, r[1] + 224])
+		if lit:
+			circle(cx + 70, r[1] + 40, 5, GREEN)
+		return
 	poly([Vector2(r[2], r[1]), Vector2(r[2] + 22, r[1] + 14), Vector2(r[2] + 22, r[3] + 10), Vector2(r[2], r[3])], Color8(20, 18, 28))
 	poly([Vector2(r[0], r[3]), Vector2(r[2], r[3]), Vector2(r[2] + 22, r[3] + 10), Vector2(r[0] + 22, r[3] + 10)], Color8(60, 58, 74))
 	box(r, Color8(30, 28, 40))
