@@ -1420,5 +1420,83 @@
   "h": 120,
   "vt": "first person view from behind the counter, looking slightly down at the countertop",
   "prompt": "only a wide shop countertop, seen from the shopkeeper side, a large deep flat dark walnut wood surface filling the whole width, far edge trimmed with a thin glowing cyan neon strip, a small service bell at the far left corner, a small card reader at the far right corner, empty in the middle, cool purple light reflections, nothing behind it"
+ },
+ {
+  "id": "icon_v1",
+  "w": 128,
+  "h": 128,
+  "vt": "front view",
+  "prompt": "app icon, a cute small desk with a glowing monitor and a warm desk lamp on a rounded square deep navy background with soft cyan glow, bold simple shapes",
+  "full": true
+ },
+ {
+  "id": "icon_v2",
+  "w": 128,
+  "h": 128,
+  "vt": "front view",
+  "prompt": "app icon, a cozy desk corner seen from the front, monitor, keyboard, plant and mug, warm lamp light, rounded square pastel pink background, bold simple shapes",
+  "full": true
+ },
+ {
+  "id": "icon_v3",
+  "w": 128,
+  "h": 128,
+  "vt": "front view",
+  "prompt": "app icon, a small open PC tower with glowing RGB fans and a screwdriver crossed in front, rounded square dark purple background, bold simple shapes",
+  "full": true
+ },
+ {
+  "id": "icon_v4",
+  "w": 128,
+  "h": 128,
+  "vt": "front view",
+  "prompt": "app icon, a cheerful little monitor character with a smiling face on its screen, sitting on a tiny desk, rounded square mint green background, bold simple shapes",
+  "full": true
+ },
+ {
+  "id": "icon_v5",
+  "w": 128,
+  "h": 128,
+  "vt": "front view",
+  "prompt": "app icon, an isometric tiny room diorama with a desk, monitor, chair and window at night, rounded square teal background, bold simple shapes",
+  "full": true
+ },
+ {
+  "id": "icon_v6",
+  "w": 128,
+  "h": 128,
+  "vt": "front view",
+  "prompt": "app icon, a shop counter with a small desk set and a 'request' paper note with a pin, warm orange background, rounded square, bold simple shapes",
+  "full": true
+ },
+ {
+  "id": "title_v1",
+  "kind": "scene",
+  "w": 400,
+  "h": 224,
+  "prompt": "cozy small room at night, front view, one simple wooden desk in the middle with one monitor (screen off) and one warm desk lamp, one PC tower standing on the floor beside the desk, a window behind with a few city lights, empty space at the top for a title, very few objects, no clutter, cozy indie game pixel art like a hand-made sprite, soft colors, limited palette, simple shapes, minimal shading, clean flat areas, soft purple and navy palette",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
+ },
+ {
+  "id": "title_v2",
+  "kind": "scene",
+  "w": 400,
+  "h": 224,
+  "prompt": "cozy small room at night, front view, one simple wooden desk in the middle with one monitor (screen off) and one warm desk lamp, one PC tower standing on the floor beside the desk, a window behind with a few city lights, empty space at the top for a title, very few objects, no clutter, cozy indie game pixel art like a hand-made sprite, soft colors, limited palette, simple shapes, minimal shading, clean flat areas, warm orange lamp light against deep blue night",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
+ },
+ {
+  "id": "title_v3",
+  "kind": "scene",
+  "w": 400,
+  "h": 224,
+  "prompt": "cozy small room at night, front view, one simple wooden desk in the middle with one monitor (screen off) and one warm desk lamp, one PC tower standing on the floor beside the desk, a window behind with a few city lights, empty space at the top for a title, very few objects, no clutter, cozy indie game pixel art like a hand-made sprite, soft colors, limited palette, simple shapes, minimal shading, clean flat areas, pastel lavender and mint palette, slightly brighter",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  }
 ]
