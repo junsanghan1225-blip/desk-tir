@@ -1616,5 +1616,38 @@
   "outline": "single color outline",
   "shading": "basic shading",
   "detail": "medium detail"
+ },
+ {
+  "id": "game_fps",
+  "kind": "scene",
+  "w": 256,
+  "h": 144,
+  "vt": "",
+  "prompt": "first-person shooter view in a sci-fi corridor at night, neon purple and cyan lights, a robot enemy in the distance, the player's toy blaster in the bottom right corner, full screen video game screenshot, fills the whole image, cozy indie pixel art, limited palette, simple shapes, clean, no text, no UI, no logos",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
+ },
+ {
+  "id": "game_aos",
+  "kind": "scene",
+  "w": 256,
+  "h": 144,
+  "vt": "",
+  "prompt": "top-down view of a fantasy battle arena map, a diagonal dirt lane from bottom left to top right through green grass and bushes, a blue tower at bottom left and a red tower at top right, small soldier units marching on the lane, full screen video game screenshot, fills the whole image, cozy indie pixel art, limited palette, simple shapes, clean, no text, no UI, no logos",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
+ },
+ {
+  "id": "game_open",
+  "kind": "scene",
+  "w": 256,
+  "h": 144,
+  "vt": "",
+  "prompt": "third-person view of a traveler in a long green hooded cloak with a small backpack walking on a dirt road through green fields and trees toward distant blue mountains under a bright sky, seen from behind, full screen video game screenshot, fills the whole image, cozy indie pixel art, limited palette, simple shapes, clean, no text, no UI, no logos",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail"
  }
 ]

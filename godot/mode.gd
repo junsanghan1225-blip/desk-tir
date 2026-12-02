@@ -497,8 +497,9 @@ func draw_app(s: Array, r: Dictionary, t: float, show_fps := true) -> void:
 				var tw: float = (sw - 12) / 2.0 - 4
 				var tht: float = (sh - 12) / 2.0 - 4
 				box([tx, ty, tx + tw, ty + tht], [Color8(46, 60, 120), Color8(60, 40, 100), Color8(40, 90, 100), Color8(90, 50, 90)][i])
-				circle(tx + tw / 2.0, ty + tht * 0.55 + sin(t * 2.0 + i) * 2.0, minf(tw, tht) * 0.18, Color8(255, 214, 180))
-				box([tx + tw * 0.3, ty, tx + tw * 0.7, ty + tht * 0.3], [CYAN, PINK, GOLD, VIOLET][i])
+				var who: String = ["face_office_neutral", "face_writer_happy", "face_dev_neutral", "face_grad_happy"][i]   # 손님들 얼굴 그림을 웹캠 화면처럼
+				var bob := sin(t * 2.0 + i) * 1.5
+				put(who, [tx + 2, ty + bob, tx + tw - 2, ty + tht - 2 + bob])
 
 
 func dim() -> void:
@@ -648,82 +649,44 @@ func draw_game(s: Array, r: Dictionary, t: float, show_fps: bool) -> void:
 		text(s[2] - text_w(lbl, 22) - 10, s[3] - 19, lbl, 22, GREEN if now >= r["target"] else GOLD if now >= r["target"] * 0.6 else PINK)
 
 
-## FPS: 1인칭 복도 · 바닥 줄이 다가옴 · 적 · 조준점 · 총이 흔들리고 가끔 섬광
+## 게임 장면 그림을 화면에 꽉 채우고 살짝 확대 · 이동해서 움직이는 느낌 (z = 확대, pan = 그림 폭 대비 가로 이동)
+func scene(name: String, s: Array, z: float, pan := 0.0) -> void:
+	var tex := DB.tex(DB.skin(name))
+	var ts := tex.get_size()
+	var sw: float = s[2] - s[0]
+	var sh: float = s[3] - s[1]
+	var w: float = minf(ts.x, ts.y * sw / sh) / z
+	var h: float = w * sh / sw
+	var x: float = clampf((ts.x - w) / 2.0 + pan * ts.x, 0.0, ts.x - w)
+	m.draw_texture_rect_region(tex, _rect(s), Rect2(x, (ts.y - h) / 2.0, w, h))
+
+
+## FPS: 복도 그림이 앞으로 다가오듯 · 조준점 · 가끔 총구 섬광
 func game_fps(s: Array, tt: float) -> void:
-	var sw: float = s[2] - s[0]
-	var sh: float = s[3] - s[1]
-	var c := Vector2(s[0] + sw / 2.0, s[1] + sh * 0.55)
-	box(s, Color8(24, 20, 40))
-	poly([Vector2(s[0], s[1]), Vector2(s[2], s[1]), c + Vector2(sw * 0.12, -sh * 0.08), c + Vector2(-sw * 0.12, -sh * 0.08)], Color8(40, 34, 60))   # 바닥
-	poly([Vector2(s[0], s[3]), Vector2(s[2], s[3]), c + Vector2(sw * 0.12, sh * 0.12), c + Vector2(-sw * 0.12, sh * 0.12)], Color8(30, 26, 48))   # 천장
-	poly([Vector2(s[0], s[1]), Vector2(s[0], s[3]), c + Vector2(-sw * 0.12, sh * 0.12), c + Vector2(-sw * 0.12, -sh * 0.08)], Color8(52, 40, 86))   # 왼벽
-	poly([Vector2(s[2], s[1]), Vector2(s[2], s[3]), c + Vector2(sw * 0.12, sh * 0.12), c + Vector2(sw * 0.12, -sh * 0.08)], Color8(46, 36, 78))   # 오른벽
-	for k in 6:   # 다가오는 바닥 줄 (원근)
-		var d := fposmod(k / 6.0 + tt * 0.6, 1.0)
-		var y: float = lerpf(c.y - sh * 0.08, s[1], d * d)
-		var hw: float = lerpf(sw * 0.12, sw * 0.5, d * d)
-		line(Vector2(c.x - hw, y), Vector2(c.x + hw, y), Color8(90, 70, 150), 2)
-	var ex: float = c.x + sin(tt * 1.3) * sw * 0.08   # 적
-	box([ex - 8, c.y - sh * 0.06, ex + 8, c.y + sh * 0.06], PINK)
-	circle(ex, c.y + sh * 0.08, 7, PINK)
-	line(c + Vector2(-12, 0), c + Vector2(12, 0), Color.WHITE, 2)   # 조준점
-	line(c + Vector2(0, -12), c + Vector2(0, 12), Color.WHITE, 2)
-	var bob := sin(tt * 9.0) * 4.0
-	poly([Vector2(s[2] - sw * 0.28, s[1]), Vector2(s[2] - sw * 0.08, s[1]), Vector2(s[2] - sw * 0.16, s[1] + sh * 0.28 + bob), Vector2(s[2] - sw * 0.22, s[1] + sh * 0.26 + bob)], Color8(70, 70, 84))   # 총
+	scene("game_fps", s, 1.05 + 0.04 * sin(tt * 0.7), 0.01 * sin(tt * 1.3))
+	var c := Vector2((s[0] + s[2]) / 2.0, s[1] + (s[3] - s[1]) * 0.55)
+	line(c + Vector2(-10, 0), c + Vector2(10, 0), Color.WHITE, 2)   # 조준점
+	line(c + Vector2(0, -10), c + Vector2(0, 10), Color.WHITE, 2)
 	if fmod(tt, 0.9) < 0.08:   # 총구 섬광
-		circle(s[2] - sw * 0.19, s[1] + sh * 0.3 + bob, 12, GOLD)
+		circle(s[2] - (s[2] - s[0]) * 0.22, s[1] + (s[3] - s[1]) * 0.32, 10, GOLD)
 
 
-## AOS: 위에서 본 맵 · 대각선 라인 · 미니언이 줄지어 감 · 탑 · 영웅 체력바 · 스킬 원
+## AOS: 위에서 본 맵 그림이 천천히 흘러감 · 내 영웅 스킬 원
 func game_aos(s: Array, tt: float) -> void:
-	var sw: float = s[2] - s[0]
-	var sh: float = s[3] - s[1]
-	box(s, Color8(30, 70, 50))
-	for k in 12:   # 풀숲
-		circle(s[0] + 16 + fposmod(k * 97.0, sw - 32), s[1] + 16 + fposmod(k * 61.0, sh - 32), 14, Color8(24, 56, 40))
-	var a := Vector2(s[0] + sw * 0.08, s[1] + sh * 0.1)
-	var b := Vector2(s[2] - sw * 0.08, s[3] - sh * 0.1)
-	line(a, b, Color8(120, 100, 70), sh * 0.12)   # 라인
-	for e in [[a.lerp(b, 0.2), CYAN], [a.lerp(b, 0.8), PINK]]:   # 탑
-		box([e[0].x - 10, e[0].y - 10, e[0].x + 10, e[0].y + 22], e[1])
-	for k in 5:   # 미니언 (양쪽에서)
-		var p := a.lerp(b, fposmod(0.25 + k * 0.05 + tt * 0.08, 0.5))
-		circle(p.x, p.y, 5, CYAN)
-		var q := b.lerp(a, fposmod(0.25 + k * 0.05 + tt * 0.08, 0.5))
-		circle(q.x, q.y, 5, PINK)
-	var h := a.lerp(b, 0.45 + 0.05 * sin(tt * 1.5)) + Vector2(0, 26)
-	circle(h.x, h.y, 11, GOLD)   # 내 영웅
-	box([h.x - 16, h.y + 16, h.x + 16, h.y + 20], Color8(40, 20, 20))
-	box([h.x - 16, h.y + 16, h.x - 16 + 32 * (0.6 + 0.3 * sin(tt)), h.y + 20], GREEN)
-	if fmod(tt, 1.4) < 0.4:   # 스킬
+	scene("game_aos", s, 1.2, 0.06 * sin(tt * 0.4))
+	if fmod(tt, 1.4) < 0.4:
 		var rr := fmod(tt, 1.4) / 0.4
-		m.draw_arc(Vector2(h.x, H - h.y), 10 + rr * 40, 0, TAU, 24, Color(0.4, 0.9, 1.0, 1.0 - rr), 3)
+		var h := Vector2((s[0] + s[2]) / 2.0, (s[1] + s[3]) / 2.0)
+		m.draw_arc(Vector2(h.x, H - h.y), 10 + rr * 30, 0, TAU, 24, Color(0.4, 0.9, 1.0, 1.0 - rr), 3)
 
 
-## 오픈월드: 하늘 · 산(먼 것 천천히) · 나무가 스쳐 감 · 길 원근 · 캐릭터 뒷모습. 그래픽 메모리가 모자라면 나무가 회색 덩어리로 늦게 뜸
+## 오픈월드: 길을 따라 걸어 들어가듯 천천히 확대. 그래픽 메모리가 모자라면 먼 나무 자리에 회색 덩어리가 늦게 뜸
 func game_open(s: Array, tt: float, pop: bool) -> void:
-	var sw: float = s[2] - s[0]
-	var sh: float = s[3] - s[1]
-	box([s[0], s[1] + sh * 0.4, s[2], s[3]], Color8(90, 120, 200))   # 하늘
-	box([s[0], s[1] + sh * 0.7, s[2], s[3]], Color8(70, 100, 190))
-	circle(s[2] - sw * 0.2, s[3] - sh * 0.2, 18, Color8(255, 230, 160))
-	for k in 5:   # 먼 산
-		var mx: float = s[0] + fposmod(k * sw * 0.3 - tt * sw * 0.02, sw * 1.5) - sw * 0.2
-		poly([Vector2(mx, s[1] + sh * 0.4), Vector2(mx + sw * 0.35, s[1] + sh * 0.4), Vector2(mx + sw * 0.17, s[1] + sh * 0.68)], Color8(70, 80, 130))
-	box([s[0], s[1], s[2], s[1] + sh * 0.4], Color8(60, 120, 70))   # 들판
-	var c := Vector2(s[0] + sw / 2.0, s[1] + sh * 0.4)
-	poly([Vector2(c.x - sw * 0.03, c.y), Vector2(c.x + sw * 0.03, c.y), Vector2(c.x + sw * 0.3, s[1]), Vector2(c.x - sw * 0.3, s[1])], Color8(140, 120, 90))   # 길
-	for k in 6:   # 나무: 멀리서 다가와 옆으로 스침
-		var d := fposmod(k / 6.0 + tt * 0.35, 1.0)
-		var side := -1.0 if k % 2 else 1.0
-		var x: float = c.x + side * lerpf(sw * 0.06, sw * 0.6, d * d)
-		var y: float = lerpf(c.y, s[1] - sh * 0.1, d * d)
-		var sz: float = lerpf(4.0, sh * 0.25, d * d)
-		if pop and d < 0.45:   # 텍스처가 늦게 뜸
-			box([x - sz * 0.4, y, x + sz * 0.4, y + sz], Color8(120, 120, 130))
-		else:
-			box([x - sz * 0.08, y, x + sz * 0.08, y + sz * 0.4], Color8(100, 70, 40))
-			circle(x, y + sz * 0.7, sz * 0.4, Color8(40, 110, 60))
-	var bob := absf(sin(tt * 6.0)) * 4.0   # 캐릭터 뒷모습
-	box([c.x - 14, s[1] + sh * 0.08 + bob, c.x + 14, s[1] + sh * 0.26 + bob], Color8(60, 50, 110))
-	circle(c.x, s[1] + sh * 0.3 + bob, 11, Color8(240, 200, 170))
+	scene("game_open", s, 1.0 + 0.15 * fposmod(tt * 0.12, 1.0))
+	if pop:
+		var sw: float = s[2] - s[0]
+		var sh: float = s[3] - s[1]
+		for k in 4:
+			if fposmod(tt * 0.7 + k * 0.3, 1.0) < 0.6:
+				var x: float = s[0] + sw * [0.18, 0.36, 0.64, 0.84][k]
+				box([x - sw * 0.04, s[1] + sh * 0.35, x + sw * 0.04, s[1] + sh * 0.6], Color8(120, 120, 130))
