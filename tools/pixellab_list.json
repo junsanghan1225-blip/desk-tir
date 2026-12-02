@@ -1504,5 +1504,65 @@
   "outline": "single color outline",
   "shading": "basic shading",
   "detail": "medium detail"
+ },
+ {
+  "id": "win_sunny",
+  "kind": "scene",
+  "w": 400,
+  "h": 104,
+  "prompt": "flat front view of a city skyline seen straight through a wide window with three thin vertical window frames, rows of buildings along the bottom, bright sunny morning, clear blue sky with a few white clouds, cozy indie game pixel art like a hand-made sprite, limited palette, simple shapes, minimal shading, clean flat areas, no people, no text",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail",
+  "init": "/tmp/claude-0/-home-user/2c8782e4-5e72-5331-8147-0fa9ba6629bf/scratchpad/oldwin/crop_sunny",
+  "strength": 200
+ },
+ {
+  "id": "win_rain",
+  "kind": "scene",
+  "w": 400,
+  "h": 104,
+  "prompt": "flat front view of a city skyline seen straight through a wide window with three thin vertical window frames, rows of buildings along the bottom, rainy gray day, diagonal rain streaks, wet rooftops, dark clouds, cozy indie game pixel art like a hand-made sprite, limited palette, simple shapes, minimal shading, clean flat areas, no people, no text",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail",
+  "init": "/tmp/claude-0/-home-user/2c8782e4-5e72-5331-8147-0fa9ba6629bf/scratchpad/oldwin/crop_rain",
+  "strength": 200
+ },
+ {
+  "id": "win_snow",
+  "kind": "scene",
+  "w": 400,
+  "h": 104,
+  "prompt": "flat front view of a city skyline seen straight through a wide window with three thin vertical window frames, rows of buildings along the bottom, snowy day, snow falling, white snow on rooftops, pale sky, cozy indie game pixel art like a hand-made sprite, limited palette, simple shapes, minimal shading, clean flat areas, no people, no text",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail",
+  "init": "/tmp/claude-0/-home-user/2c8782e4-5e72-5331-8147-0fa9ba6629bf/scratchpad/oldwin/crop_snow",
+  "strength": 200
+ },
+ {
+  "id": "win_sunset",
+  "kind": "scene",
+  "w": 400,
+  "h": 104,
+  "prompt": "flat front view of a city skyline seen straight through a wide window with three thin vertical window frames, rows of buildings along the bottom, sunset, orange and pink sky, warm light on the buildings, cozy indie game pixel art like a hand-made sprite, limited palette, simple shapes, minimal shading, clean flat areas, no people, no signs, no billboards, no letters, no text",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail",
+  "init": "/tmp/claude-0/-home-user/2c8782e4-5e72-5331-8147-0fa9ba6629bf/scratchpad/oldwin/crop_sunset",
+  "strength": 150
+ },
+ {
+  "id": "win_night",
+  "kind": "scene",
+  "w": 400,
+  "h": 104,
+  "prompt": "flat front view of a city skyline seen straight through a wide window with three thin vertical window frames, rows of buildings along the bottom, night, dark navy sky, stars, warm lit windows in the buildings, cozy indie game pixel art like a hand-made sprite, limited palette, simple shapes, minimal shading, clean flat areas, no people, no text",
+  "outline": "single color outline",
+  "shading": "basic shading",
+  "detail": "medium detail",
+  "init": "/tmp/claude-0/-home-user/2c8782e4-5e72-5331-8147-0fa9ba6629bf/scratchpad/oldwin/crop_night",
+  "strength": 200
  }
 ]

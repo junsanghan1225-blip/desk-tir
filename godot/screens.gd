@@ -32,6 +32,7 @@ class Title extends Mode:
 			button(BTN_CONTINUE, "이어하기  ·  %d일차 · 가게 돈 %d만" % [saved["day"], saved["money"]], PINK)
 			button(BTN_NEW, "새 게임 (저장 기록이 지워져요)", VIOLET)
 		button(BTN_ALBUM, "앨범", CYAN)
+		box([BTN_ALBUM[2] + 14, BTN_ALBUM[1], BTN_ALBUM[2] + 34 + text_w("진행은 자동으로 저장돼요", 22), BTN_ALBUM[3]], Color(0.04, 0.02, 0.1, 0.6))   # 창밖 불빛 위에서도 읽히게 버튼과 같은 높이의 은은한 바탕
 		text(BTN_ALBUM[2] + 24, 324, "진행은 자동으로 저장돼요", 22, Color8(200, 192, 240))   # 버튼 줄 오른쪽 끝에 같은 높이로 (조명 빛 위는 글자가 안 읽혀서)
 		if message != "":
 			text(124, 610, message, 20, GREEN)
