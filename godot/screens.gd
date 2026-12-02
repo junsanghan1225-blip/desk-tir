@@ -24,12 +24,12 @@ class Title extends Mode:
 
 	func draw() -> void:
 		spr("title_bg", 640, 360)
-		text(120, 470, "데스크테리어 의뢰소", 64, PINK)
+		text(120, 470, "데스크테리어 의뢰소", 64, GOLD)   # 조명 분홍빛과 겹치지 않게 (2026-12-02)
 		text(124, 400, "손님의 애매한 주문을 읽고, 책상을 꾸미고 PC를 조립해 주세요", 22, Color8(200, 192, 240))
 		if saved.is_empty():
-			button(BTN_CONTINUE, "새 게임 시작", PINK)
+			button(BTN_CONTINUE, "새 게임 시작", GOLD)
 		else:
-			button(BTN_CONTINUE, "이어하기  ·  %d일차 · 가게 돈 %d만" % [saved["day"], saved["money"]], PINK)
+			button(BTN_CONTINUE, "이어하기  ·  %d일차 · 가게 돈 %d만" % [saved["day"], saved["money"]], GOLD)
 			button(BTN_NEW, "새 게임 (저장 기록이 지워져요)", VIOLET)
 		button(BTN_ALBUM, "앨범", CYAN)
 		frame("ui_slot", [112, 176, 400, 216])
