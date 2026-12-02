@@ -1335,12 +1335,7 @@ class Dust extends Mode:
 		panel([360, 60, 920, 680], true)
 		text(390, 640, "먼지 청소", 33, PINK)
 		text(390, 600, "쿨러 위를 꾹 누른 채 문지르세요", 22, INK)
-		var c := center(FAN)   # 쿨러 팬 (임시 그림)
-		circle(c.x, c.y, 190, Color8(40, 40, 52))
-		for k in 7:
-			var a := k * TAU / 7.0
-			line(c, c + Vector2(cos(a), sin(a)) * 170, Color8(90, 90, 110), 26)
-		circle(c.x, c.y, 40, Color8(70, 70, 90))
+		put("zoom_fan", FAN)   # 쿨러 팬 (위에서 본 그림)
 		var w: float = (FAN[2] - FAN[0]) / float(N)
 		for i in left.size():
 			if left[i]:
@@ -1776,10 +1771,7 @@ class Slot extends Mode:
 		for yy in range(int(SLOT_Y) + 10, 560, 22):   # 가운데 맞춤 점선
 			box([SLOT_X - 1, yy, SLOT_X + 1, yy + 10], Color(1, 1, 1, 0.25))
 		var ok := absf(cx - SLOT_X) <= TOL
-		box([cx - HALF, cy + 14, cx + HALF, cy + 150], Color8(60, 64, 76))   # 카드 기판 · 방열판
-		box([cx - HALF + 20, cy + 40, cx + HALF - 20, cy + 140], Color8(40, 42, 50))
-		circle(cx - 70, cy + 90, 38, Color8(80, 84, 96))
-		circle(cx + 70, cy + 90, 38, Color8(80, 84, 96))
+		put("zoom_gpu", [cx - HALF, cy + 14, cx + HALF, cy + 150])   # 손에 든 그래픽카드
 		box([cx - HALF + 30, cy, cx + HALF - 30, cy + 14], Color8(230, 190, 70) if not ok else GREEN)   # 금색 단자
 		box([cx - 1, cy + 14, cx + 1, cy + 150], Color(1, 1, 1, 0.4))
 		var sp := clampf(speed / SPEED, 0.0, 1.2) if pressing else 0.0
@@ -1841,23 +1833,19 @@ class Orient extends Mode:
 		text(390, 640, "CPU 올리기", 33, PINK)
 		text(390, 600, "눌러 돌려서 금색 ▲를 소켓의 흰 ▲에 맞추기", 22, INK)
 		var sock := grow(CPU, 26)
-		box(sock, Color8(50, 46, 40))   # 소켓 (임시 그림)
-		for i in 12:
-			for j in 12:
-				box([sock[0] + 14 + i * 28, sock[1] + 14 + j * 28, sock[0] + 18 + i * 28, sock[1] + 18 + j * 28], Color8(150, 130, 70))
+		put("zoom_socket", grow(sock, 40))   # 소켓 (위에서 본 그림, 핀 칸이 CPU 자리와 맞게 크게)
 		var sm := corner(sock, mark, 6)
 		var sx := 1.0 if mark < 2 else -1.0
 		var sy := 1.0 if mark in [0, 3] else -1.0
 		poly([sm, sm + Vector2(22 * sx, 0), sm + Vector2(0, 22 * sy)], Color.WHITE)   # 소켓 삼각형 표시
 		if done_t == 0 or rot == mark:
-			box(CPU, Color8(150, 150, 160))
-			outline(CPU, Color8(60, 60, 70), 4)
+			put("zoom_cpu", CPU)
 			var c := corner(CPU, rot, 10)
 			var cx := 1.0 if rot < 2 else -1.0
 			var cy := 1.0 if rot in [0, 3] else -1.0
 			poly([c, c + Vector2(26 * cx, 0), c + Vector2(0, 26 * cy)], GOLD)   # CPU 금색 삼각형
 		else:
-			box(CPU, Color8(150, 150, 160, 160))
+			put("zoom_cpu", CPU, Color(1, 1, 1, 0.6))
 		if done_t == 0:
 			button(BTN_DROP, "내려놓기", PINK)
 			if msg != "":

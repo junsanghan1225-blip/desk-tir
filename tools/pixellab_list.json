@@ -1564,5 +1564,35 @@
   "detail": "medium detail",
   "init": "/tmp/claude-0/-home-user/2c8782e4-5e72-5331-8147-0fa9ba6629bf/scratchpad/oldwin/crop_night",
   "strength": 200
+ },
+ {
+  "id": "zoom_cpu",
+  "w": 128,
+  "h": 128,
+  "vt": "top-down view",
+  "prompt": "top-down view straight from above of a desktop CPU processor filling the whole image, large square brushed silver metal heat spreader with rounded corners sitting on a slightly larger green circuit board square, plain surface, no text, no markings, clean pixel art game asset"
+ },
+ {
+  "id": "zoom_socket",
+  "w": 160,
+  "h": 160,
+  "vt": "top-down view",
+  "prompt": "top-down view straight from above of an empty CPU socket on a motherboard, a square black plastic frame with a dense grid of tiny gold pins inside, a metal retention lever on one side, clean pixel art game asset, no text, no logos"
+ },
+ {
+  "id": "zoom_gpu",
+  "w": 256,
+  "h": 96,
+  "vt": "side view",
+  "prompt": "flat side view of a modern graphics card lying horizontally, long black shroud with two round cooling fans, dark metal backplate edge, no text, clean pixel art game asset, no text, no logos"
+ },
+ {
+  "id": "zoom_fan",
+  "w": 160,
+  "h": 160,
+  "vt": "top-down view",
+  "prompt": "top-down view straight from above of a CPU cooler fan, round black fan with seven curved blades inside a square black frame with four corner screws, clean pixel art game asset, no text, no logos",
+  "solid": true,
+  "bg": "flat light gray background"
  }
 ]
