@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from top_draw import body_color, shade
 from pixellab_gen import hue
 
-P = 6  # 1cm = 6px
+P = 4.6 * 1.1  # 1cm = 탑뷰 화면 픽셀 (Rules.UNIT * desk.gd K) → 게임에서 1:1로 그려져 선명
 PX = 'resource/pixellab/'
 FOOT = {x['id']: x['foot'] for x in json.load(open('data/items.json')) if 'foot' in x}
 A = lambda c, a=255: tuple(c) + (a,)
@@ -15,10 +15,10 @@ WOOD, PAPER, WHITE, BLACK, STEEL = (150, 100, 60), (236, 230, 214), (238, 236, 2
 
 class C:  # cm 단위로 그리는 캔버스
     def __init__(s, w, h):
-        s.img = Image.new('RGBA', (w * P, h * P), (0, 0, 0, 0)); s.d = ImageDraw.Draw(s.img)
+        s.img = Image.new('RGBA', (round(w * P), round(h * P)), (0, 0, 0, 0)); s.d = ImageDraw.Draw(s.img)
     def b(s, box): return [round(v * P) for v in box[:2]] + [round(v * P) - 1 for v in box[2:]]
-    def e(s, box, c, line=0.6): s.d.ellipse(s.b(box), fill=A(c), outline=A(shade(c, line)), width=2 if line else 0)
-    def r(s, box, c, rad=0.6, line=0.6): s.d.rounded_rectangle(s.b(box), radius=round(rad * P), fill=A(c), outline=A(shade(c, line)) if line else None, width=2)
+    def e(s, box, c, line=0.6): s.d.ellipse(s.b(box), fill=A(c), outline=A(shade(c, line)), width=1 if line else 0)
+    def r(s, box, c, rad=0.6, line=0.6): s.d.rounded_rectangle(s.b(box), radius=round(rad * P), fill=A(c), outline=A(shade(c, line)) if line else None, width=1)
     def l(s, pts, c, w=0.4): s.d.line([round(v * P) for xy in pts for v in xy], fill=A(c), width=max(1, round(w * P)))
     def poly(s, pts, c): s.d.polygon([round(v * P) for xy in pts for v in xy], fill=A(c), outline=A(shade(c, 0.6)))
     def save(s, out):
@@ -28,10 +28,12 @@ class C:  # cm 단위로 그리는 캔버스
         s.img.save(out)
 
 
-def headphones(c, x0, y0, w, h, col, cup):   # 눕혀 놓은 헤드폰: 머리띠 호 + 양쪽 이어컵
-    c.d.arc(c.b([x0 + 1, y0, x0 + w - 1, y0 + h * 1.6]), 180, 360, fill=A(col), width=round(1.4 * P))
-    for cx in (x0 + 2, x0 + w - 2):
-        c.e([cx - 2, y0 + h * 0.45, cx + 2, y0 + h], cup)
+def headphones(c, x0, y0, w, h, col, cup):   # 책상에 눕혀 놓은 헤드폰을 위에서: 동그란 이어컵 두 개 + 뒤로 휜 머리띠
+    c.d.arc(c.b([x0 + 2, y0, x0 + w - 2, y0 + h * 1.3]), 180, 360, fill=A(shade(col, 0.6)), width=round(1.6 * P))
+    c.d.arc(c.b([x0 + 2.4, y0 + 0.4, x0 + w - 2.4, y0 + h * 1.3 - 0.4]), 180, 360, fill=A(col), width=round(1.0 * P))
+    cw = min(w * 0.36, h * 0.62)
+    for cx in (x0 + cw / 2 + 0.3, x0 + w - cw / 2 - 0.3):
+        c.e([cx - cw / 2, y0 + h - cw - 0.3, cx + cw / 2, y0 + h - 0.3], col); c.e([cx - cw / 4, y0 + h - cw * 0.75 - 0.3, cx + cw / 4, y0 + h - cw * 0.25 - 0.3], cup, 0)
 
 
 def laptop(c, W, D, dark, light):   # 펼친 노트북 위: 뒤쪽 화면 윗면(얇은 막대) + 본체 · 키보드 · 터치패드
@@ -44,7 +46,7 @@ def laptop(c, W, D, dark, light):   # 펼친 노트북 위: 뒤쪽 화면 윗면
 
 
 def draw(id, dark, light):
-    W, D = FOOT[id]; c = C(W, D); m = (W / 2, D / 2)
+    W, D = FOOT[id.split('__')[0]]; c = C(W, D); m = (W / 2, D / 2)
     if id == 'block_ship':
         c.poly([(2, 7), (16, 1), (16, 13)], shade(light, 0.8)); c.r([5, 5, 24, 9], light, 0.5); c.e([17, 5.5, 21, 8.5], (90, 160, 220))
     elif id == 'book':
@@ -72,19 +74,21 @@ def draw(id, dark, light):
             c.l([m, (m[0] + 4.2 * math.cos(math.radians(a)), m[1] + 4.2 * math.sin(math.radians(a)))], (110, 80, 50), 0.3)
     elif id == 'figure':
         c.e([1, 1.5, W - 1, D - 0.5], STEEL); c.e([2.5, 1, W - 2.5, D - 1], WHITE); c.e([3.5, 2.5, W - 3.5, 5.5], BLACK, 0)
-    elif id == 'gamepad':
-        c.r([0.5, 0.5, W - 0.5, D - 0.5], dark, 0.6)
-        g = shade(light, 1.0); c.e([1.5, 3, 7.5, 10], g); c.e([8.5, 3, 14.5, 10], g); c.r([4.5, 2, 11.5, 7.5], g, 1)
-        c.r([3.5, 4.2, 5.5, 4.8], dark, 0, 0); c.r([4.2, 3.5, 4.8, 5.5], dark, 0, 0)
-        for x, y, col in [(11.5, 3.6, (220, 80, 80)), (12.5, 4.5, (80, 160, 220)), (10.5, 4.5, (230, 200, 70)), (11.5, 5.4, (90, 190, 110))]:
-            c.e([x - 0.4, y - 0.4, x + 0.4, y + 0.4], col, 0)
-        c.e([5.5, 6.3, 7.3, 8.1], dark, 0); c.e([8.7, 6.3, 10.5, 8.1], dark, 0)
+    elif id == 'gamepad':   # 위에서 본 패드: 몸통 + 양쪽 손잡이를 한 덩어리로 (테두리 → 안쪽 채움)
+        g = shade(light, 1.05); o = shade(g, 0.55)
+        for col, k in ((o, 0), (g, 0.25)):
+            c.e([1 + k, 3 + k, 7 - k, 10.5 - k], col, 0); c.e([9 + k, 3 + k, 15 - k, 10.5 - k], col, 0); c.r([3.5 + k, 1.5 + k, 12.5 - k, 7.5 - k], col, 1.5, 0)
+        c.r([3.2, 4.2, 5.4, 4.8], dark, 0, 0); c.r([4.0, 3.4, 4.6, 5.6], dark, 0, 0)
+        for x, y, col in [(11.6, 3.4, (220, 80, 80)), (12.5, 4.3, (80, 160, 220)), (10.7, 4.3, (230, 200, 70)), (11.6, 5.2, (90, 190, 110))]:
+            c.e([x - 0.45, y - 0.45, x + 0.45, y + 0.45], col, 0)
+        c.e([5.4, 6.0, 7.2, 7.8], dark); c.e([8.8, 6.0, 10.6, 7.8], dark)
     elif id == 'globe':
         c.e([3, 3, W - 3, D - 3], BLACK); c.e([4, 4, W - 4, D - 4], (60, 120, 200))
         for box in ([7, 7, 12, 12], [13, 10, 17, 16], [8, 14, 11, 17]): c.e(box, (90, 170, 90), 0)
         c.l([(m[0], 3.5), (m[0], D - 3.5)], (190, 170, 90), 0.4)
     elif id == 'headphone_stand':
-        c.r([1, 1, W - 1, D - 1], shade(dark, 1.6), 1); headphones(c, 0.5, 3, W - 1, 8, STEEL, shade(STEEL, 0.6))
+        c.r([2, 2, W - 2, D - 2], shade(dark, 1.6), 1); c.r([1, 6.2, W - 1, 7.8], STEEL, 0.6)   # 받침 위 막대에 머리띠가 걸쳐짐
+        for x in (0.5, W - 2.5): c.r([x, 3.5, x + 2, 10.5], shade(STEEL, 0.6), 0.8)   # 양쪽 이어컵(옆면)
     elif id == 'headphones':
         headphones(c, 0.5, 1, W - 1, D - 1, light, shade(light, 0.85))
     elif id == 'headset':
@@ -150,6 +154,15 @@ def draw(id, dark, light):
         c.e([16.5, 16.5, 17.5, 17.5], BLACK, 0); c.e([34, 3, 39, 8], STEEL); c.l([(36.5, 5.5), (37, 22), (30, 27)], STEEL, 0.6)
     elif id == 'webcam':
         c.r([0.5, 1, W - 0.5, 4], dark, 1.2); c.r([3.5, 3.6, W - 3.5, 5.5], BLACK, 0.3); c.e([m[0] - 0.6, 3.6, m[0] + 0.6, 4.8], (90, 140, 210), 0)
+    elif id.startswith('mug'):   # 바깥 원(컵) + 안 원(커피) + 작은 손잡이
+        w = (240, 236, 228) if '__' not in id else light
+        c.r([8, 3.6, 11.6, 5.4], w, 0.8); c.e([0.4, 0.4, 8.6, 8.6], w); c.e([1.8, 1.8, 7.2, 7.2], (96, 58, 36), 0)
+    elif id.startswith('lamp_'):   # 동그란 갓 하나 + 빛 테두리 (갓 지름 16cm, 칸은 팔 길이 포함)
+        cx, cy = W / 2, D / 2; c.e([cx - 9, cy - 9, cx + 9, cy + 9], (255, 226, 140), 0); c.img.putalpha(c.img.getchannel('A').point(lambda a: min(a, 110)))
+        c.e([cx - 8, cy - 8, cx + 8, cy + 8], light)
+    elif id.startswith('monitor') and id not in ('monitor_arm', 'monitor_arm_gas', 'monitor_bar'):   # 화면 윗면 막대 + 목 + 받침
+        sw = W - 1; c.r([0.5, 0.5, 0.5 + sw, 2.6], dark, 0.5); c.l([(1.2, 1.0), (sw - 0.2, 1.0)], shade(light, 1.1), 0.2)
+        c.r([W / 2 - 1.3, 2.6, W / 2 + 1.3, 7], shade(dark, 0.9), 0); bw = min(W * 0.34, 22); c.r([W / 2 - bw / 2, 6.5, W / 2 + bw / 2, D - 0.5], dark, 1.2)
     else:
         return None
     return c
@@ -164,6 +177,12 @@ if __name__ == '__main__':
         if not c: continue
         c.save(PX + 'top_%s.png' % id)
         for k in (1, 2, 3):
-            if os.path.exists(PX + 'top_%s__c%d.png' % (id, k)):
-                hue(c.img, k * 64).save(PX + 'top_%s__c%d.png' % (id, k))
+            v = '%s__c%d' % (id, k)
+            if not os.path.exists(PX + 'top_%s.png' % v): continue
+            if id == 'mug': draw(v, *body_color(Image.open(PX + v + '.png'))).save(PX + 'top_%s.png' % v)   # 흰 컵은 색을 돌려도 흰색이라 색 컵 정면에서 직접
+            else: hue(c.img, k * 64).save(PX + 'top_%s.png' % v)
         print('ok', id)
+    for id in ('keyboard', 'gaming_kb', 'kb_mini', 'kb_white', 'mouse_gaming', 'mouse_vertical', 'tablet'):   # 원래 위에서 본 AI 그림: 화면 크기로 미리 줄여 1:1로 (게임 안 확대·축소로 뭉개짐 방지)
+        for f in [f for f in os.listdir(PX) if f.startswith('top_' + id) and f.endswith('.png') and f[4:-4].split('__')[0] == id]:
+            im = Image.open(PX + f).convert('RGBA'); im = im.crop(im.getbbox()); w = round(FOOT[id][0] * P)
+            if im.width != w: im.resize((w, round(im.height * w / im.width)), Image.LANCZOS).save(PX + f)
