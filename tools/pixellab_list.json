@@ -1649,5 +1649,23 @@
   "outline": "single color outline",
   "shading": "basic shading",
   "detail": "medium detail"
+ },
+ {
+  "id": "tv_monitor",
+  "top": true,
+  "color": "monitor",
+  "prompt": "24 inch black computer monitor seen straight down from directly above, bird's eye view: only a long thin black bar (the top edge of the monitor) across the image, with a small flat black rectangular stand base just in front of it at the center, plain, no screen visible, the same object only, no table, no logo, clean pixel art"
+ },
+ {
+  "id": "tv_monitor_27",
+  "top": true,
+  "color": "monitor_27",
+  "prompt": "27 inch black computer monitor seen straight down from directly above, bird's eye view: only a long thin black bar (the top edge of the monitor) across the image, with a slim neck and flat rectangular stand base in front of it at the center, plain, no screen visible, the same object only, no table, no logo, clean pixel art"
+ },
+ {
+  "id": "tv_lamp_warm",
+  "top": true,
+  "color": "lamp_warm",
+  "prompt": "articulated black metal desk lamp seen straight down from directly above, bird's eye view: a heavy round black base at the bottom, thin dark arm segments reaching up, a round cone shade seen from above as a circle with a warm yellow rim, compact, the same object only, no table, no logo, clean pixel art"
  }
 ]
