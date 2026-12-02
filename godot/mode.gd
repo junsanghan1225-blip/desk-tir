@@ -216,11 +216,11 @@ func talk(name: String, lines: Array, hint := "", rr: Array = BUBBLE_R) -> void:
 
 
 func draw_tower(r: Array, lit := false, cid := "") -> void:   # 본체: 케이스 그림이 있으면 그 그림 (조립한 그 케이스), 없으면 임시 상자
-	if cid != "" and DB._has("pixellab/" + cid):
+	if cid != "" and DB._has("pixellab/front_" + cid):   # 정면 그림 (카운터 너머로 보는 시점과 맞음)
 		var cx: float = (r[0] + r[2]) / 2.0
-		put(cid, [cx - 115, r[1] - 6, cx + 115, r[1] + 224])
+		put("front_" + cid, [cx - 60, r[1], cx + 60, r[1] + 250])
 		if lit:
-			circle(cx + 70, r[1] + 40, 5, GREEN)
+			circle(cx + 40, r[1] + 230, 5, GREEN)
 		return
 	poly([Vector2(r[2], r[1]), Vector2(r[2] + 22, r[1] + 14), Vector2(r[2] + 22, r[3] + 10), Vector2(r[2], r[3])], Color8(20, 18, 28))
 	poly([Vector2(r[0], r[3]), Vector2(r[2], r[3]), Vector2(r[2] + 22, r[3] + 10), Vector2(r[0] + 22, r[3] + 10)], Color8(60, 58, 74))
