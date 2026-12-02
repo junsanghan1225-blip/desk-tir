@@ -12,7 +12,7 @@
  },
  {
   "id": "lamp_warm",
-  "prompt": "articulated metal desk lamp with a warm yellow lamp head and round base",
+  "prompt": "realistic articulated metal desk lamp, dark gray arms with springs, cone shaped matte black shade with warm yellow inside rim, heavy round base, lamp head pointing down, bulb hidden inside the shade, no glow",
   "desk": true
  },
  {
@@ -342,29 +342,34 @@
  {
   "id": "monitor",
   "prompt": "24 inch black computer monitor with simple black stand, dark glossy black screen",
-  "desk": true
+  "desk": true,
+  "tview": "seen from the front and above at a steep high angle, perfectly straight and symmetric, not rotated, screen facing the viewer, top edge and stand base visible, the same object only, no table, no logo, screen turned off, plain black glossy screen, nothing displayed"
  },
  {
   "id": "monitor_27",
-  "prompt": "27 inch black QHD computer monitor with sturdy stand, crisp glowing screen",
-  "desk": true
+  "prompt": "27 inch black QHD computer monitor with sturdy stand",
+  "desk": true,
+  "tview": "seen from the front and above at a steep high angle, perfectly straight and symmetric, not rotated, screen facing the viewer, top edge and stand base visible, the same object only, no table, no logo, screen turned off, plain black glossy screen, nothing displayed"
  },
  {
   "id": "monitor_white",
   "prompt": "slim white computer monitor with thin bezels and a simple white stand, plain blank chin without any logo or emblem",
   "desk": true,
   "solid": true,
-  "bg": ", on a plain flat dark navy blue background"
+  "bg": ", on a plain flat dark navy blue background",
+  "tview": "seen from the front and above at a steep high angle, perfectly straight and symmetric, not rotated, screen facing the viewer, top edge and stand base visible, the same object only, no table, no logo, screen turned off, plain black glossy screen, nothing displayed"
  },
  {
   "id": "monitor_curve",
-  "prompt": "34 inch ultrawide curved gaming monitor, black, glowing screen",
-  "desk": true
+  "prompt": "34 inch ultrawide curved gaming monitor, black",
+  "desk": true,
+  "tview": "seen from the front and above at a steep high angle, perfectly straight and symmetric, not rotated, screen facing the viewer, top edge and stand base visible, the same object only, no table, no logo, screen turned off, plain black glossy screen, nothing displayed"
  },
  {
   "id": "laptop",
-  "prompt": "open silver office laptop with document on screen",
-  "desk": true
+  "prompt": "open silver office laptop, screen turned off, plain black glossy screen, nothing displayed",
+  "desk": true,
+  "tview": "seen from the front and above at a steep high angle, perfectly straight and symmetric, not rotated, keyboard and screen both visible, the same object only, no table, no logo, screen turned off, plain black glossy screen, nothing displayed"
  },
  {
   "id": "tablet",
@@ -374,7 +379,7 @@
  },
  {
   "id": "webcam",
-  "prompt": "small black full HD webcam with clip mount",
+  "prompt": "small black full HD webcam, compact rounded body with one lens, on a small folding clip mount",
   "desk": true
  },
  {
@@ -410,13 +415,14 @@
  },
  {
   "id": "lamp_cool",
-  "prompt": "articulated silver metal desk lamp with a light gray lamp head and round base, cool white bulb",
+  "prompt": "realistic articulated desk lamp, brushed silver arms with springs, cone shaped light gray metal shade, heavy round silver base, lamp head pointing down, bulb hidden inside the shade, no glow",
   "desk": true
  },
  {
   "id": "monitor_bar",
   "prompt": "horizontal long thin black aluminum screen light bar, a slim cylinder lamp with a small hook clamp in the middle, small white LED strip",
-  "desk": true
+  "desk": true,
+  "tview": "seen from the front and above at a steep high angle, perfectly straight and symmetric, not rotated, screen facing the viewer, top edge and stand base visible, the same object only, no table, no logo"
  },
  {
   "id": "mood_lamp",
@@ -456,7 +462,9 @@
  {
   "id": "headphones",
   "prompt": "white wireless noise cancelling over-ear headphones",
-  "desk": true
+  "desk": true,
+  "solid": true,
+  "bg": ", on a plain flat dark navy blue background"
  },
  {
   "id": "turntable",
@@ -490,8 +498,10 @@
  },
  {
   "id": "desk_clock",
-  "prompt": "retro digital flip clock box with flipping number cards showing 12 30, no clock hands, no bells",
-  "desk": true
+  "prompt": "retro digital desk clock, a small brown wooden box with a dark LCD screen showing 12:30 in big glowing digits and small buttons, no clock hands",
+  "desk": true,
+  "solid": true,
+  "bg": ", on a plain flat dark navy blue background"
  },
  {
   "id": "calendar",
@@ -505,7 +515,7 @@
  },
  {
   "id": "photo",
-  "prompt": "small standing wooden photo frame showing a family photo",
+  "prompt": "small standing wooden photo frame with a colorful photo of smiling people inside, glass front",
   "desk": true
  },
  {
@@ -576,62 +586,77 @@
  {
   "id": "monitor_22",
   "prompt": "22 inch basic black office monitor",
-  "desk": true
+  "desk": true,
+  "tview": "seen from the front and above at a steep high angle, perfectly straight and symmetric, not rotated, screen facing the viewer, top edge and stand base visible, the same object only, no table, no logo, screen turned off, plain black glossy screen, nothing displayed"
  },
  {
   "id": "monitor_144",
   "prompt": "24 inch black gaming monitor with red accents on the stand",
-  "desk": true
+  "desk": true,
+  "tview": "seen from the front and above at a steep high angle, perfectly straight and symmetric, not rotated, screen facing the viewer, top edge and stand base visible, the same object only, no table, no logo, screen turned off, plain black glossy screen, nothing displayed"
  },
  {
   "id": "monitor_240",
   "prompt": "25 inch esports gaming monitor with slim red accented stand",
-  "desk": true
+  "desk": true,
+  "tview": "seen from the front and above at a steep high angle, perfectly straight and symmetric, not rotated, screen facing the viewer, top edge and stand base visible, the same object only, no table, no logo, screen turned off, plain black glossy screen, nothing displayed"
  },
  {
   "id": "monitor_qhd165",
-  "prompt": "27 inch black gaming monitor with sleek stand, vivid screen",
-  "desk": true
+  "prompt": "27 inch black gaming monitor with sleek stand",
+  "desk": true,
+  "tview": "seen from the front and above at a steep high angle, perfectly straight and symmetric, not rotated, screen facing the viewer, top edge and stand base visible, the same object only, no table, no logo, screen turned off, plain black glossy screen, nothing displayed"
  },
  {
   "id": "monitor_4k",
-  "prompt": "32 inch large black 4K monitor showing a photo editing screen",
-  "desk": true
+  "prompt": "32 inch large black 4K monitor with a sturdy stand",
+  "desk": true,
+  "tview": "seen from the front and above at a steep high angle, perfectly straight and symmetric, not rotated, screen facing the viewer, top edge and stand base visible, the same object only, no table, no logo, screen turned off, plain black glossy screen, nothing displayed"
  },
  {
   "id": "monitor_oled",
   "prompt": "27 inch OLED gaming monitor with triangular silver stand, deep black screen",
-  "desk": true
+  "desk": true,
+  "solid": true,
+  "bg": ", on a plain flat dark navy blue background",
+  "tview": "seen from the front and above at a steep high angle, perfectly straight and symmetric, not rotated, screen facing the viewer, top edge and stand base visible, the same object only, no table, no logo, screen turned off, plain black glossy screen, nothing displayed",
+  "top_plain": true
  },
  {
   "id": "monitor_pivot",
-  "prompt": "tall narrow 24 inch monitor rotated to portrait orientation facing straight forward, screen taller than wide, flat front view, showing code, on a simple stand",
-  "desk": true
+  "prompt": "tall narrow 24 inch black monitor rotated to portrait orientation on a slim stand, screen turned off, plain black glossy screen, nothing displayed",
+  "desk": true,
+  "tview": "seen from the front and above at a steep high angle, perfectly straight and symmetric, not rotated, tall portrait screen facing the viewer, top edge and stand base visible, the same object only, no table, no logo, screen turned off, plain black glossy screen, nothing displayed"
  },
  {
   "id": "monitor_portable",
   "prompt": "very thin portable 15.6 inch monitor standing on its folding magnetic cover stand, only the monitor, no keyboard, no mouse",
-  "desk": true
+  "desk": true,
+  "tview": "seen from the front and above at a steep high angle, perfectly straight and symmetric, not rotated, screen facing the viewer, top edge and stand base visible, the same object only, no table, no logo, screen turned off, plain black glossy screen, nothing displayed"
  },
  {
   "id": "laptop_gaming",
   "prompt": "open black gaming laptop with RGB keyboard",
-  "desk": true
+  "desk": true,
+  "tview": "seen from the front and above at a steep high angle, perfectly straight and symmetric, not rotated, keyboard and screen both visible, the same object only, no table, no logo, screen turned off, plain black glossy screen, nothing displayed"
  },
  {
   "id": "laptop_budget",
   "prompt": "open cheap plain gray budget laptop",
-  "desk": true
+  "desk": true,
+  "tview": "seen from the front and above at a steep high angle, perfectly straight and symmetric, not rotated, keyboard and screen both visible, the same object only, no table, no logo, screen turned off, plain black glossy screen, nothing displayed"
  },
  {
   "id": "laptop_creator",
-  "prompt": "open slim silver creator laptop with vivid colorful screen",
-  "desk": true
+  "prompt": "open slim silver creator laptop, screen turned off, plain black glossy screen, nothing displayed",
+  "desk": true,
+  "tview": "seen from the front and above at a steep high angle, perfectly straight and symmetric, not rotated, keyboard and screen both visible, the same object only, no table, no logo, screen turned off, plain black glossy screen, nothing displayed"
  },
  {
   "id": "laptop_gaming_pro",
   "prompt": "open thick high-end gaming laptop with glowing vents and RGB keyboard",
-  "desk": true
+  "desk": true,
+  "tview": "seen from the front and above at a steep high angle, perfectly straight and symmetric, not rotated, keyboard and screen both visible, the same object only, no table, no logo, screen turned off, plain black glossy screen, nothing displayed"
  },
  {
   "id": "gpu1",

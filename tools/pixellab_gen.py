@@ -112,7 +112,8 @@ def desk_post(pid):
     from PIL import Image
     items = json.load(open(LIST, encoding="utf-8"))
     it = next(i for i in items if i["id"] == pid)
-    top = {"id": "top_" + pid, "top": True, "prompt": it["prompt"] + ", " + TOP_VIEW, **{k: it[k] for k in ("solid", "bg") if k in it}}   # 흰 제품은 위 그림도 어두운 바탕으로   # 비스듬히 위에서 (2026-12-01 결정), 게임이 폭에 맞춰 그림
+    top = {"id": "top_" + pid, "top": True, "prompt": it["prompt"] + ", " + it.get("tview", TOP_VIEW),   # 모니터처럼 각도를 따로 정한 건 tview
+            **({} if it.get("top_plain") else {k: it[k] for k in ("solid", "bg") if k in it})}   # top_plain: 위 그림은 투명 배경으로 (검은 제품이 어두운 바탕과 같이 지워져서)   # 흰 제품은 위 그림도 어두운 바탕으로   # 비스듬히 위에서 (2026-12-01 결정), 게임이 폭에 맞춰 그림
     key = os.environ.get("PIXELLAB_API_KEY", "").strip()
     gen({**top, "color": pid}, key, items)
     if os.path.exists(os.path.join(ROOT, "resource", "top_" + pid + "__c1.png")):
