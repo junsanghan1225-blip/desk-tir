@@ -25,9 +25,7 @@
   "kind": "scene",
   "w": 400,
   "h": 224,
-  "prompt": "interior of a small cozy PC repair and desk setup shop at night, seen from behind the counter, back wall with shelves of colorful parts boxes, pink neon sign shaped like a simple desk lamp icon, no letters, no text, door with green OPEN neon sign on the left wall, dark purple walls, pink and cyan neon glow, empty space in the center for a customer",
-  "init": "shop_bg_old",
-  "strength": 250
+  "prompt": "interior of a small cozy PC repair and desk setup shop at night, first person view from behind the shop counter looking out at the shop floor, no desk or table in the room, empty open floor in the center where a customer will stand, back wall with shelves of colorful parts boxes, pink neon sign shaped like a desk lamp icon with no letters, front door with a green OPEN neon sign on the left, dark purple walls, pink and cyan neon glow"
  },
  {
   "id": "guest_student_neutral",
@@ -1385,5 +1383,29 @@
   "pview": "side",
   "prompt": "quiet black mid tower PC case with a solid flat front panel, seen exactly from the side, flat side view, the side panel is solid metal, front panel edge on the right with power button and USB ports, small feet at the bottom, fills the canvas, no background",
   "vt": "flat orthographic side view"
+ },
+ {
+  "id": "title_bg",
+  "kind": "scene",
+  "w": 400,
+  "h": 224,
+  "prompt": "cozy small room at night with a neat desk setup, a monitor, a warm desk lamp, a PC tower and a few small props, soft purple and cyan neon glow, window with city lights far behind, calm and inviting, title screen background with empty space at the top"
+ },
+ {
+  "id": "app_icon",
+  "w": 128,
+  "h": 128,
+  "vt": "front view",
+  "prompt": "app icon, a cute small desk with a glowing monitor and a warm desk lamp on a rounded square purple background, bold simple shapes",
+  "full": true
+ },
+ {
+  "id": "room_desk_bg",
+  "kind": "scene",
+  "init": "room_bg_clean",
+  "strength": 200,
+  "w": 400,
+  "h": 256,
+  "prompt": "plain dark purple wall with subtle vertical wood panel lines and a thin cyan neon strip along the top edge, a long dark desk with a glowing pink front edge and three drawers below, no window, no objects on the desk, clean and simple"
  }
 ]
