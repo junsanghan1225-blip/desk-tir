@@ -1407,5 +1407,12 @@
   "w": 400,
   "h": 256,
   "prompt": "plain dark purple wall with subtle vertical wood panel lines and a thin cyan neon strip along the top edge, a long dark desk with a glowing pink front edge and three drawers below, no window, no objects on the desk, clean and simple"
+ },
+ {
+  "id": "counter_front",
+  "w": 400,
+  "h": 120,
+  "vt": "first person view from behind the counter, looking slightly down at the countertop",
+  "prompt": "only a wide shop countertop, seen from the shopkeeper side, a large deep flat dark walnut wood surface filling the whole width, far edge trimmed with a thin glowing cyan neon strip, a small service bell at the far left corner, a small card reader at the far right corner, empty in the middle, cool purple light reflections, nothing behind it"
  }
 ]

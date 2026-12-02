@@ -29,10 +29,10 @@ func enter() -> void:
 
 
 ## ---------- 가게 카운터 (의뢰 받기 · 건네주기 공통, 그림은 임시) ----------
-const COUNTER_Y := 190.0   # 카운터 윗면 높이
+const COUNTER_Y := 270.0   # 카운터 윗면 높이
 const DOOR := [70, 190, 270, 600]
 const STAND_X := 640.0     # 손님이 서는 자리 (가운데)
-const ON_COUNTER := [110, 190, 230, 350]   # 카운터 위에 올린 PC 자리 (손님 왼쪽)
+const ON_COUNTER := [110, 270, 230, 430]   # 카운터 위에 올린 PC 자리 (손님 왼쪽)
 
 
 ## 가짜 3D: 한 점(VP)으로 모이는 원근 방 + 매달린 전등 하나 + 어두운 가장자리
@@ -76,6 +76,11 @@ func draw_shop(sign := true) -> void:
 
 
 func draw_counter() -> void:   # 내 앞 카운터 윗면 (원근으로 멀수록 좁아짐) · 계산대
+	if DB._has("pixellab/counter_front"):   # 화면 아래를 가로지르는 넓은 카운터 그림 (손님은 그 건너편)
+		box([0, 0, 1280, COUNTER_Y - 120], Color8(22, 16, 40))
+		put("counter_front", [0, COUNTER_Y - 134, 1280, COUNTER_Y])
+		draw_register()
+		return
 	var far_l := Vector2(110, COUNTER_Y)
 	var far_r := Vector2(1170, COUNTER_Y)
 	poly([Vector2(-200, 0), Vector2(1480, 0), far_r, far_l], Color8(28, 20, 52))
@@ -87,7 +92,7 @@ func draw_counter() -> void:   # 내 앞 카운터 윗면 (원근으로 멀수�
 
 
 ## 계산대 (카운터 오른쪽 위, 정면): 작은 화면에 날짜 · 시각 · 이번 손님 예산
-const REG := [960, 196, 1220, 370]
+const REG := [960, 276, 1220, 450]
 func draw_register() -> void:
 	var r := REG
 	draw_ellipse(Vector2((r[0] + r[2]) / 2.0, r[1] + 2), 150, 14, Color(0, 0, 0, 0.45))   # 그림자
