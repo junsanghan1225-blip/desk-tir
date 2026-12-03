@@ -491,15 +491,55 @@ func draw_app(s: Array, r: Dictionary, t: float, show_fps := true) -> void:
 				var lbl := ("완료! " if p >= 1.0 else "%d%%  " % roundi(p * 100)) + Bench.value_text(r)
 				text(s[0] + 12, s[1] + 46, lbl, 22, GREEN if p >= 1.0 and r["ok"] else INK)
 		_:
-			for i in 4:   # 화상회의 4명
-				var tx: float = s[0] + 6 + (i % 2) * (sw - 12) / 2.0
-				var ty: float = s[1] + 6 + (i / 2) * (sh - 12) / 2.0
-				var tw: float = (sw - 12) / 2.0 - 4
-				var tht: float = (sh - 12) / 2.0 - 4
-				box([tx, ty, tx + tw, ty + tht], [Color8(46, 60, 120), Color8(60, 40, 100), Color8(40, 90, 100), Color8(90, 50, 90)][i])
-				var who: String = ["face_office_neutral", "face_writer_happy", "face_dev_neutral", "face_grad_happy"][i]   # 손님들 얼굴 그림을 웹캠 화면처럼
-				var bob := sin(t * 2.0 + i) * 1.5
-				put(who, [tx + 2, ty + bob, tx + tw - 2, ty + tht - 2 + bob])
+			draw_call(s, t)
+
+
+## 화상회의 앱: 어두운 바탕에 2x2 칸 · 사람은 실루엣 · 이름표 · 말하는 사람 초록 테두리 · 카메라 끈 사람은 이름만 · 아래 조작 막대
+func draw_call(s: Array, t: float) -> void:
+	var sw: float = s[2] - s[0]
+	var sh: float = s[3] - s[1]
+	box(s, Color8(18, 18, 21))
+	var bar: float = clampf(sh * 0.09, 8, 30)
+	box([s[0], s[1], s[2], s[1] + bar], Color8(34, 34, 38))   # 조작 막대: 마이크 · 카메라 · 화면공유 · 참가자 · 나가기
+	for k in 5:
+		circle(s[0] + sw / 2.0 + (k - 2) * bar * 1.3, s[1] + bar / 2.0, bar * 0.24, Color8(230, 70, 70) if k == 4 else Color8(150, 150, 160))
+	var names := ["나", "김 팀장", "이 대리", "박 주임"]
+	var skin := [Color8(96, 104, 120), Color8(120, 100, 90), Color8(84, 106, 100), Color8(0, 0, 0)]
+	var talk: int = [1, 2, 1, 0][int(t / 2.2) % 4]   # 말하는 사람이 바뀜
+	var tw: float = (sw - 12) / 2.0 - 4
+	var tht: float = (sh - bar - 12) / 2.0 - 4
+	var label := tht >= 60
+	for i in 4:
+		var tx: float = s[0] + 6 + (i % 2) * (tw + 4)
+		var ty: float = s[1] + bar + 6 + (1 - i / 2) * (tht + 4)   # 위 줄부터
+		var tile := [tx, ty, tx + tw, ty + tht]
+		box(tile, Color8(40, 40, 46) if i != 3 else Color8(30, 30, 34))
+		var cx: float = tx + tw / 2.0
+		if i == 3:   # 카메라 끔: 이름만 가운데
+			if label:
+				text(cx - text_w(names[i], 22) / 2.0, ty + tht / 2.0, names[i], 22, Color8(220, 220, 228))
+			else:
+				circle(cx, ty + tht / 2.0, tht * 0.2, Color8(70, 70, 80))
+		else:
+			var col: Color = skin[i]
+			var bob := sin(t * 1.7 + i * 2.0) * tht * 0.012
+			var u: float = min(tw, tht * 1.5)
+			var sh_pts := []   # 어깨: 아래가 잘린 반타원
+			for k in 17:
+				var a := PI * k / 16.0
+				sh_pts.append(Vector2(cx + cos(a) * u * 0.34, ty + sin(a) * tht * 0.36 + bob))
+			poly(sh_pts, col.darkened(0.3))
+			box([cx - u * 0.06, ty + tht * 0.3 + bob, cx + u * 0.06, ty + tht * 0.42 + bob], col.darkened(0.15))   # 목
+			circle(cx, ty + tht * 0.58 + bob, tht * 0.17, col)   # 머리
+		if label:   # 이름표 (왼쪽 아래) + 음소거면 빨간 점
+			var nm: String = names[i]
+			var w := text_w(nm, 22) + 12
+			box([tx + 4, ty + 4, tx + 4 + w, ty + 30], Color(0, 0, 0, 0.55))
+			text(tx + 10, ty + 17, nm, 22, Color8(235, 235, 240))
+			if i in [0, 3]:
+				circle(tx + w + 14, ty + 17, 5, Color8(230, 70, 70))
+		if i == talk:
+			outline(tile, Color8(90, 220, 120), 3)
 
 
 ## 확대 팝업 배경: 조립 화면의 진짜 그 자리(world)로 카메라가 다가간 모습. world가 화면 at에 오게 k배
