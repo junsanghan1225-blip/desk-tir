@@ -2059,8 +2059,12 @@ class Vesa extends Mode:
 class FPanel extends Mode:
 	## 케이스 앞면 가는 선 4개(POWER SW · RESET · HDD LED · POWER LED)를 보드 F_PANEL 핀 자리에 끌어 꽂기.
 	## 틀려도 꽂힘 → 전원 안 켜짐 · LED 안 들어옴으로 나타남. LED 선은 눌러서 +/- 뒤집기
-	const SLOTS := [[440, 450, 560, 486], [580, 450, 700, 486], [440, 394, 560, 430], [580, 394, 700, 430]]
-	const SILK := ["PLED+  -", "PWR SW", "HDD+  -", "RESET"]
+	const SLOTS := [[430, 450, 530, 486], [580, 450, 680, 486], [430, 394, 530, 430], [580, 394, 680, 430]]   # 핀 두 개씩 (간격 50)
+	const SILK := ["PLED", "PWR SW", "HDD", "RESET"]   # 보드에 인쇄된 흰 글씨
+	const PCB := [400, 365, 740, 545]
+	const WIRE_COL := {"PWR_SW": [Color8(235, 235, 235), Color8(30, 30, 34)], "RESET": [Color8(70, 130, 230), Color8(30, 30, 34)],
+		"HDD_LED": [Color8(220, 60, 60), Color8(235, 235, 235)], "PLED": [Color8(60, 190, 90), Color8(235, 235, 235)]}   # 실제 케이스 버튼선 피복 색 (+ 쪽이 색선)
+	const LABEL := {"PWR_SW": "POWER SW", "RESET": "RESET SW", "HDD_LED": "H.D.D LED", "PLED": "POWER LED"}
 	const BTN_DONE := [920, 84, 1160, 136]   # 늘어진 선 끝(왼쪽)과 안 겹치게 오른쪽
 	var flip := {}        # 아직 안 꽂은 LED 선의 +/- 방향
 	var grab := ""
@@ -2077,7 +2081,7 @@ class FPanel extends Mode:
 		grab = ""
 
 	func home(i: int) -> Array:   # 아래에 늘어진 선 끝
-		return [390 + i * 128, 180, 486 + i * 128, 216]
+		return [372 + i * 140, 180, 492 + i * 140, 222]
 
 	func wire_rect(w: String) -> Array:
 		if grab == w:
@@ -2125,29 +2129,59 @@ class FPanel extends Mode:
 				sfx("plug")
 				return
 
+	func housing(w: String) -> Array:   # 2핀 커넥터 몸통 (꽂히면 두 핀 위에)
+		var r := wire_rect(w)
+		var c := center(r)
+		return [c.x - 60, c.y - 21, c.x + 60, c.y + 21]
+
 	func draw() -> void:
 		var bp = m.modes["build"]
 		zoom_under(bp.center(bp.socket_rect("front")), 6.0, Vector2(570, 455), Vector2(170, 90))   # 보드 오른쪽 아래 F_PANEL 핀으로 다가감
 		text(390, 640, "전원 버튼선 (F_PANEL)", 33, PINK)
 		text(390, 600, "가는 선을 핀 이름에 맞춰 끌기 · LED는 눌러 +/- 뒤집기", 22, INK)
-
-		for i in 4:
+		box(PCB, Color8(20, 58, 42))   # 보드 기판
+		for k in 5:   # 기판 배선 무늬
+			line(Vector2(PCB[0], PCB[1] + 20 + k * 36), Vector2(PCB[0] + 30, PCB[1] + 34 + k * 36), Color8(30, 80, 58), 3)
+		box([418, 384, 742, 494], Color8(14, 14, 18))   # 핀 받침
+		var silk := Color8(225, 230, 225)
+		for col in 5:   # 2x5 핀: 위 줄 10번 자리는 비어 있음(방향 표시), 아래 9번은 +5V
+			for row in 2:
+				var x: float = [455.0, 505.0, 605.0, 655.0, 715.0][col]
+				var y := 468.0 if row == 0 else 412.0
+				if col == 4 and row == 0:
+					circle(x, y, 4, Color8(40, 40, 46))
+					continue
+				box([x - 8, y - 8, x + 8, y + 8], Color8(40, 36, 20))
+				box([x - 5, y - 5, x + 5, y + 5], Color8(220, 190, 90))
+		for i in 4:   # 인쇄 글씨: 위 줄은 핀 위, 아래 줄은 핀 아래
 			var r: Array = SLOTS[i]
-			box(r, Color8(24, 24, 30))
+			var ty: float = r[3] + 26 if i < 2 else r[1] - 14
+			text(r[0] + 6, ty, SILK[i], 18, silk)
+			if i in [0, 2]:
+				text(r[0] + 70, ty, "+  -", 18, silk)
+		for w in PCBuild.FP_WIRES:   # 선 먼저 (커넥터 뒤로)
+			var hb := housing(w)
+			var cols: Array = WIRE_COL[w]
+			var f: bool = (Game.pc.fpanel[w][1] if Game.pc.fpanel.has(w) else flip[w]) if w in flip else false
 			for k in 2:
-				box([r[0] + 24 + k * 50, r[1] + 10, r[0] + 46 + k * 50, r[3] - 10], Color8(210, 180, 90))   # 핀
-			text(r[0] + 6, r[3] + 20 if i < 2 else r[1] - 8, SILK[i], 16, Color8(230, 230, 240))   # 보드 글씨
+				var a := Vector2(hb[0] + 35 + k * 50, hb[1])
+				var col: Color = cols[k if not f else 1 - k]
+				var pts := []
+				for t in 17:
+					pts.append(a.bezier_interpolate(a + Vector2(0, -70), Vector2(980, 150 + k * 6), Vector2(1290, 150 + k * 6), t / 16.0))
+				polyline(pts, Color8(10, 10, 12), 5)
+				polyline(pts, col, 3)
 		for w in PCBuild.FP_WIRES:
-			var r := wire_rect(w)
-			var i := PCBuild.FP_WIRES.find(w)
-			var col: Color = [Color8(240, 240, 240), Color8(120, 200, 255), Color8(255, 210, 90), Color8(150, 240, 150)][i]
-			polyline([Vector2(center(home(i)).x, 90), Vector2(center(r).x, r[1])], col, 3)
-			box(r, Color8(30, 30, 36))
-			outline(r, col, 2)
-			text_c([r[0], r[1], r[2], r[3]], w.replace("_", " "), 16, col)
-			if w in flip:
+			var hb := housing(w)
+			box(hb, Color8(16, 16, 20))
+			outline(hb, Color8(70, 70, 80), 2)
+			for k in 2:
+				box([hb[0] + 31 + k * 50, hb[3] - 10, hb[0] + 39 + k * 50, hb[3] - 4], Color8(120, 120, 130))   # 핀 구멍 (핀 간격 50)
+			text_c([hb[0], hb[1] + 2, hb[2], hb[3] - 10], LABEL[w], 15, Color8(230, 230, 236))
+			if w in flip:   # ▲ = + 쪽 표시
 				var f: bool = Game.pc.fpanel[w][1] if Game.pc.fpanel.has(w) else flip[w]
-				text(r[2] - 16 if f else r[0] + 4, r[3] + 18, "+", 20, PINK)   # 선의 + 표시
+				var tx: float = hb[2] - 14 if f else hb[0] + 6
+				poly([Vector2(tx, hb[3] - 14), Vector2(tx + 8, hb[3] - 14), Vector2(tx + 4, hb[3] - 6)], Color8(240, 240, 240))
 		var n: int = Game.pc.fpanel.size()
 		button(BTN_DONE, "다 됐어요 (%d/4)" % n, GREEN if n == 4 else CYAN)
 
