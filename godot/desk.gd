@@ -619,6 +619,12 @@ func draw_side(r: Array, on: bool) -> void:
 	box([shroud[0], shroud[3] - 3 * sc, shroud[2], shroud[3]], Color.from_hsv(fmod(t * 0.1, 1.0), 0.7, 1.0, 0.9) if on and cid in ["case3", "case7"] else Color8(60, 54, 90))
 	if on:
 		box(g, Color.from_hsv(fmod(t * 0.08, 1.0), 0.6, 1.0, 0.08))
+	if pc.has("LCD"):   # 옆판 유리 안쪽에 크게 붙은 미니 LCD (덮개 위 가운데)
+		var lw: float = (g[2] - g[0]) * 0.72
+		var lx: float = (g[0] + g[2]) / 2.0 - lw / 2.0
+		var lr := [lx - 3 * sc, g[1] + sh + 6 * sc, lx + lw + 3 * sc, g[1] + sh + 6 * sc + lw * 9 / 16.0 + 6 * sc]
+		box(lr, Color8(20, 18, 26))
+		b.lcd_face([lr[0] + 3 * sc, lr[1] + 3 * sc, lr[2] - 3 * sc, lr[3] - 3 * sc], on)
 	put("side_" + cid if ResourceLoader.exists("res://resource/side_%s.png" % cid) else "side_case1", r)
 	poly([Vector2(g[0] + 8 * sc, g[3] - 6 * sc), Vector2(g[0] + 30 * sc, g[3] - 6 * sc), Vector2(g[0] + 80 * sc, g[1] + 6 * sc), Vector2(g[0] + 58 * sc, g[1] + 6 * sc)], Color(1, 1, 1, 0.06))   # 유리 반사
 	var pb := Vector2(r[0] + 175 * sc, r[3] - 23 * sc)

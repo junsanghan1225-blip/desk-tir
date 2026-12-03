@@ -313,6 +313,10 @@ func run() -> void:
 	tap(b.LCD_RECT)
 	check(Game.pc.lcd_pic == 1, "LCD 그림 바꾸기")
 	await shot("8z_case_lcd")
+	Game.pc.lcd_pic = 0
+	tap(b.BTN_SHOW)                            # 완성 모습: 옆판 유리에 크게 붙은 LCD
+	await shot("8z2_lcd_glass")
+	tap([0, 0, 100, 100])
 	Game.pc.remove("LCD")
 	Game.pc.chip = 1                           # CPU 뽑기: 성능 테스트를 돌리면 칩 등급이 드러남
 	main.modes["bench"].open()

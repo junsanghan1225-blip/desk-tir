@@ -784,7 +784,7 @@ func messy() -> Array:
 	return Game.pc.cables.keys().filter(func(c): return c != "front" and (not Game.pc.ties.has(c) or Game.pc.snarl.has(c)))
 
 
-## 케이스 미니 LCD: 오른쪽 아래(앞 팬 자리 아래)에 달고, 선을 보드 USB 단자에
+## 케이스 미니 LCD: 옆판 유리 안쪽에 크게 붙음 (사용자 결정). 조립 중엔 옆판을 연 상태라 오른쪽 아래 연결 상자만 보이고, 화면은 '완성 모습' · 책상 옆모습에
 const LCD_RECT := [806, 124, 894, 174]
 var lcd_t := 0       # 온도 · 그림 번갈아: 마지막으로 온도를 잰 시각
 var lcd_temp := ""
@@ -811,9 +811,17 @@ func draw_lcd() -> void:
 		var hb := usb_header()
 		outline(grow(hb, 3), Color(GOLD, 0.5 + 0.5 * sin(Time.get_ticks_msec() / 200.0)), 2)
 		circle(lcd_end().x, lcd_end().y, 6, GOLD)
-	if not pc.lcd_on:
+	lcd_face(r)
+	text(r[0], r[3] + 14, "옆판 LCD", 12, QUIET)
+
+
+## LCD 화면 내용: 꺼짐 = 검정, 켜짐 = 2.5초마다 온도 ↔ 고른 그림
+func lcd_face(r: Array, on := true) -> void:
+	var pc := Game.pc
+	if not pc.lcd_on or not on:
 		box(r, Color8(10, 10, 14))
 		return
+	var big: float = (r[2] - r[0]) / 88.0
 	var now := Time.get_ticks_msec()
 	if (now / 2500) % 2 == 1:   # 2.5초마다 온도 ↔ 그림
 		if now - lcd_t > 2500:
@@ -823,7 +831,7 @@ func draw_lcd() -> void:
 		box(r, Color8(12, 16, 30))
 		var ls := lcd_temp.split("\n")
 		for i in ls.size():
-			text(r[0] + 8, r[3] - 18 - i * 20, ls[i], 15, CYAN)
+			text(r[0] + 8 * big, r[3] - 18 * big - i * 20 * big, ls[i], int(15 * big), CYAN)
 	else:
 		put("lcd_" + PCBuild.LCD_PICS[pc.lcd_pic], r)
 
