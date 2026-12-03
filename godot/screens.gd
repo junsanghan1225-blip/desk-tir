@@ -701,13 +701,16 @@ class Pause extends Mode:
 		if req.has("repair"):
 			y = row(y, "수리비", "고장당 공임 %d만 + 부품값 따로" % Game.REPAIR_FEE, INK)
 		else:
-			y = row(y, "예산", "%d만 원  (남은 %d만)" % [req["budget"], Game.money_left()], INK if Game.money_left() >= 0 else PINK)
-		say(MEMO[0] + 30, y - 6, "손님이 한 말", 24, QUIET)
-		y -= 8
-		for line in Game.lines():
-			for ln in wrap_text("\"%s\"" % line, MEMO[2] - MEMO[0] - 80, small):
-				y -= small + 12
-				say(MEMO[0] + 30, y - 6, ln, small, INK)
+			var left_s := "남은 %d만" % Game.money_left()   # 남은 돈만 크게, 전체 예산은 옆에 작게
+			say(MEMO[0] + 30, y, "예산", 24, QUIET)
+			say(MEMO[0] + 170, y, left_s, big, INK if Game.money_left() >= 0 else PINK)
+			say(MEMO[0] + 182 + text_w(left_s, big), y, "/ %d만" % req["budget"], 24, QUIET)
+			y -= big + 21
+		if not dry:   # 조건과 손님 말 사이 가는 선
+			line(Vector2(MEMO[0] + 30, y + 12), Vector2(MEMO[2] - 30, y + 12), Color(QUIET, 0.4), 1.0)
+		for ln in wrap_text("\"%s\"" % " ".join(Game.lines()), MEMO[2] - MEMO[0] - 80, 22):   # 손님 말은 한 덩어리로 작게 (힌트라 남겨 둠)
+			y -= 22 + 10
+			say(MEMO[0] + 30, y - 6, ln, 22, QUIET)
 		return y - 6
 
 	func draw() -> void:
@@ -723,7 +726,7 @@ class Pause extends Mode:
 					break
 			dry = false
 			panel([MEMO[0], maxf(MEMO[1], end - 28), MEMO[2], MEMO[3]], true)
-			text(MEMO[0] + 30, MEMO[3] - 38, clip("의뢰 메모  ·  " + req["customer"], MEMO[2] - MEMO[0] - 60, 30), 30, PINK)
+			text(MEMO[0] + 30, MEMO[3] - 38, clip(req["customer"], MEMO[2] - MEMO[0] - 60, 30), 30, PINK)
 			memo(req)
 		frame("ui_panel", BAR_R)   # 하단 가로 바
 		for i in BUTTONS.size():
