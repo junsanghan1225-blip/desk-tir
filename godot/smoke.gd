@@ -435,6 +435,24 @@ func run() -> void:
 				break
 	check(desk.unplugged() == 0 and Game.cables.size() == devs.size(), "뒷면에서 손으로 다 꽂음")
 	await shot("7e_back_done")
+	var hub := {"id": "usb_hub", "layer": "desk", "x": 700, "y": Rules.DESK_Y, "z": 0}   # USB 허브: 허브 선을 PC USB에 → 허브 칸 켜짐
+	Game.placed.append(hub)
+	check(desk.back_ports().any(func(q): return q[0] == "HUB"), "허브 칸 생김")
+	var hi: int = desk.back_devices().find(hub)
+	var hz: Vector2 = desk.hub_port(0)
+	var htp: Vector2 = desk.tail_pos(hi)
+	desk.down(htp.x, htp.y, false)
+	desk.up(hz.x, hz.y)
+	check(not Rules.hub_live(Game.cables), "허브 선은 허브 칸엔 안 됨: " + desk.toast)
+	for q in desk.back_ports():
+		if q[0] == "USB" and not Game.cables.any(func(c): return c["type"] == "USB" and c["port"] == q[1]):
+			desk.down(htp.x, htp.y, false)
+			desk.up(q[2].x, q[2].y)
+			break
+	check(Rules.hub_live(Game.cables), "허브 켜짐: " + desk.toast)
+	await shot("7e1_usb_hub")
+	Game.placed.erase(hub)
+	Game.cables = Rules.prune(Game.cables, Game.placed, Game.pc)
 	tap(desk.BTN_FRONT)
 	check(not desk.back)
 	var ms: Dictionary = Game.placed.filter(func(p): return p["id"] == "mouse_gaming")[0]   # 무선 마우스: 동글 꽂은 뒤 마우스 버튼 3초 꾹

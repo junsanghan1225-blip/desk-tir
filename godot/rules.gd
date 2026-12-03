@@ -290,7 +290,16 @@ static func is_dongle(c: Dictionary) -> bool:
 
 ## 사라진 기기 · 없어진 포트(그래픽카드 교체 등)에 꽂힌 선은 뽑는다.
 static func prune(cables: Array, placed: Array, pc: PCBuild) -> Array:
-	return cables.filter(func(c): return placed.any(func(p): return is_same(p, c["dev"])) and c["port"] < port_count(c["type"], pc))
+	var hub := placed.any(func(p): return p["id"] == "usb_hub")
+	return cables.filter(func(c): return placed.any(func(p): return is_same(p, c["dev"])) and (c["port"] < HUB_PORTS and hub if c["type"] == "HUB" else c["port"] < port_count(c["type"], pc)))
+
+
+## USB 허브: 책상에 두고 허브 선을 PC USB에 꽂아야 허브 칸(HUB)이 살아남
+const HUB_PORTS := 4
+
+
+static func hub_live(cables: Array) -> bool:
+	return cables.any(func(c): return c["dev"]["id"] == "usb_hub" and c["type"] == "USB")
 
 
 static func _orient(p: Vector2, q: Vector2, r: Vector2) -> float:
@@ -317,7 +326,8 @@ static func crossings(cables: Array, placed: Array) -> int:
 ## [점수(10점 만점), 미연결 수, 꼬임 수]
 static func wiring_score(cables: Array, placed: Array) -> Array:
 	var devices := placed.filter(needs_cable)
-	var loose := devices.filter(func(p): return p.get("paired", true) == false or not cables.any(func(c): return is_same(c["dev"], p)))   # 페어링 안 한 무선 기기도 안 꽂은 셈
+	var live := hub_live(cables)
+	var loose := devices.filter(func(p): return p.get("paired", true) == false or not cables.any(func(c): return is_same(c["dev"], p) and (live or c["type"] != "HUB")))   # 꺼진 허브에 꽂은 것도 안 꽂은 셈   # 페어링 안 한 무선 기기도 안 꽂은 셈
 	var pen := 0
 	for p in loose:   # 안 꽂은 선 감점: 모니터는 화면이 안 나와서 크게
 		pen += WIRE_PEN_MONITOR if is_monitor(p["id"]) else WIRE_PEN

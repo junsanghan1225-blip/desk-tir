@@ -868,6 +868,7 @@ const GPU_PORTS := [Vector2(437, 297), Vector2(480, 297), Vector2(521, 297)]   #
 const MB_VIDEO := [["HDMI", Vector2(270, 452)], ["DP", Vector2(270, 421)]]     # 그래픽카드가 없을 때만 (내장 그래픽)
 const USB_PORTS := [Vector2(260, 555), Vector2(310, 555), Vector2(260, 527), Vector2(310, 527), Vector2(260, 389), Vector2(310, 389)]
 const AUDIO_PORTS := [Vector2(251, 358), Vector2(285, 358), Vector2(319, 358)]   # 초록 = 스피커 · 분홍 = 마이크 · 파랑 = 라인 입력 (Rules.jack_of)
+const HUB_BOX := [24, 296, 164, 352]   # 뒷면 화면 왼쪽 빈 곳: 책상 위 USB 허브 (선은 뒷면 USB로)
 const TAIL_X := 860.0     # 안 꽂은 선 끝이 놓이는 자리 (오른쪽, 책상 쪽에서 늘어짐)
 const TAIL_TOP := 400.0
 const TAIL_GAP := 46.0
@@ -890,7 +891,27 @@ func back_ports() -> Array:
 		out.append(["USB", i, USB_PORTS[i]])
 	for i in AUDIO_PORTS.size():
 		out.append(["AUDIO", i, AUDIO_PORTS[i]])
+	if Game.placed.any(func(p): return p["id"] == "usb_hub"):
+		for i in Rules.HUB_PORTS:
+			out.append(["HUB", i, hub_port(i)])
 	return out
+
+
+func hub_port(i: int) -> Vector2:
+	return Vector2(HUB_BOX[0] + 25 + i * 30, HUB_BOX[1] + 22)
+
+
+func draw_hub() -> void:
+	if not Game.placed.any(func(p): return p["id"] == "usb_hub"):
+		return
+	var live := Rules.hub_live(Game.cables)
+	box(HUB_BOX, Color8(34, 32, 44))
+	outline(HUB_BOX, CYAN if live else DIM, 2)
+	text(HUB_BOX[0], HUB_BOX[3] + 18, "USB 허브" + ("" if live else " (꺼짐)"), 18, CYAN if live else QUIET)
+	for i in Rules.HUB_PORTS:
+		var q := hub_port(i)
+		box([q.x - 11, q.y - 6, q.x + 11, q.y + 6], Color8(46, 230, 214) if live else Color8(80, 80, 96))
+		box([q.x - 7, q.y - 2, q.x + 7, q.y + 2], Color8(20, 20, 26))
 
 
 func port_xy(c: Dictionary) -> Vector2:
@@ -999,7 +1020,13 @@ func back_up(x: float, y: float) -> void:
 			toast = "보드 단자는 막혀 있어요. 모니터는 그래픽카드 단자에"
 			sfx("error")
 		return   # 빈 곳에 놓으면 선은 다시 늘어짐
-	if near[0] != need and not (need in video and near[0] in video):
+	if p["id"] == "usb_hub" and near[0] == "HUB":
+		toast = "허브 선은 PC 뒷면 USB에"
+		sfx("error")
+		return
+	if need == "USB" and near[0] == "HUB":   # USB 기기는 허브 칸에도
+		pass
+	elif near[0] != need and not (need in video and near[0] in video):
 		toast = {"HDMI": "모니터 선은 그래픽카드 단자에", "DP": "모니터 선은 그래픽카드 단자에", "USB": "USB 선은 USB 단자(파란 칸)에", "AUDIO": "오디오 선은 동그란 단자에"}[need]
 		sfx("error")
 		return
@@ -1042,6 +1069,7 @@ func draw_back() -> void:
 	dg.lifted = not bheld.is_empty() and bheld[0] == "monitor"
 	dg.draw_back()
 	dg.lifted = false
+	draw_hub()
 	box([770, 60, 1280, 640], BG)   # 진단용 설명 자리 → 선 끝 자리
 	text(790, 610, "PC 뒷면", 24, PINK)
 	text(790, 576, "선 끝을 끌어 맞는 단자에 꽂기", 22, INK)

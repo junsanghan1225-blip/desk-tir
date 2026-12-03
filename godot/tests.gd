@@ -382,6 +382,14 @@ func _initialize() -> void:
 	var mpair := {"id": "mouse_gaming", "paired": false}
 	ok(Rules.wiring_score([{"dev": mpair, "type": "USB", "port": 0}], [mpair])[1] == 1, "페어링 안 한 무선 마우스 = 안 꽂은 셈")
 
+	# --- USB 허브 ---
+	var hubp := {"id": "usb_hub"}
+	var kbh := {"id": "keyboard"}
+	var on_hub := [{"dev": kbh, "type": "HUB", "port": 0}]
+	ok(Rules.wiring_score(on_hub, [hubp, kbh])[1] == 2, "허브 선 안 꽂으면 허브에 꽂은 키보드도 안 됨")
+	ok(Rules.wiring_score(on_hub + [{"dev": hubp, "type": "USB", "port": 0}], [hubp, kbh])[1] == 0, "허브 켜지면 다 됨")
+	ok(Rules.prune(on_hub, [kbh], PCBuild.full()).is_empty(), "허브 치우면 허브 선도 뽑힘")
+
 	# --- F_PANEL: 틀려도 꽂히고 증상으로 ---
 	var fpc := PCBuild.full()
 	ok(fpc.power_pins() and fpc.led_bad() == 0, "자동(예전 저장)은 다 맞게")
