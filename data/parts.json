@@ -67,5 +67,6 @@
   {"id": "fan1", "type": "FAN", "name": "기본 케이스 팬", "price": 1, "perf": 0, "noise": 2, "tags": ["minimal"], "desc": "120mm 기본 팬. 바람 방향(흡기 · 배기)을 맞게 달면 속이 시원해져요.", "godot": true},
   {"id": "fan2", "type": "FAN", "name": "저소음 케이스 팬", "price": 2, "perf": 0, "noise": 0, "tags": ["cozy", "focus"], "desc": "천천히 도는 조용한 120mm 팬. 소음이 거의 안 늘어요.", "godot": true},
   {"id": "fan3", "type": "FAN", "name": "RGB 케이스 팬", "price": 3, "perf": 0, "noise": 2, "tags": ["gamer"], "desc": "무지개 빛 120mm 팬. 게이머 손님 분위기에 딱.", "godot": true},
+  {"id": "gpu10", "type": "GPU", "name": "보급 상위 GPU 8GB", "price": 65, "perf": 5, "watt": 150, "dp": 3, "length": 240, "pcie": 1, "fps": 135, "vram": 8, "enc": true, "look": "gpu2", "tags": [], "desc": "슬림 GPU와 중급 GPU 사이. 1080p 게임은 넉넉하지만 그래픽 메모리가 8GB예요.", "godot": true},
   {"id": "brace1", "type": "BRACE", "name": "그래픽카드 지지대", "price": 1, "perf": 0, "tags": ["minimal"], "desc": "긴 그래픽카드(300mm 이상)가 처지지 않게 받치는 기둥. 누르고 있으면 올라가요, 카드 밑에 딱 닿을 때 떼기.", "godot": true}
 ]
