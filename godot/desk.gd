@@ -219,7 +219,8 @@ func preview_rect(id: String, t: Dictionary) -> Array:
 
 func chip_rect(p: Dictionary, k: int) -> Array:
 	var r := shown_rect(p)
-	var x: float = (r[0] + r[2]) / 2.0 - Rules.COLORS * 20 + k * 40
+	var x0: float = clampf((r[0] + r[2]) / 2.0 - Rules.COLORS * 20, SHOP_W + 6, 1274 - Rules.COLORS * 40)   # 화면 · 창고 칸 밖으로 안 나가게
+	var x: float = x0 + k * 40
 	var y: float = min(r[3] + 8, 610)
 	return [x, y, x + 36, y + 36]
 
@@ -566,7 +567,8 @@ func draw_pc() -> void:
 	var r := PC_RECT
 	if not pc.has("CASE"):
 		put("case_empty", [r[0] - 30, r[1], r[2], r[3] + 50])
-		text(r[0] - 20, r[3] + 66, "노트북 사용 중" if Game.computer() != pc else "PC 조립 필요", 16, CYAN)
+		var label := "노트북 사용 중" if Game.computer() != pc else "PC 조립 필요"
+		text(minf((r[0] + r[2] - 30) / 2.0 - text_w(label, 16) / 2.0, 1272 - text_w(label, 16)), r[3] + 66, label, 16, CYAN)   # 화면 오른쪽 끝을 넘지 않게
 		return
 	var cid: String = pc.parts["CASE"]
 	var t := Time.get_ticks_msec() / 1000.0
@@ -601,8 +603,7 @@ func draw_side(r: Array, on: bool) -> void:
 	m.draw_set_transform(Vector2(g[0] - ca[0] * k, (H - g[3]) - (H - ca[3]) * k), 0.0, Vector2(k, k))
 	if pc.has("MB"):
 		b.draw_board()
-		b.draw_parts()
-		b.draw_cables()
+		b.draw_inside()
 	m.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if cid in ["case3", "case4", "case7"]:
 		for i in 3:   # 앞쪽 흡기 팬

@@ -693,11 +693,6 @@ func draw_parts() -> void:
 			for e in [[rr[1] - 2, -1.0], [rr[3] + 2, 1.0]]:
 				var y0: float = e[0]
 				box([rr[0] - (5 if open else 1), y0 - 4 + (e[1] * 4 if open else 0.0), rr[2] + (5 if open else 1), y0 + 4 + (e[1] * 4 if open else 0.0)], Color8(232, 230, 240) if not open else Color8(190, 188, 200))
-	if pc.has("GPU"):
-		put("inb_" + DB.look(pc.parts["GPU"]), shifted(gpu_rect(), Vector2(0, lift("GPU"))))
-		for i in pc.spec("GPU")["pcie"]:
-			box(socket_rect("pcie%d" % i), Color8(20, 20, 28))
-			outline(socket_rect("pcie%d" % i), Color8(90, 90, 100))
 	if not pc.has("PSU"):
 		outline(PSU_BAY, DIM)
 		text(PSU_BAY[0] + 60, 140, "파워 자리", 16, DIM)
@@ -713,6 +708,25 @@ func draw_parts() -> void:
 		box(r, Color8(60, 50, 100) if on else DARK)
 		outline(r, CYAN if c in pc.cable_targets() and not on and not Game.repairing() else DIM)
 		text(r[0] + 4, (r[1] + r[3]) / 2.0, CABLE_NAMES[c], 11, INK if on else QUIET if c in pc.cable_targets() else Color(1, 1, 1, 0.25))   # 지금 필요 없는 선은 흐리게
+
+
+## 보드 위 부품 + 선. 그래픽카드는 선 위에 (선은 카드 뒤로 지나가고, 카드 전원선 · 커넥터만 카드 앞)
+func draw_inside() -> void:
+	draw_parts()
+	draw_cables()
+	draw_gpu()
+	draw_cables(true)
+
+
+## 그래픽카드는 보드 위로 튀어나와 있어서 전원선 · 버튼선보다 앞에 그린다 (선은 카드 뒤로 지나감)
+func draw_gpu() -> void:
+	var pc := Game.pc
+	if not pc.has("GPU"):
+		return
+	put("inb_" + DB.look(pc.parts["GPU"]), shifted(gpu_rect(), Vector2(0, lift("GPU"))))
+	for i in pc.spec("GPU")["pcie"]:
+		box(socket_rect("pcie%d" % i), Color8(20, 20, 28))
+		outline(socket_rect("pcie%d" % i), Color8(90, 90, 100))
 
 
 ## 선 정리: 꽂았지만 아직 정리 안 한(또는 꼬인) 전원선 (버튼선은 가늘어서 제외)
@@ -806,28 +820,47 @@ func cable_start(c: String) -> Vector2:
 	return Vector2((r[0] + r[2]) / 2.0, r[3]) if c == "front" else Vector2(r[0] + text_w(CABLE_NAMES[c], 22) + 24, (r[1] + r[3]) / 2.0)   # 이름 글자 바로 오른쪽 플러그에서 출발
 
 
-func draw_cables() -> void:
+func draw_cables(front := false) -> void:   # front = 그래픽카드 다음: 카드 전원선 · 꺾인 점 · 커넥터 (나머지 선은 카드 뒤)
 	var pc := Game.pc
-	box(FRONT_SRC, Color8(60, 50, 100) if pc.cables.has("front") else DARK)   # 케이스 앞면 전원 버튼선 출발점
-	outline(FRONT_SRC, CYAN if "front" in pc.cable_targets() and not Game.repairing() else DIM)
-	text(FRONT_SRC[0] + 4, 98, "버튼선", 11)
-	for c in pc.cables:   # 파워 포트 → 오른쪽 통로 → 소켓 높이 → 소켓 (실제 선 정리처럼, 모서리는 둥글게)
+	if not front:
+		draw_cable_lines(false)
+		return
+	draw_cable_lines(true)
+	for c in pc.cables:
 		var r := socket_rect(c)
 		var a := cable_start(c)
-		var b := center(r)
-		var lane: float = mb_rect()[2] + 24 + CABLE_NAMES.keys().find(c) * 9
-		var d := out_dir(c) * lift(c)   # 반쯤 꽂혔으면 커넥터가 빠져나와 있음
-		if c != "front":   # 전원선: 꺾인 점을 따라 (점은 잡을 수 있게 작게 표시)
+		var d := out_dir(c) * lift(c)
+		if c != "front":
 			var pts := cable_pts(c)
-			real_cable(c, pts)
 			for q in pts.slice(1, pts.size() - 1):
 				circle(q.x, q.y, 5, PINK if pc.snarl.has(c) else Color8(150, 146, 170))
-		else:
-			real_cable(c, [a, Vector2(lane, a.y), Vector2(lane, b.y + d.y), b + d])
 		plug(shifted(r, d), c)
 		if c != "front":
 			var pr := psu_port(c)
 			plug([a.x - 14, pr[1] + 3, a.x, pr[3] - 3], "psu")   # 모듈러 파워 쪽 플러그
+
+
+func draw_cable_lines(gpu_power: bool) -> void:
+	var pc := Game.pc
+	if gpu_power:
+		for c in pc.cables:
+			if c.begins_with("pcie"):
+				real_cable(c, cable_pts(c))
+		return
+	box(FRONT_SRC, Color8(60, 50, 100) if pc.cables.has("front") else DARK)   # 케이스 앞면 전원 버튼선 출발점
+	outline(FRONT_SRC, CYAN if "front" in pc.cable_targets() and not Game.repairing() else DIM)
+	text(FRONT_SRC[0] + 4, 98, "버튼선", 11)
+	for c in pc.cables:   # 파워 포트 → 오른쪽 통로 → 소켓 높이 → 소켓 (실제 선 정리처럼, 모서리는 둥글게)
+		if c.begins_with("pcie"):
+			continue
+		var a := cable_start(c)
+		var b := center(socket_rect(c))
+		var lane: float = mb_rect()[2] + 24 + CABLE_NAMES.keys().find(c) * 9
+		var d := out_dir(c) * lift(c)   # 반쯤 꽂혔으면 커넥터가 빠져나와 있음
+		if c != "front":   # 전원선: 꺾인 점을 따라 (점은 잡을 수 있게 draw_cables(true)가 작게 표시)
+			real_cable(c, cable_pts(c))
+		else:
+			real_cable(c, [a, Vector2(lane, a.y), Vector2(lane, b.y + d.y), b + d])
 
 
 ## 실제 선처럼: 24핀은 굵은 검은 슬리브, 8핀은 노랑 · 검정 가닥, 버튼선은 가는 색선 다발. 모서리는 둥글게.
@@ -1109,8 +1142,7 @@ func draw() -> void:
 	draw_case()
 	if Game.pc.has("CASE"):
 		draw_board()
-		draw_parts()
-		draw_cables()
+		draw_inside()
 		if Game.repairing():
 			draw_repair_bits()
 			draw_smoke()

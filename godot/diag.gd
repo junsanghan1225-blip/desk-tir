@@ -332,8 +332,7 @@ func draw_front() -> void:
 			dust_on(Vector2(850, fy), 34)
 	if pc.has("MB"):
 		b.draw_board()
-		b.draw_parts()
-		b.draw_cables()
+		b.draw_inside()
 		if pc.has("COOLER"):
 			var cc: Vector2 = b.center(b.cooler_rect())
 			if running and not faults().has("cpu_fan"):
