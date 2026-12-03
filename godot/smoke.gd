@@ -268,13 +268,11 @@ func run() -> void:
 	check(b.post[0] == 3 and "SSD" in b.post[1], "나사 안 조이면 SSD 들뜸: %s" % [b.post])
 	await screw_all(b)
 	check(Game.pc.loose().is_empty(), "나사 다 조임 %s %s" % [Game.pc.screws, b.screw_points()])
-	check(Game.skill.get("SSD", 0) == 1, "직접 다 조이면 숙련 +1: %s" % [Game.skill])
-	Game.skill["SSD"] = Game.SKILL_AT   # 숙련: 손에 익은 자리는 다시 끼우면 바로 조여짐
-	Game.pc.remove("SSD")
+	Game.pc.remove("SSD")                      # 다시 끼우면 나사는 또 직접 (자동 조임 없음)
 	Game.pc.place("ssd1")
 	b.auto_screw("ssd1")
-	check(Game.pc.loose().is_empty() and "익숙한" in b.toast, "숙련이면 나사 자동: %s" % [Game.pc.screws])
-	await shot("8k_skill_auto")
+	check(not Game.pc.loose().is_empty(), "다시 끼우면 나사 풀린 채: %s" % [Game.pc.screws])
+	await screw_all(b)
 	check(not b.messy().is_empty() and not Game.pc.tidy(), "꽂은 선은 처음엔 엉켜 있음")
 	await shot("8l_cable_messy")
 	var c0: String = b.messy()[0]              # 선 정리: 선 아무 데나 잡아 끌면 그 자리가 꺾임

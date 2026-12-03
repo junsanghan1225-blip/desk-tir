@@ -19,7 +19,7 @@ static var order_index := 0
 static var used := []          # 중고 창고: {id, cond(실제 상태 %), paid, known, note}
 static var bought := {}        # 오늘 중고 장터에서 산 매물 키 -> true
 static var dex := {}           # 도감: "p:부품id" · "f:고장" -> true
-static var skill := {}         # 숙련: 자리(MB·COOLER·GPU·SSD·PSU) -> 직접 다 조인 횟수. SKILL_AT번이면 다음부터 나사 자동
+static var skill := {}         # 예전 저장 호환용 (숙련 자동 조임은 2026-12-03 없앰)
 const SKILL_AT := 3
 ## 숨은 고장: 수리 PC에 손님이 말 안 한 고장이 하나 더 있을 때가 있다. 고치면 손님에게 전화로 추가 수리비를 청함 (받아 줄 수도, 거절할 수도)
 const HIDDEN_CHANCE := 50

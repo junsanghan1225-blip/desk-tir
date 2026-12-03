@@ -177,9 +177,6 @@ func use_tool(x: float, y: float) -> bool:
 			toast = ("%s 나사 조임 (%d/%d)" if on else "%s 나사 풀림 (%d/%d)") % [TYPE_NAMES[s[0]], pc.tight(s[0]), PCBuild.SCREWS[s[0]]]
 			if on and fresh.has(s[0]) and pc.tight(s[0]) == PCBuild.SCREWS[s[0]]:
 				fresh.erase(s[0])
-				Game.skill[s[0]] = Game.skill.get(s[0], 0) + 1
-				if Game.skill[s[0]] == Game.SKILL_AT:
-					toast = "%s 나사가 손에 익었어요! 다음부터는 끼우면 바로 조여져요" % TYPE_NAMES[s[0]]
 			post = []
 			return true
 		toast = "나사(동그라미)를 눌러 조여요"
@@ -550,11 +547,7 @@ func auto_screw(pid: String) -> void:
 	var t: String = DB.PARTS[pid]["type"]
 	if not Game.pc.screws.has(t):
 		return
-	if Game.skill.get(t, 0) >= Game.SKILL_AT:
-		Game.pc.screws[t].fill(true)
-		toast = "익숙한 손놀림으로 %s 나사를 바로 조였어요" % TYPE_NAMES[t]
-	else:
-		fresh[t] = true
+	fresh[t] = true   # 나사는 매번 직접 조임 (숙련 자동 조임 없앰, 2026-12-03 사용자 결정)
 
 
 ## 끼운 직후엔 반쯤 걸쳐 있음 → 눌러야 딸깍 (RAM · 그래픽카드 · M.2)
