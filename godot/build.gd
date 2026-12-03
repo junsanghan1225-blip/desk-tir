@@ -2,8 +2,8 @@ extends Mode
 ## PC 조립 (케이스 옆판을 연 시점): 재고에서 부품을 끌어 제자리에 꽂고, 전원선을 끌어 소켓에 꽂는다.
 ## 끄는 동안 갈 자리가 하늘색(가능) / 분홍(불가 + 이유). 두 번 누르기(우클릭) = 빼기.
 
-const ORDER := ["CASE", "MB", "CPU", "COOLER", "RAM", "SSD", "GPU", "PSU", "FAN"]
-const TYPE_NAMES := {"CASE": "케이스", "MB": "메인보드", "CPU": "CPU", "COOLER": "쿨러", "RAM": "RAM", "SSD": "M.2 SSD", "GPU": "그래픽카드", "PSU": "파워", "FAN": "케이스 팬"}
+const ORDER := ["CASE", "MB", "CPU", "COOLER", "RAM", "SSD", "GPU", "PSU", "FAN", "BRACE"]
+const TYPE_NAMES := {"CASE": "케이스", "MB": "메인보드", "CPU": "CPU", "COOLER": "쿨러", "RAM": "RAM", "SSD": "M.2 SSD", "GPU": "그래픽카드", "PSU": "파워", "FAN": "케이스 팬", "BRACE": "지지대"}
 const CABLE_NAMES := {"24pin": "메인 24핀", "cpu8": "CPU 8핀", "pcie0": "GPU 8핀 #1", "pcie1": "GPU 8핀 #2", "front": "전원 버튼선"}
 const PSU_CABLES := ["24pin", "cpu8", "pcie0", "pcie1"]
 const FRONT_SRC := [820, 84, 890, 112]   # 케이스 앞면 버튼에서 나오는 선
@@ -22,7 +22,7 @@ const BTN_PREV := [14, 70, 64, 100]
 const BTN_NEXT := [206, 70, 256, 100]
 const PASTE_ROW := [10, 570, 260, 600]   # 서멀 구리스: 항상 있는 도구
 const BTN_DRIVER := [10, 6, 260, 62]    # 도구: 드라이버(나사 조이기 · 풀기)
-const MARGIN := {"CASE": 0, "MB": 0, "CPU": 20, "COOLER": 10, "SSD": 16, "GPU": 16, "PSU": 16}
+const MARGIN := {"CASE": 0, "MB": 0, "CPU": 20, "COOLER": 10, "SSD": 16, "GPU": 16, "PSU": 16, "BRACE": 24}
 
 var held: Array = []   # ["part", id] | ["cable", 이름] | ["out", …]
 var toast := ""
@@ -117,6 +117,7 @@ func zone(t: String) -> Array:
 		"COOLER": return cooler_rect()
 		"SSD": return ssd_rect()
 		"GPU": return gpu_rect()
+		"BRACE": return brace_rect()
 	return PSU_BAY
 
 
@@ -225,7 +226,7 @@ func placed_at(x: float, y: float) -> Array:
 	for i in PCBuild.FAN_SLOTS.size():
 		if pc.has("FAN%d" % i) and inside(x, y, grow(fan_slot(i), 6)):
 			return ["FAN%d" % i, -1]
-	for slot in ["COOLER", "CPU", "SSD", "GPU", "PSU", "MB", "CASE"]:
+	for slot in ["BRACE", "COOLER", "CPU", "SSD", "GPU", "PSU", "MB", "CASE"]:
 		if pc.has(slot) and inside(x, y, zone(slot)):
 			return [slot, -1]
 	return []
@@ -365,6 +366,8 @@ func down(x: float, y: float, right: bool) -> void:
 		return
 	if right:   # 두 번 누르기(우클릭) = 바로 빼기
 		take_out(hit)
+	elif tool == "" and hit[0] == "BRACE":   # 지지대: 누르고 있으면 바닥부터 올라감, 떼면 멈춤 (재고 쪽으로 끌면 빼기)
+		held = ["brace", Time.get_ticks_msec()]
 	elif tool == "":   # 끌어서 재고 쪽에 놓으면 빼기 (실수로 조립이 풀리지 않게 놓는 곳이 정해짐)
 		held = ["out", hit[0], hit[1]]
 
@@ -442,6 +445,19 @@ func up(x: float, y: float) -> void:
 		else:
 			toast = "깔끔해요 (남은 선 %d개)" % n
 			sfx("click")
+		return
+	if h[0] == "brace":
+		if x < INV_W:
+			take_out(["BRACE", -1])
+			return
+		pc.brace_h = brace_now(h[1])
+		if pc.brace_ok():
+			toast = "딱! 카드 밑에 꼭 맞게 받쳤어요"
+			sfx("latch")
+			m.shake(2.0, 80)
+		else:
+			toast = ("카드와 틈이 있어요" if pc.brace_h < PCBuild.BRACE_OK[0] else "너무 높아 카드를 밀어 올려요") + " → 다시 누르면 바닥부터"
+			sfx("error")
 		return
 	if h[0] == "out":
 		if x < INV_W:
@@ -623,6 +639,8 @@ func next_step() -> Array:
 		var left := pc.cable_targets().filter(func(c): return not pc.cables.has(c))
 		if not left.is_empty() and not Game.repairing():   # 수리: 빠진 선은 직접 찾기
 			n = ["선 꽂기: " + CABLE_NAMES[left[0]], psu_port(left[0]), ""]
+		elif pc.needs_brace() and not pc.brace_ok() and not Game.repairing():
+			n = ["긴 그래픽카드: 지지대를 꾹 눌러 카드 밑까지" if pc.has("BRACE") else "긴 그래픽카드: 지지대로 받치기", brace_rect(), "" if pc.has("BRACE") else "BRACE"]
 		elif not pc.loose().is_empty():
 			n = ["나사 조이기: " + TYPE_NAMES[pc.loose()[0]], zone(pc.loose()[0]), "driver"]
 		else:
@@ -736,7 +754,8 @@ func draw_gpu() -> void:
 	var pc := Game.pc
 	if not pc.has("GPU"):
 		return
-	put("inb_" + DB.look(pc.parts["GPU"]), shifted(gpu_rect(), Vector2(0, lift("GPU"))))
+	draw_brace()
+	put("inb_" + DB.look(pc.parts["GPU"]), shifted(gpu_rect(), Vector2(0, lift("GPU") + gpu_sag())))
 	for i in pc.spec("GPU")["pcie"]:
 		box(socket_rect("pcie%d" % i), Color8(20, 20, 28))
 		outline(socket_rect("pcie%d" % i), Color8(90, 90, 100))
@@ -745,6 +764,50 @@ func draw_gpu() -> void:
 ## 선 정리: 꽂았지만 아직 정리 안 한(또는 꼬인) 전원선 (버튼선은 가늘어서 제외)
 func messy() -> Array:
 	return Game.pc.cables.keys().filter(func(c): return c != "front" and (not Game.pc.ties.has(c) or Game.pc.snarl.has(c)))
+
+
+## 그래픽카드 지지대: 카드 끝 쪽 아래, 케이스 바닥(파워 덮개)에서 올라오는 기둥
+const BRACE_MS := 2000.0   # 바닥 → 끝까지 걸리는 시간
+
+
+func brace_rect() -> Array:
+	var g := gpu_rect()
+	return [g[2] - 52, 84, g[2] - 30, g[1]]
+
+
+## 기둥 꼭대기 높이 (brace_h 1 = 카드 밑보다 조금 더 위)
+func brace_top(h: float) -> float:
+	return 84 + h * (gpu_rect()[1] - 84) / 0.8
+
+
+func brace_now(t0: int) -> float:
+	return minf(1.0, (Time.get_ticks_msec() - t0) / BRACE_MS)
+
+
+func draw_brace() -> void:
+	var pc := Game.pc
+	if not pc.has("BRACE"):
+		return
+	var h: float = brace_now(held[1]) if held.size() == 2 and held[0] == "brace" else pc.brace_h
+	var r := brace_rect()
+	var top := brace_top(h)
+	box([r[0] + 7, 84, r[2] - 7, top], Color8(150, 150, 166))   # 기둥
+	box([r[0] - 4, 84, r[2] + 4, 94], Color8(110, 110, 126))     # 받침
+	box([r[0], top - 6, r[2], top], Color8(200, 200, 214))       # 머리
+	if pc.needs_brace() and not pc.brace_ok() and held.is_empty():
+		text(r[0] - 10, top + 16, "처짐!" if h < PCBuild.BRACE_OK[0] else "밀림!", 13, PINK)
+
+
+## 그래픽카드가 처지거나(안 받침) 밀려 올라간(너무 높음) 만큼
+func gpu_sag() -> float:
+	var pc := Game.pc
+	if not pc.has("GPU"):
+		return 0.0
+	var h: float = brace_now(held[1]) if held.size() == 2 and held[0] == "brace" else pc.brace_h
+	var push := maxf(0.0, brace_top(h) - gpu_rect()[1]) if pc.has("BRACE") else 0.0
+	if push > 0:
+		return push
+	return -6.0 if pc.needs_brace() and not pc.brace_ok() else 0.0
 
 
 ## 케이스 팬 빈 자리: 0 앞(오른쪽, 기본 팬 아래) · 1 위(윗면, 얇게 옆모습) · 2 뒤(왼쪽, 얇게 옆모습)

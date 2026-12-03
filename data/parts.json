@@ -66,5 +66,6 @@
   {"id": "case8", "type": "CASE", "name": "방음 케이스", "price": 12, "perf": 0, "mb_max": "ATX", "gpu_max": 330, "cooler_max": 165, "airflow": 1, "quiet": 4, "look": "case2", "tags": ["minimal", "focus"], "desc": "흡음재를 덧댄 케이스. 소음 -4dB, 대신 더워요.", "godot": true},
   {"id": "fan1", "type": "FAN", "name": "기본 케이스 팬", "price": 1, "perf": 0, "noise": 2, "tags": ["minimal"], "desc": "120mm 기본 팬. 바람 방향(흡기 · 배기)을 맞게 달면 속이 시원해져요.", "godot": true},
   {"id": "fan2", "type": "FAN", "name": "저소음 케이스 팬", "price": 2, "perf": 0, "noise": 0, "tags": ["cozy", "focus"], "desc": "천천히 도는 조용한 120mm 팬. 소음이 거의 안 늘어요.", "godot": true},
-  {"id": "fan3", "type": "FAN", "name": "RGB 케이스 팬", "price": 3, "perf": 0, "noise": 2, "tags": ["gamer"], "desc": "무지개 빛 120mm 팬. 게이머 손님 분위기에 딱.", "godot": true}
+  {"id": "fan3", "type": "FAN", "name": "RGB 케이스 팬", "price": 3, "perf": 0, "noise": 2, "tags": ["gamer"], "desc": "무지개 빛 120mm 팬. 게이머 손님 분위기에 딱.", "godot": true},
+  {"id": "brace1", "type": "BRACE", "name": "그래픽카드 지지대", "price": 1, "perf": 0, "tags": ["minimal"], "desc": "긴 그래픽카드(300mm 이상)가 처지지 않게 받치는 기둥. 누르고 있으면 올라가요, 카드 밑에 딱 닿을 때 떼기.", "godot": true}
 ]

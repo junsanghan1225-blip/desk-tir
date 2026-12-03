@@ -45,6 +45,12 @@ func _initialize() -> void:
 	var t_bad: int = Bench.run(Bench.parts_of(fan_pc), {"kind": "code", "sec": 60})["cpu_temp"]
 	ok(fan_pc.fan_score() == -2 and t_ok == b_mid["cpu_temp"] - 8 and t_bad == b_mid["cpu_temp"] + 8 and "이미 팬" in fan_pc.check("fan3", 0), "케이스 팬 방향: 맞으면 시원 · 거꾸로면 뜨거움")
 	ok(fan_pc.blockers("CASE").has("FAN") and fan_pc.remove("FAN0") == ["fan1"] and not fan_pc.fan_in.has("FAN0"), "팬 빼기")
+	var long_pc := PCBuild.full({"gpu": "gpu3", "case": "case4", "psu": "psu4"})
+	ok(long_pc.needs_brace() and not PCBuild.full().needs_brace() and long_pc.check("brace1") == "", "긴 카드(300mm+)는 지지대 필요")
+	long_pc.place("brace1"); long_pc.brace_h = 0.5
+	ok(not long_pc.brace_ok() and long_pc.blockers("GPU").has("BRACE"), "지지대 낮음 = 처짐, 카드 빼기 전에 지지대부터")
+	long_pc.brace_h = 0.8
+	ok(long_pc.brace_ok(), "지지대 딱")
 	var oc_pc := PCBuild.full()
 	oc_pc.oc = 2
 	var b_oc := Bench.run(Bench.parts_of(oc_pc), {"kind": "code", "sec": 60})

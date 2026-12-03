@@ -3,7 +3,7 @@ class_name PCBuild
 ## 케이스 → 메인보드 → 소켓 레버 열기 → CPU → 레버 닫기 → 서멀 구리스 → 쿨러 → RAM → M.2 SSD → 그래픽카드 → 파워 → 전원선 → 전원 버튼선.
 ## 전원 테스트(post)는 CPU → DRAM → VGA → BOOT 순서로 검사해 처음 막힌 단계를 알려 준다. 이유 문자열이 ""이면 성공.
 
-const NEEDS := {"FAN": "CASE", "MB": "CASE", "CPU": "MB", "COOLER": "CPU", "SSD": "MB", "GPU": "MB", "PSU": "CASE", "RAM": "MB"}
+const NEEDS := {"BRACE": "GPU", "FAN": "CASE", "MB": "CASE", "CPU": "MB", "COOLER": "CPU", "SSD": "MB", "GPU": "MB", "PSU": "CASE", "RAM": "MB"}
 const SIZE_RANK := {"mATX": 0, "ATX": 1}
 const POST_STAGES := ["CPU", "DRAM", "VGA", "BOOT"]
 const THROTTLE := 3  # 쿨러가 CPU 발열을 못 따라가면 성능 -3
@@ -40,6 +40,10 @@ const FUME_FIX := {"zap": "켠 채 만짐 → 뒷면 스위치 O", "iron": "기�
 ## 케이스 팬: 빈 자리 FAN0 앞 · FAN1 위 · FAN2 뒤 (parts["FAN0"] = 부품 id). 앞은 흡기, 위 · 뒤는 배기가 정답
 const FAN_SLOTS := ["앞", "위", "뒤"]
 var fan_in := {}               # "FAN0" -> true(흡기) / false(배기). 달 때 방향은 아무렇게나, 눌러서 뒤집기
+## 그래픽카드 지지대: 0~1 높이 (BRACE_OK 안이면 카드 밑에 딱). 300mm 넘는 카드는 안 받치면 처짐 → 가끔 A/S
+const SAG_MM := 300
+const BRACE_OK := [0.75, 0.85]
+var brace_h := 0.0
 var faults := {}               # 수리 의뢰 고장: 이름 -> true (FAULTS). 손님 PC에만 있다
 
 ## 고장 도감: [이름, 증상, 단서, 고치는 법 · 실제 팁]
@@ -237,6 +241,15 @@ func fan_ok(k: String) -> bool:
 ## 팬 바람길 점수: 맞게 단 팬 +1, 거꾸로 단 팬 -1
 func fan_score() -> int:
 	return fans().reduce(func(a, k): return a + (1 if fan_ok(k) else -1), 0)
+
+
+func needs_brace() -> bool:
+	return has("GPU") and spec("GPU")["length"] >= SAG_MM
+
+
+## 지지대가 카드 밑에 딱 닿았는지 (모자라면 틈, 넘치면 카드를 밀어 올림)
+func brace_ok() -> bool:
+	return has("BRACE") and brace_h >= BRACE_OK[0] and brace_h <= BRACE_OK[1]
 
 
 ## 꽂힌 전원선을 모두 케이블 타이로 묶었는지 (바람길이 트여 조금 시원해짐)
@@ -530,7 +543,7 @@ static func level_of(fs: Array) -> int:
 
 
 func to_dict() -> Dictionary:
-	return {"parts": parts, "ram": ram, "cables": cables.keys(), "lever_open": lever_open, "paste": paste, "paste_amt": paste_amt, "chip": chip, "chip_known": chip_known, "bios_done": bios_done, "wobbly": wobbly, "shaken": shaken, "xmp": xmp, "oc": oc, "faults": faults.keys(), "screws": screws, "ties": ties.keys(), "routes": routes.keys().map(func(c): return [c, routes[c].map(func(p): return [p.x, p.y])]), "snarl": snarl, "used": used, "new_cmos": new_cmos, "pin_bent": pin_bent, "cmos_out": cmos_out, "live": live, "smoke": smoke, "fumes": fumes.keys(), "fan_in": fan_in}
+	return {"parts": parts, "ram": ram, "cables": cables.keys(), "lever_open": lever_open, "paste": paste, "paste_amt": paste_amt, "chip": chip, "chip_known": chip_known, "bios_done": bios_done, "wobbly": wobbly, "shaken": shaken, "xmp": xmp, "oc": oc, "faults": faults.keys(), "screws": screws, "ties": ties.keys(), "routes": routes.keys().map(func(c): return [c, routes[c].map(func(p): return [p.x, p.y])]), "snarl": snarl, "used": used, "new_cmos": new_cmos, "pin_bent": pin_bent, "cmos_out": cmos_out, "live": live, "smoke": smoke, "fumes": fumes.keys(), "fan_in": fan_in, "brace_h": brace_h}
 
 
 static func from_dict(d: Dictionary) -> PCBuild:
@@ -571,6 +584,7 @@ static func from_dict(d: Dictionary) -> PCBuild:
 		b.routes[r[0]] = r[1].map(func(p): return Vector2(p[0], p[1]))
 	b.snarl = d.get("snarl", {})
 	b.fan_in = d.get("fan_in", {})
+	b.brace_h = d.get("brace_h", 0.0)
 	b.used = d.get("used", {})
 	return b
 

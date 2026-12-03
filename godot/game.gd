@@ -434,6 +434,19 @@ static func burn_money(budget: int) -> int:   # 좋으면 +, 나쁘면 − (예�
 	return {"good": v, "early": -v, "hot": -v, "crash": -v, "skip_as": -2 * v}.get(burn, 0)
 
 
+## 긴 그래픽카드를 지지대로 안 받치면(또는 높이가 틀리면) SAG_AS% 확률로 A/S (번인 생략 A/S와 같은 값)
+const SAG_AS := 30
+
+
+static func sag_money(budget: int) -> int:
+	var c := computer()
+	if not c.needs_brace() or c.brace_ok():
+		return 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = day * 733 + order_index * 13
+	return -2 * maxi(2, budget * 4 / 100) if rng.randi() % 100 < SAG_AS else 0
+
+
 ## 번인을 건너뛰고 바로 납품: 대부분 괜찮지만 가끔(또는 불안정한 오버클럭이면 반드시) A/S
 static func skip_burn() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -489,13 +502,14 @@ static func settle(result: Dictionary) -> Array:
 	var look_fee := look_cost()
 	var burn_v := burn_money(budget)
 	var hid := hidden_bill()
-	money += pay + tip + combo + sleuth - look_fee + burn_v + hid[1]
+	var sag_v := sag_money(budget)
+	money += pay + tip + combo + sleuth - look_fee + burn_v + hid[1] + sag_v
 	last_gift = gift() if result["stars"] == 3 else ""
 	if last_gift != "":
 		stock[last_gift] = stock.get(last_gift, 0) + 1
 	bill = [["손님 예산", budget], ["만족도 별 %d개 (%d%%)" % [result["stars"], PAY_RATE[result["stars"]]], sat],
 		["팁", tip], ["연속 만점 %d번째 (팁 보너스)" % streak, combo], ["명탐정 보너스 (힌트 없이 수리)", sleuth], ["점검 시간 (무료 %d곳 넘게 열어 봄)" % FREE_LOOKS, -look_fee],
-		[BURN.get(burn, "번인 테스트"), burn_v], hid, ["손님 집에서 불! PC값 전부 배상", fire_v], ["물건 값", -spent()]]
+		[BURN.get(burn, "번인 테스트"), burn_v], ["긴 그래픽카드 처짐 → 며칠 뒤 A/S 출장", sag_v], hid, ["손님 집에서 불! PC값 전부 배상", fire_v], ["물건 값", -spent()]]
 	if ship_paid > 0:
 		bill.append(["나눠 산 배송비 (%d번)" % (checkouts - 1), -ship_paid])
 	stars_total += result["stars"]

@@ -291,6 +291,19 @@ func run() -> void:
 	Game.pc.remove("FAN0"); Game.pc.remove("FAN2")
 	drag(b.fan_slot(1), b.inv_row(0))           # 끌어내면 빼기 (뒤 흐름은 그대로)
 	check(not Game.pc.has("FAN1") and Game.stock["fan3"] == 1, "팬 빼기")
+	var gpu_was: String = Game.pc.parts["GPU"]  # 그래픽카드 지지대: 긴 카드(300mm+) 밑을 꾹 눌러 올려 받치기
+	Game.pc.parts["GPU"] = "gpu9"
+	Game.stock["brace1"] = 1
+	drag(b.inv_row(b.inv_ids().find("brace1")), b.brace_rect())
+	check(Game.pc.has("BRACE") and not Game.pc.brace_ok(), "지지대 놓기 (아직 바닥)")
+	var br: Array = b.brace_rect()
+	main.top().down((br[0] + br[2]) / 2.0, 100, false)
+	b.held[1] -= int(b.BRACE_MS * 0.8)
+	main.top().up((br[0] + br[2]) / 2.0, 100)
+	check(Game.pc.brace_ok(), "지지대 딱 맞게: " + b.toast)
+	await shot("8y_gpu_brace")
+	Game.pc.remove("BRACE")
+	Game.pc.parts["GPU"] = gpu_was
 	Game.pc.chip = 1                           # CPU 뽑기: 성능 테스트를 돌리면 칩 등급이 드러남
 	main.modes["bench"].open()
 	check(Game.pc.chip_known, "테스트하면 칩 등급 공개")
