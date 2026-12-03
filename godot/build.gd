@@ -6,6 +6,7 @@ const ORDER := ["CASE", "MB", "CPU", "COOLER", "RAM", "SSD", "GPU", "PSU", "FAN"
 const TYPE_NAMES := {"CASE": "케이스", "MB": "메인보드", "CPU": "CPU", "COOLER": "쿨러", "RAM": "RAM", "SSD": "M.2 SSD", "GPU": "그래픽카드", "PSU": "파워", "FAN": "케이스 팬", "BRACE": "지지대", "LCD": "미니 LCD"}
 const CABLE_NAMES := {"24pin": "메인 24핀", "cpu8": "CPU 8핀", "pcie0": "GPU 8핀 #1", "pcie1": "GPU 8핀 #2", "front": "전원 버튼선"}
 const PSU_CABLES := ["24pin", "cpu8", "pcie0", "pcie1"]
+const PORT_SHORT := {"24pin": "24핀", "cpu8": "CPU", "pcie0": "GPU1", "pcie1": "GPU2"}   # 파워 단자 칸 이름 (칸이 작아서 짧게)
 const FRONT_SRC := [820, 84, 890, 112]   # 케이스 앞면 버튼에서 나오는 선
 const INV_W := 270
 const ROW_H := 34
@@ -106,7 +107,7 @@ func psu_port(c: String) -> Array:
 	if c == "front":
 		return FRONT_SRC
 	var i := PSU_CABLES.find(c)
-	return [PSU_BAY[2] + 14, PSU_BAY[3] - 24 - i * 26, PSU_BAY[2] + 96, PSU_BAY[3] - 6 - i * 26]
+	return [PSU_BAY[2] + 14, PSU_BAY[3] - 28 - i * 26, PSU_BAY[2] + 96, PSU_BAY[3] - 6 - i * 26]   # 글자 22px가 들어가는 높이
 
 
 func zone(t: String) -> Array:
@@ -767,7 +768,7 @@ func draw_parts() -> void:
 		var on: bool = pc.cables.has(c)
 		box(r, Color8(60, 50, 100) if on else DARK)
 		outline(r, CYAN if c in pc.cable_targets() and not on and not Game.repairing() else DIM)
-		text(r[0] + 4, (r[1] + r[3]) / 2.0, CABLE_NAMES[c], 11, INK if on else QUIET if c in pc.cable_targets() else Color(1, 1, 1, 0.25))   # 지금 필요 없는 선은 흐리게
+		text(r[0] + 4, (r[1] + r[3]) / 2.0, PORT_SHORT[c], 22, INK if on else QUIET if c in pc.cable_targets() else Color(1, 1, 1, 0.25))   # 지금 필요 없는 선은 흐리게
 
 
 ## 보드 위 부품 + 선. 그래픽카드는 선 위에 (선은 카드 뒤로 지나가고, 카드 전원선 · 커넥터만 카드 앞)
@@ -1340,7 +1341,7 @@ func draw_inventory() -> void:
 	button(BTN_DRIVER, "드라이버", GOLD if tool == "driver" else VIOLET)
 	frame("ui_slot", PASTE_ROW)
 	circle(26, 585, 9, Color8(200, 200, 210))
-	text(46, 585, clip("서멀 구리스 (눌러서)", PASTE_ROW[2] - 52), 16)
+	text(46, 585, clip("서멀 구리스", PASTE_ROW[2] - 52), 16)
 	var ids := inv_ids()
 	if ids.is_empty():
 		text(14, ROW_TOP - 56, "부품 재고가 없어요", 15, QUIET)
@@ -1454,7 +1455,7 @@ func draw_power(x0: int, y: int) -> void:
 	var cap := pc.capacity()
 	var w := pc.watt()
 	var over := pc.overloaded()
-	text(x0, y + 30, "총 전력 %dW / %s" % [w, "%dW" % cap if cap else "파워 없음"], 16, PINK if over else INK)
+	text(x0, y + 30, "전력 %dW / %s" % [w, "%dW" % cap if cap else "파워 없음"], 16, PINK if over else INK)
 	box([x0, y, 1258, y + 14], DARK)
 	if cap > 0:
 		var f := minf(1.0, float(w) / cap)
