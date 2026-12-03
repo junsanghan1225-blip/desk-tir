@@ -317,7 +317,7 @@ static func crossings(cables: Array, placed: Array) -> int:
 ## [점수(10점 만점), 미연결 수, 꼬임 수]
 static func wiring_score(cables: Array, placed: Array) -> Array:
 	var devices := placed.filter(needs_cable)
-	var loose := devices.filter(func(p): return not cables.any(func(c): return is_same(c["dev"], p)))
+	var loose := devices.filter(func(p): return p.get("paired", true) == false or not cables.any(func(c): return is_same(c["dev"], p)))   # 페어링 안 한 무선 기기도 안 꽂은 셈
 	var pen := 0
 	for p in loose:   # 안 꽂은 선 감점: 모니터는 화면이 안 나와서 크게
 		pen += WIRE_PEN_MONITOR if is_monitor(p["id"]) else WIRE_PEN

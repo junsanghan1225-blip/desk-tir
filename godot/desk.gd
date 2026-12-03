@@ -281,6 +281,7 @@ func down(x: float, y: float, right: bool) -> void:
 		held = p["id"]
 		moving = p
 		origin = Vector2(x, y)
+		press_t = Time.get_ticks_msec()   # 무선 기기 페어링: 3초 꾹
 	else:
 		selected = null
 		if not top_view and inside(x, y, PC_RECT):
@@ -313,6 +314,9 @@ func press_power() -> void:
 	var silent := Rules.mute(Game.cables)
 	if toast == "" and not silent.is_empty():   # 잭 색이 틀리면 켜 봐야 앎
 		toast = "%s에서 소리가 안 나요…" % DB.ITEMS[silent[0]["dev"]["id"]]["name"]
+	var lone := Game.placed.filter(func(q): return q.get("paired", true) == false)
+	if toast == "" and not lone.is_empty():
+		toast = "%s이(가) 반응이 없어요 (페어링 안 됨)" % DB.ITEMS[lone[0]["id"]]["name"]
 
 
 func dp_linked(p: Dictionary) -> bool:
@@ -337,6 +341,16 @@ func up(x: float, y: float) -> void:
 	held = ""
 	moving = null
 	if mv != null and abs(x - origin.x) + abs(y - origin.y) < 6:   # 움직이지 않은 누름 = 선택
+		if mv.get("paired", true) == false:   # 동글 꽂은 무선 기기: 밑면 페어링 버튼 3초 꾹
+			if Time.get_ticks_msec() - press_t >= PAIR_MS:
+				mv["paired"] = true
+				toast = "삐빅! %s 연결 완료" % DB.ITEMS[mv["id"]]["name"]
+				sfx("plug")
+				m.shake(2.0)
+			else:
+				toast = "불이 파랗게 될 때까지 꾹 (3초)"
+				sfx("click")
+			return
 		var arm = mv if Rules.mount_of(mv["id"]) == "arm" else arm_of(mv) if armed(mv) and Rules.vesa_loose(arm_of(mv)) > 0 else null
 		if arm != null:   # 모니터 암 · 나사 덜 조인 모니터 → VESA 나사 다시 조이기
 			open_vesa(arm)
@@ -520,7 +534,29 @@ func draw_front() -> void:
 				draw_screen(p)   # 앞에 놓인 소품이 화면을 가리도록 모니터 바로 다음에
 			if tilt > 0:
 				m.draw_set_transform(Vector2.ZERO)
+	for p in Game.placed:   # 페어링 불은 꾹 누르는 동안에도 보이게 맨 위에
+		draw_pair(p, Rules.rect_of(p))
 	draw_pc()
+
+
+## 무선 기기 페어링 ----------
+const PAIR_MS := 3000
+var press_t := 0
+
+
+## 동글은 꽂았는데 아직 페어링 안 한 기기 위에 깜빡이는 불 (꾹 누르는 중엔 파랗게 빨리 + 진행 고리)
+func draw_pair(p: Dictionary, r: Array) -> void:
+	if p.get("paired", true) != false or top_view:
+		return
+	var c := Vector2(r[2] - 6, r[3] + 10)
+	var t := Time.get_ticks_msec()
+	if is_same(moving, p) and m.held_down:
+		var f := minf(1.0, (t - press_t) / float(PAIR_MS))
+		if t / 120 % 2:
+			circle(c.x, c.y, 6, CYAN)
+		m.draw_arc(Vector2(c.x, H - c.y), 12, -PI / 2, -PI / 2 + f * TAU, 32, CYAN if f >= 1.0 else GOLD, 3)
+	elif t / 500 % 2:
+		circle(c.x, c.y, 6, Color8(255, 80, 80))
 
 
 ## 모니터 암 ----------
@@ -973,6 +1009,9 @@ func back_up(x: float, y: float) -> void:
 		return
 	Game.cables.append({"dev": p, "type": near[0], "port": near[1]})
 	toast = "딸깍! %s 연결" % DB.ITEMS[p["id"]]["name"]
+	if DB.ITEMS[p["id"]].get("dongle", false):   # 무선: 동글만 꽂아선 안 됨 → 책상에서 기기 버튼 꾹
+		p["paired"] = false
+		toast = "동글 꽂음 → 책상에서 %s을(를) 3초 꾹 눌러 연결" % DB.ITEMS[p["id"]]["name"]
 	sfx("plug")
 	m.shake(2.0)
 

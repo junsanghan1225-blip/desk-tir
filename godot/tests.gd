@@ -379,6 +379,9 @@ func _initialize() -> void:
 	ok(Rules.mute([{"dev": spk, "type": "AUDIO", "port": 0}, {"dev": tt, "type": "AUDIO", "port": 2}]).is_empty(), "스피커 초록 · 턴테이블 파랑 = 소리 남")
 	ok(Rules.mute([{"dev": spk, "type": "AUDIO", "port": 1}]).size() == 1 and Rules.wiring_score([{"dev": spk, "type": "AUDIO", "port": 1}], [spk])[0] == -Rules.WIRE_PEN, "스피커를 분홍(마이크)에 → 소리 안 남 · 감점")
 
+	var mpair := {"id": "mouse_gaming", "paired": false}
+	ok(Rules.wiring_score([{"dev": mpair, "type": "USB", "port": 0}], [mpair])[1] == 1, "페어링 안 한 무선 마우스 = 안 꽂은 셈")
+
 	# --- F_PANEL: 틀려도 꽂히고 증상으로 ---
 	var fpc := PCBuild.full()
 	ok(fpc.power_pins() and fpc.led_bad() == 0, "자동(예전 저장)은 다 맞게")
