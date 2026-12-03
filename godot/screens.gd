@@ -1939,22 +1939,43 @@ class FanPlug extends Mode:
 		text(390, 640, "팬 선 꽂기 (SYS_FAN%d)" % (j + 1), 33, PINK)
 		text(390, 600, "눌러 뒤집어 홈을 턱에 맞추고, 위로 밀어 넣기", 22, INK)
 
-		box(HEADER, Color8(30, 30, 36))
-		for i in 4:
-			box([HEADER[0] + 18 + i * 32, HEADER[1] + 10, HEADER[0] + 30 + i * 32, HEADER[3] + 24], Color8(210, 180, 90))   # 핀
-		var tx: float = HEADER[0] - 14 if tab == 0 else HEADER[2]
-		box([tx, HEADER[1], tx + 14, HEADER[3] - 10], Color8(230, 230, 240))   # 턱
+		var pcb := [500, 330, 860, 520]   # 보드 기판 조각
+		box(pcb, Color8(24, 66, 46))
+		for i in 6:   # 기판 배선
+			polyline([Vector2(510 + i * 44, 330), Vector2(510 + i * 44, 360), Vector2(530 + i * 44, 372)], Color8(36, 92, 64), 2)
+		text(HEADER[2] + 24, HEADER[1] + 30, "SYS_FAN%d" % (j + 1), 18, Color8(235, 240, 235))
+		box([HEADER[0], HEADER[1], HEADER[2], HEADER[1] + 22], Color8(18, 18, 22))   # 검은 받침
+		var tx: float = HEADER[0] - 12 if tab == 0 else HEADER[2] - 2
+		box([tx, HEADER[1], tx + 14, HEADER[3] - 6], Color8(236, 236, 230))   # 하얀 가이드 턱
+		outline([tx, HEADER[1], tx + 14, HEADER[3] - 6], Color8(150, 150, 140), 1)
+		for i in 4:   # 금색 핀
+			var px: float = HEADER[0] + 26 + i * 30
+			box([px, HEADER[1] + 4, px + 10, HEADER[3] + 14], Color8(196, 160, 70))
+			box([px + 2, HEADER[1] + 4, px + 4, HEADER[3] + 14], Color8(250, 226, 140))
 		var p := plug_rect()
-		box(p, Color8(245, 245, 245))
-		outline(p, Color8(120, 120, 130), 2)
-		var nx: float = p[0] - 4 if notch == 0 else p[2] - 14
-		box([nx, p[1] + 10, nx + 18, p[3] - 10], Color8(60, 60, 70))   # 홈
-		polyline([Vector2((p[0] + p[2]) / 2.0, p[1]), Vector2((p[0] + p[2]) / 2.0, 90)], Color8(30, 30, 36), 6)   # 선
+		var cols := [Color8(20, 20, 24), Color8(200, 40, 40), Color8(230, 200, 40), Color8(50, 110, 220)]   # GND 12V 센서 PWM
+		if notch == 1:
+			cols.reverse()
+		for i in 4:   # 선 4가닥: 플러그 아래로 처져 화면 밖으로
+			var a := Vector2(p[0] + 26 + i * 30, p[1])
+			var pts := PackedVector2Array()
+			for t in 17:
+				pts.append(a.bezier_interpolate(a + Vector2(0, -60), Vector2(600 + i * 10, -20), Vector2(560 + i * 12, -60), t / 16.0))
+			polyline(pts, Color8(8, 8, 10), 7)
+			polyline(pts, cols[i], 5)
+		box(p, Color8(26, 26, 30))   # 검은 4핀 하우징
+		outline(p, Color8(140, 140, 150), 2)
+		box([p[0] + 4, p[3] - 10, p[2] - 4, p[3] - 4], Color8(52, 52, 60))   # 윗면 하이라이트
+		for i in 4:   # 핀 구멍
+			box([p[0] + 24 + i * 30, p[3] - 18, p[0] + 38 + i * 30, p[3] - 12], Color8(6, 6, 8))
+		var nx: float = p[0] if notch == 0 else p[2] - 16
+		box([nx, p[1] + 8, nx + 16, p[3] - 8], Color8(70, 70, 78))   # 홈 (턱이 들어갈 자리)
+		outline([nx, p[1] + 8, nx + 16, p[3] - 8], Color8(110, 110, 120), 1)
 		if done_t == 0:
 			if msg != "":
-				text_c([360, 290, 920, 330], msg, 22, PINK)
+				text_c([300, 292, 980, 324], msg, 22, PINK)
 		else:
-			text_c([360, 290, 920, 330], msg, 22, GREEN)
+			text_c([300, 292, 980, 324], msg, 22, GREEN)
 			text_c([360, 100, 920, 140], "눌러서 닫기", 22, QUIET)
 
 
