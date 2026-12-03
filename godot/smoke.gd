@@ -27,6 +27,26 @@ func drag(a: Array, b: Array) -> void:
 	main.top().up(main.mouse.x, main.mouse.y)
 
 
+## 전원 버튼선 팝업: 가는 선 4개를 제자리에 (LED +/-도 맞게) → 다 됐어요
+func fill_fpanel(shoot := false) -> void:
+	on("fpanel")
+	var fp = main.modes["fpanel"]
+	fp.flip["PLED"] = true; fp.flip["HDD_LED"] = false
+	drag(fp.home(0), fp.SLOTS[3])                   # 일부러 전원 선을 RESET 자리에
+	check(not Game.pc.power_pins(), "전원 선 틀린 자리 → 전원 안 켜짐 %s %s" % [Game.pc.fpanel, Game.pc.fp_hand])
+	if shoot:
+		await shot("8a0_fpanel_wrong")
+	drag(fp.SLOTS[3], fp.SLOTS[1])                  # 꽂힌 선을 뽑아 제자리로
+	tap(fp.home(3))                                 # PLED +/- 뒤집기
+	check(fp.flip["PLED"] == false, "LED 뒤집기")
+	for w in ["RESET", "HDD_LED", "PLED"]:
+		drag(fp.home(PCBuild.FP_WIRES.find(w)), fp.SLOTS[PCBuild.FP_SLOT[w]])
+	check(Game.pc.power_pins() and Game.pc.led_bad() == 0, "버튼선 다 맞게: %s" % [Game.pc.fpanel])
+	if shoot:
+		await shot("8a1_fpanel_ok")
+	tap(fp.BTN_DONE)
+
+
 func shot(name: String) -> void:
 	for i in 3:
 		await process_frame
@@ -229,6 +249,8 @@ func run() -> void:
 	part.call("psu1", b.PSU_BAY)
 	for c in Game.pc.cable_targets():
 		drag(b.psu_port(c), b.socket_rect(c))
+		if c == "front":
+			await fill_fpanel(true)
 	tap(b.BTN_POST)
 	check(b.post.is_empty() and "덜 꽂힌" in b.toast, "덜 꽂힌 채로는 전원 테스트 안 됨")
 	await shot("8a_seat")
@@ -380,6 +402,8 @@ func run() -> void:
 	await screw_all(b)
 	for c in Game.pc.cable_targets():
 		drag(b.psu_port(c), b.socket_rect(c))
+		if c == "front":
+			await fill_fpanel()
 	for k in b.seat.keys():
 		tap(b.seat_rect(k))
 	check(Game.pc.boots() and b.seat.is_empty())

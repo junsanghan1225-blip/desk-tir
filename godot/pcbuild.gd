@@ -47,6 +47,11 @@ var brace_h := 0.0
 ## 케이스 미니 LCD: 보드 USB 단자에 선을 꽂아야 켜짐. 그림은 눌러서 바꿈 (분위기 점수)
 const LCD_PICS := ["cozy", "focus", "gamer", "minimal"]
 var fan_wired := {}            # "FAN0" -> 꽂은 SYS_FAN 단자 번호. 선 안 꽂은 팬은 안 돎
+## F_PANEL: 케이스 가는 선 4개 → 보드 핀 자리 [자리 번호, +/- 뒤집힘]. 틀려도 꽂히고 증상으로 나타남
+const FP_WIRES := ["PWR_SW", "RESET", "HDD_LED", "PLED"]
+const FP_SLOT := {"PLED": 0, "PWR_SW": 1, "HDD_LED": 2, "RESET": 3}   # 0 위왼 · 1 위오 · 2 아래왼 · 3 아래오 (인텔 표준 배치)
+var fpanel := {}
+var fp_hand := false          # 손으로 꽂았는지 (아니면 예전 저장 · 자동 = 다 맞게)
 var lcd_on := false
 var lcd_pic := 0
 var faults := {}               # 수리 의뢰 고장: 이름 -> true (FAULTS). 손님 PC에만 있다
@@ -373,6 +378,18 @@ func plug(cable: String) -> String:
 	return ""
 
 
+## 보드 PWR_SW 두 핀에 스위치 선(전원 · 리셋 아무거나)이 꽂혔는지
+func power_pins() -> bool:
+	return not fp_hand or fpanel.keys().any(func(w): return fpanel[w][0] == FP_SLOT["PWR_SW"] and w in ["PWR_SW", "RESET"])
+
+
+## 불이 안 들어오는 LED 선 수 (자리 틀림 · +/- 거꾸로 · 안 꽂음)
+func led_bad() -> int:
+	if not fp_hand:
+		return 0
+	return ["HDD_LED", "PLED"].filter(func(w): return not fpanel.has(w) or fpanel[w][0] != FP_SLOT[w] or fpanel[w][1]).size()
+
+
 func dual_channel() -> bool:
 	var sticks := ram.filter(func(r): return r != "")
 	if sticks.size() != 2 or sticks[0] != sticks[1]:
@@ -491,6 +508,8 @@ func post() -> Array:
 		return [-1, "전원이 안 들어와요 (파워 · 24핀 확인)"]
 	if not cables.has("front"):
 		return [-1, "전원 버튼을 눌러도 반응이 없어요 (케이스 전원 버튼선)"]
+	if not power_pins():
+		return [-1, "전원 버튼을 눌러도 반응이 없어요"]
 	if dead("PSU") or dead("MB"):   # 고장 난 중고: 증상만
 		return [-1, "전원 버튼을 눌러도 아무 반응이 없어요"]
 	if faults.has("eps_power"):   # 수리: 원인은 직접 찾기 (증상만)
@@ -551,7 +570,7 @@ static func level_of(fs: Array) -> int:
 
 
 func to_dict() -> Dictionary:
-	return {"parts": parts, "ram": ram, "cables": cables.keys(), "lever_open": lever_open, "paste": paste, "paste_amt": paste_amt, "chip": chip, "chip_known": chip_known, "bios_done": bios_done, "wobbly": wobbly, "shaken": shaken, "xmp": xmp, "oc": oc, "faults": faults.keys(), "screws": screws, "ties": ties.keys(), "routes": routes.keys().map(func(c): return [c, routes[c].map(func(p): return [p.x, p.y])]), "snarl": snarl, "used": used, "new_cmos": new_cmos, "pin_bent": pin_bent, "cmos_out": cmos_out, "live": live, "smoke": smoke, "fumes": fumes.keys(), "fan_in": fan_in, "fan_wired": fan_wired, "brace_h": brace_h, "lcd_on": lcd_on, "lcd_pic": lcd_pic}
+	return {"parts": parts, "ram": ram, "cables": cables.keys(), "lever_open": lever_open, "paste": paste, "paste_amt": paste_amt, "chip": chip, "chip_known": chip_known, "bios_done": bios_done, "wobbly": wobbly, "shaken": shaken, "xmp": xmp, "oc": oc, "faults": faults.keys(), "screws": screws, "ties": ties.keys(), "routes": routes.keys().map(func(c): return [c, routes[c].map(func(p): return [p.x, p.y])]), "snarl": snarl, "used": used, "new_cmos": new_cmos, "pin_bent": pin_bent, "cmos_out": cmos_out, "live": live, "smoke": smoke, "fumes": fumes.keys(), "fan_in": fan_in, "fan_wired": fan_wired, "brace_h": brace_h, "fpanel": fpanel, "fp_hand": fp_hand, "lcd_on": lcd_on, "lcd_pic": lcd_pic}
 
 
 static func from_dict(d: Dictionary) -> PCBuild:
@@ -595,6 +614,8 @@ static func from_dict(d: Dictionary) -> PCBuild:
 	b.fan_wired = d.get("fan_wired", {})
 	b.brace_h = d.get("brace_h", 0.0)
 	b.lcd_on = d.get("lcd_on", false)
+	b.fpanel = d.get("fpanel", {})
+	b.fp_hand = d.get("fp_hand", false)
 	b.lcd_pic = d.get("lcd_pic", 0)
 	b.used = d.get("used", {})
 	return b

@@ -372,6 +372,15 @@ func _initialize() -> void:
 	var bl := PCBuild.full()
 	ok(bl.blockers("MB").size() >= 4 and bl.blockers("CASE") == ["MB", "PSU"] and bl.blockers("GPU").is_empty(), "위에 꽂힌 것부터 빼기 %s" % [bl.blockers("CASE")])
 
+	# --- F_PANEL: 틀려도 꽂히고 증상으로 ---
+	var fpc := PCBuild.full()
+	ok(fpc.power_pins() and fpc.led_bad() == 0, "자동(예전 저장)은 다 맞게")
+	fpc.fp_hand = true
+	fpc.fpanel = {"RESET": [1, false], "PLED": [0, true]}
+	ok(fpc.power_pins() and fpc.led_bad() == 2, "리셋 선을 전원 자리에 → 켜짐 · LED 거꾸로/빠짐 2")
+	fpc.fpanel = {"PWR_SW": [3, false]}
+	ok(not fpc.power_pins() and fpc.post()[0] == -1, "전원 선이 리셋 자리 → 안 켜짐")
+
 	# --- 모니터 암: 집게는 제자리, 모니터가 팔 길이보다 멀어지면 집게가 따라감 ---
 	var mp := []
 	var mon_a := Rules.place_slot(mp, "monitor_144", "desk", 2)

@@ -264,6 +264,8 @@ class Result extends Mode:
 			var loose := pc.fans().filter(func(k): return not pc.fan_wired.has(k)).size()
 			if loose > 0:
 				out.append(["팬 선 빠짐 %d개" % loose, PINK])
+		if pc.led_bad() > 0:
+			out.append(["버튼 LED 안 들어옴 %d개" % pc.led_bad(), PINK])
 		if Game.burn != "":
 			out.append([{"good": "번인 적정", "early": "번인 부족", "hot": "번인 과열", "crash": "번인 멈춤", "skip": "번인 생략", "skip_as": "번인 생략 → A/S"}[Game.burn], GREEN if Game.burn in ["good", "skip"] else PINK])
 		return out
@@ -2040,6 +2042,102 @@ class Vesa extends Mode:
 		if not stand_on():
 			var n := Rules.vesa_loose(arm)
 			button(BTN_CLOSE, "다 됐어요" if n == 0 else "닫기 (%d개 덜 조임)" % n, GREEN if n == 0 else PINK)
+
+
+class FPanel extends Mode:
+	## 케이스 앞면 가는 선 4개(POWER SW · RESET · HDD LED · POWER LED)를 보드 F_PANEL 핀 자리에 끌어 꽂기.
+	## 틀려도 꽂힘 → 전원 안 켜짐 · LED 안 들어옴으로 나타남. LED 선은 눌러서 +/- 뒤집기
+	const SLOTS := [[440, 450, 560, 486], [580, 450, 700, 486], [440, 394, 560, 430], [580, 394, 700, 430]]
+	const SILK := ["PLED+  -", "PWR SW", "HDD+  -", "RESET"]
+	const BTN_DONE := [520, 84, 760, 136]
+	var flip := {}        # 아직 안 꽂은 LED 선의 +/- 방향
+	var grab := ""
+	var g0 := Vector2.ZERO
+	var p0 := Vector2.ZERO
+
+	func _init() -> void:
+		overlay = true
+
+	func enter() -> void:
+		Game.pc.fp_hand = true
+		for w in ["HDD_LED", "PLED"]:
+			flip[w] = Game.pc.fpanel[w][1] if Game.pc.fpanel.has(w) else randf() < 0.5
+		grab = ""
+
+	func home(i: int) -> Array:   # 아래에 늘어진 선 끝
+		return [390 + i * 128, 180, 486 + i * 128, 216]
+
+	func wire_rect(w: String) -> Array:
+		if grab == w:
+			var d := m.mouse - g0
+			var h := home(PCBuild.FP_WIRES.find(w))
+			return [h[0] + d.x, h[1] + d.y, h[2] + d.x, h[3] + d.y]
+		if Game.pc.fpanel.has(w):
+			return grow(SLOTS[Game.pc.fpanel[w][0]], -4)
+		return home(PCBuild.FP_WIRES.find(w))
+
+	func down(x: float, y: float, _right: bool) -> void:
+		if inside(x, y, BTN_DONE):
+			var pc := Game.pc
+			m.modes["build"].toast = "전원 버튼선 꽂음 · 전원을 눌러 확인" if not pc.fpanel.is_empty() else "버튼선을 하나도 안 꽂았어요"
+			if pc.fpanel.is_empty():
+				pc.cables.erase("front")
+			m.pop()
+			return
+		for w in PCBuild.FP_WIRES:
+			if inside(x, y, grow(wire_rect(w), 4)):
+				if Game.pc.fpanel.has(w):   # 꽂힌 선을 뽑아 다시 잡기
+					flip[w] = Game.pc.fpanel[w][1]
+					Game.pc.fpanel.erase(w)
+				grab = w
+				p0 = Vector2(x, y)
+				var hc := center(home(PCBuild.FP_WIRES.find(w)))
+				g0 = p0 if inside(x, y, home(PCBuild.FP_WIRES.find(w))) else hc   # 집은 곳이 손가락을 따라옴
+				return
+
+	func up(x: float, y: float) -> void:
+		if grab == "":
+			return
+		var w := grab
+		grab = ""
+		if Vector2(x, y).distance_to(p0) < 10 and w in flip:   # 톡 = LED +/- 뒤집기
+			flip[w] = not flip[w]
+			sfx("click")
+			return
+		for i in 4:
+			if inside(x, y, grow(SLOTS[i], 6)):
+				for o in Game.pc.fpanel.keys():   # 이미 있던 선은 빠짐
+					if Game.pc.fpanel[o][0] == i:
+						Game.pc.fpanel.erase(o)
+				Game.pc.fpanel[w] = [i, flip.get(w, false)]
+				sfx("plug")
+				return
+
+	func draw() -> void:
+		dim()
+		panel([360, 60, 920, 680], true)
+		text(390, 640, "전원 버튼선 (F_PANEL)", 33, PINK)
+		text(390, 600, "가는 선을 핀 이름에 맞춰 끌기 · LED는 눌러 +/- 뒤집기", 22, INK)
+		box([420, 370, 720, 540], Color8(40, 70, 60))   # 보드
+		for i in 4:
+			var r: Array = SLOTS[i]
+			box(r, Color8(24, 24, 30))
+			for k in 2:
+				box([r[0] + 24 + k * 50, r[1] + 10, r[0] + 46 + k * 50, r[3] - 10], Color8(210, 180, 90))   # 핀
+			text(r[0] + 6, r[3] + 20 if i < 2 else r[1] - 8, SILK[i], 16, Color8(230, 230, 240))   # 보드 글씨
+		for w in PCBuild.FP_WIRES:
+			var r := wire_rect(w)
+			var i := PCBuild.FP_WIRES.find(w)
+			var col: Color = [Color8(240, 240, 240), Color8(120, 200, 255), Color8(255, 210, 90), Color8(150, 240, 150)][i]
+			polyline([Vector2(center(home(i)).x, 90), Vector2(center(r).x, r[1])], col, 3)
+			box(r, Color8(30, 30, 36))
+			outline(r, col, 2)
+			text_c([r[0], r[1], r[2], r[3]], w.replace("_", " "), 16, col)
+			if w in flip:
+				var f: bool = Game.pc.fpanel[w][1] if Game.pc.fpanel.has(w) else flip[w]
+				text(r[2] - 16 if f else r[0] + 4, r[3] + 18, "+", 20, PINK)   # 선의 + 표시
+		var n: int = Game.pc.fpanel.size()
+		button(BTN_DONE, "다 됐어요 (%d/4)" % n, GREEN if n == 4 else CYAN)
 
 
 class Handover extends Mode:

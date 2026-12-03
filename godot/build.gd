@@ -318,6 +318,9 @@ func down(x: float, y: float, right: bool) -> void:
 		else:
 			sfx("error")
 		return
+	if tool == "" and not right and pc.cables.has("front") and inside(x, y, grow(socket_rect("front"), 6)):   # 꽂은 버튼선 다시 보기
+		m.push("fpanel")
+		return
 	for c in CABLE_NAMES:   # 파워 전원선 + 케이스 전원 버튼선
 		if pc.has("CASE" if c == "front" else "PSU") and inside(x, y, psu_port(c)):
 			if right:
@@ -501,7 +504,10 @@ func up(x: float, y: float) -> void:
 		if inside(x, y, grow(socket_rect(h[1]), 16)):
 			toast = pc.plug(h[1])
 			sfx("plug" if toast == "" else "error")
-			if toast == "":
+			if toast == "" and h[1] == "front":   # 확대 팝업: 가는 선 4개를 핀 자리에 (새로 꽂으면 처음부터)
+				pc.fpanel = {}
+				m.push("fpanel")
+			elif toast == "":
 				seat[h[1]] = true
 				toast = "반쯤 꽂혔어요 → 커넥터를 눌러 딸깍"
 		return
