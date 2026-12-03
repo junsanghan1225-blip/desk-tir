@@ -310,6 +310,9 @@ func press_power() -> void:
 	sfx("boot_ok")
 	var shown := Game.placed.filter(func(q): return SCREEN.has(q["id"]) and dp_linked(q))
 	toast = "" if not shown.is_empty() else "PC는 켜졌는데 모니터 선이 안 꽂혔어요 (PC를 눌러 뒷면에서)"
+	var silent := Rules.mute(Game.cables)
+	if toast == "" and not silent.is_empty():   # 잭 색이 틀리면 켜 봐야 앎
+		toast = "%s에서 소리가 안 나요…" % DB.ITEMS[silent[0]["dev"]["id"]]["name"]
 
 
 func dp_linked(p: Dictionary) -> bool:
@@ -828,7 +831,7 @@ func draw() -> void:
 const GPU_PORTS := [Vector2(437, 297), Vector2(480, 297), Vector2(521, 297)]   # 그래픽카드 영상 단자 3칸
 const MB_VIDEO := [["HDMI", Vector2(270, 452)], ["DP", Vector2(270, 421)]]     # 그래픽카드가 없을 때만 (내장 그래픽)
 const USB_PORTS := [Vector2(260, 555), Vector2(310, 555), Vector2(260, 527), Vector2(310, 527), Vector2(260, 389), Vector2(310, 389)]
-const AUDIO_PORTS := [Vector2(251, 358), Vector2(285, 358)]   # 초록 = 스피커 · 분홍 = 마이크
+const AUDIO_PORTS := [Vector2(251, 358), Vector2(285, 358), Vector2(319, 358)]   # 초록 = 스피커 · 분홍 = 마이크 · 파랑 = 라인 입력 (Rules.jack_of)
 const TAIL_X := 860.0     # 안 꽂은 선 끝이 놓이는 자리 (오른쪽, 책상 쪽에서 늘어짐)
 const TAIL_TOP := 400.0
 const TAIL_GAP := 46.0

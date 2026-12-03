@@ -221,7 +221,7 @@ static func magnet(_placed: Array, id: String, x: int, z: int, _ignore = null) -
 
 
 # ---------- 배선 ----------
-const MAX_PORTS := {"HDMI": 2, "DP": 3, "USB": 6, "AUDIO": 2}
+const MAX_PORTS := {"HDMI": 2, "DP": 3, "USB": 6, "AUDIO": 3}
 const PORT_COLOR := {"HDMI": Color8(255, 150, 60), "DP": Color8(255, 77, 141), "USB": Color8(46, 230, 214), "AUDIO": Color8(255, 214, 92)}
 const PORT_NAMES := {"HDMI": "HDMI", "DP": "DP", "USB": "USB", "AUDIO": "오디오"}
 const PORT_ORDER := ["HDMI", "DP", "USB", "AUDIO"]   # 포트는 한 줄: 기기 순서와 포트 순서가 엇갈리면 선이 꼬인다
@@ -241,7 +241,7 @@ static func port_count(t: String, pc: PCBuild) -> int:
 		return pc.spec("GPU").get("hdmi", 1) if pc.has("GPU") else (1 if pc.igpu() else 0)
 	if t == "USB":
 		return pc.spec("MB")["usb"] if pc.has("MB") else 0
-	return 2
+	return 3   # 오디오 잭: 0 초록(스피커) · 1 분홍(마이크) · 2 파랑(라인 입력)
 
 
 static func port_pos(t: String, i: int) -> Vector2:
@@ -321,6 +321,7 @@ static func wiring_score(cables: Array, placed: Array) -> Array:
 	var pen := 0
 	for p in loose:   # 안 꽂은 선 감점: 모니터는 화면이 안 나와서 크게
 		pen += WIRE_PEN_MONITOR if is_monitor(p["id"]) else WIRE_PEN
+	pen += WIRE_PEN * mute(cables).size()
 	for p in placed:   # 모니터 암 VESA 나사 덜 조임 감점 (모니터가 기울어 보임)
 		pen += VESA_PEN * vesa_loose(p)
 	return [-float(pen), loose.size(), 0]   # [감점, 안 꽂은 수, 꼬임(없앰)]
@@ -328,6 +329,15 @@ static func wiring_score(cables: Array, placed: Array) -> Array:
 
 const WIRE_PEN := 3
 const VESA_PEN := 2
+
+
+## 오디오 기기가 맞는 색 잭에 꽂혔는지: 턴테이블은 파랑(라인 입력), 나머지는 초록(스피커). 틀려도 꽂히지만 소리가 안 남
+static func jack_of(id: String) -> int:
+	return 2 if id == "turntable" else 0
+
+
+static func mute(cables: Array) -> Array:
+	return cables.filter(func(c): return c["type"] == "AUDIO" and DB.ITEMS[c["dev"]["id"]]["port"] == "AUDIO" and c["port"] != jack_of(c["dev"]["id"]))
 
 
 ## 모니터 암의 덜 조인 VESA 나사 수 (예전 저장 · 팝업 안 거친 암은 다 조인 걸로)

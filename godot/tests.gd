@@ -372,6 +372,12 @@ func _initialize() -> void:
 	var bl := PCBuild.full()
 	ok(bl.blockers("MB").size() >= 4 and bl.blockers("CASE") == ["MB", "PSU"] and bl.blockers("GPU").is_empty(), "위에 꽂힌 것부터 빼기 %s" % [bl.blockers("CASE")])
 
+	# --- 오디오 잭 색: 틀려도 꽂히지만 소리 안 남 ---
+	var spk := {"id": "speaker"}
+	var tt := {"id": "turntable"}
+	ok(Rules.mute([{"dev": spk, "type": "AUDIO", "port": 0}, {"dev": tt, "type": "AUDIO", "port": 2}]).is_empty(), "스피커 초록 · 턴테이블 파랑 = 소리 남")
+	ok(Rules.mute([{"dev": spk, "type": "AUDIO", "port": 1}]).size() == 1 and Rules.wiring_score([{"dev": spk, "type": "AUDIO", "port": 1}], [spk])[0] == -Rules.WIRE_PEN, "스피커를 분홍(마이크)에 → 소리 안 남 · 감점")
+
 	# --- F_PANEL: 틀려도 꽂히고 증상으로 ---
 	var fpc := PCBuild.full()
 	ok(fpc.power_pins() and fpc.led_bad() == 0, "자동(예전 저장)은 다 맞게")
