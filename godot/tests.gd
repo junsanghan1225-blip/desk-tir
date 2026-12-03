@@ -39,11 +39,14 @@ func _initialize() -> void:
 	var fan_pc := PCBuild.full()
 	ok(fan_pc.check("fan1", 0) == "" and fan_pc.check("fan1", 5) != "", "케이스 팬: 앞 · 위 · 뒤 자리만")
 	fan_pc.place("fan1", 0); fan_pc.place("fan2", 2)
+	fan_pc.fan_wired = {"FAN0": 0, "FAN2": 1}
 	fan_pc.fan_in = {"FAN0": true, "FAN2": false}   # 앞 흡기 · 뒤 배기 = 정답
 	var t_ok: int = Bench.run(Bench.parts_of(fan_pc), {"kind": "code", "sec": 60})["cpu_temp"]
 	fan_pc.fan_in = {"FAN0": false, "FAN2": true}   # 둘 다 거꾸로
 	var t_bad: int = Bench.run(Bench.parts_of(fan_pc), {"kind": "code", "sec": 60})["cpu_temp"]
 	ok(fan_pc.fan_score() == -2 and t_ok == b_mid["cpu_temp"] - 8 and t_bad == b_mid["cpu_temp"] + 8 and "이미 팬" in fan_pc.check("fan3", 0), "케이스 팬 방향: 맞으면 시원 · 거꾸로면 뜨거움")
+	fan_pc.fan_wired = {}
+	ok(fan_pc.fan_score() == 0, "팬 선 안 꽂으면 안 돎")
 	ok(fan_pc.blockers("CASE").has("FAN") and fan_pc.remove("FAN0") == ["fan1"] and not fan_pc.fan_in.has("FAN0"), "팬 빼기")
 	var long_pc := PCBuild.full({"gpu": "gpu3", "case": "case4", "psu": "psu4"})
 	ok(long_pc.needs_brace() and not PCBuild.full().needs_brace() and long_pc.check("brace1") == "", "긴 카드(300mm+)는 지지대 필요")

@@ -46,6 +46,7 @@ const BRACE_OK := [0.75, 0.85]
 var brace_h := 0.0
 ## 케이스 미니 LCD: 보드 USB 단자에 선을 꽂아야 켜짐. 그림은 눌러서 바꿈 (분위기 점수)
 const LCD_PICS := ["cozy", "focus", "gamer", "minimal"]
+var fan_wired := {}            # "FAN0" -> 꽂은 SYS_FAN 단자 번호. 선 안 꽂은 팬은 안 돎
 var lcd_on := false
 var lcd_pic := 0
 var faults := {}               # 수리 의뢰 고장: 이름 -> true (FAULTS). 손님 PC에만 있다
@@ -242,9 +243,9 @@ func fan_ok(k: String) -> bool:
 	return fan_in.get(k, false) == (k == "FAN0")
 
 
-## 팬 바람길 점수: 맞게 단 팬 +1, 거꾸로 단 팬 -1
+## 팬 바람길 점수: 맞게 단 팬 +1, 거꾸로 단 팬 -1, 선 안 꽂은 팬 0 (안 돎)
 func fan_score() -> int:
-	return fans().reduce(func(a, k): return a + (1 if fan_ok(k) else -1), 0)
+	return fans().reduce(func(a, k): return a + (0 if not fan_wired.has(k) else 1 if fan_ok(k) else -1), 0)
 
 
 func needs_brace() -> bool:
@@ -277,6 +278,7 @@ func remove(slot: String, ram_slot := -1) -> Array:
 	used.erase(slot)
 	parts.erase(slot)
 	fan_in.erase(slot)
+	fan_wired.erase(slot)
 	if slot == "LCD":
 		lcd_on = false
 	screws.erase(slot)
@@ -549,7 +551,7 @@ static func level_of(fs: Array) -> int:
 
 
 func to_dict() -> Dictionary:
-	return {"parts": parts, "ram": ram, "cables": cables.keys(), "lever_open": lever_open, "paste": paste, "paste_amt": paste_amt, "chip": chip, "chip_known": chip_known, "bios_done": bios_done, "wobbly": wobbly, "shaken": shaken, "xmp": xmp, "oc": oc, "faults": faults.keys(), "screws": screws, "ties": ties.keys(), "routes": routes.keys().map(func(c): return [c, routes[c].map(func(p): return [p.x, p.y])]), "snarl": snarl, "used": used, "new_cmos": new_cmos, "pin_bent": pin_bent, "cmos_out": cmos_out, "live": live, "smoke": smoke, "fumes": fumes.keys(), "fan_in": fan_in, "brace_h": brace_h, "lcd_on": lcd_on, "lcd_pic": lcd_pic}
+	return {"parts": parts, "ram": ram, "cables": cables.keys(), "lever_open": lever_open, "paste": paste, "paste_amt": paste_amt, "chip": chip, "chip_known": chip_known, "bios_done": bios_done, "wobbly": wobbly, "shaken": shaken, "xmp": xmp, "oc": oc, "faults": faults.keys(), "screws": screws, "ties": ties.keys(), "routes": routes.keys().map(func(c): return [c, routes[c].map(func(p): return [p.x, p.y])]), "snarl": snarl, "used": used, "new_cmos": new_cmos, "pin_bent": pin_bent, "cmos_out": cmos_out, "live": live, "smoke": smoke, "fumes": fumes.keys(), "fan_in": fan_in, "fan_wired": fan_wired, "brace_h": brace_h, "lcd_on": lcd_on, "lcd_pic": lcd_pic}
 
 
 static func from_dict(d: Dictionary) -> PCBuild:
@@ -590,6 +592,7 @@ static func from_dict(d: Dictionary) -> PCBuild:
 		b.routes[r[0]] = r[1].map(func(p): return Vector2(p[0], p[1]))
 	b.snarl = d.get("snarl", {})
 	b.fan_in = d.get("fan_in", {})
+	b.fan_wired = d.get("fan_wired", {})
 	b.brace_h = d.get("brace_h", 0.0)
 	b.lcd_on = d.get("lcd_on", false)
 	b.lcd_pic = d.get("lcd_pic", 0)

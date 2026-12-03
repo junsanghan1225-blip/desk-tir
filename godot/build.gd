@@ -350,6 +350,10 @@ func down(x: float, y: float, right: bool) -> void:
 				use_tool(x, y)
 				tool = ""
 				return
+	for i in PCBuild.FAN_SLOTS.size():   # 케이스 팬 선 끝을 잡아 보드 SYS_FAN 단자로
+		if tool == "" and pc.has("FAN%d" % i) and not pc.fan_wired.has("FAN%d" % i) and Vector2(x, y).distance_to(fan_wire_end(i)) < 22:
+			held = ["fanwire", i]
+			return
 	if tool == "" and pc.has("LCD") and not pc.lcd_on and Vector2(x, y).distance_to(lcd_end()) < 24:   # 미니 LCD 선 끝을 잡아 보드 USB 단자로
 		held = ["lcd_cable"]
 		return
@@ -449,6 +453,15 @@ func up(x: float, y: float) -> void:
 		else:
 			toast = "깔끔해요 (남은 선 %d개)" % n
 			sfx("click")
+		return
+	if h[0] == "fanwire":
+		for j in 3:
+			if pc.has("MB") and inside(x, y, grow(sys_header(j), 16)) and not j in pc.fan_wired.values():
+				m.modes["fanplug"].k = "FAN%d" % h[1]
+				m.modes["fanplug"].j = j
+				m.push("fanplug")   # 확대 팝업: 눌러 뒤집어 홈 맞추고 밀어 넣기
+				return
+		toast = "팬 선을 보드의 SYS_FAN 단자(반짝이는 곳)까지 끌어요" if pc.has("MB") else "메인보드를 먼저 달아요"
 		return
 	if h[0] == "lcd_cable":
 		if inside(x, y, grow(usb_header(), 18)) and pc.has("MB"):
@@ -765,6 +778,7 @@ func draw_inside() -> void:
 	draw_gpu()
 	draw_cables(true)
 	draw_lcd()
+	draw_fan_wires()
 
 
 ## 그래픽카드는 보드 위로 튀어나와 있어서 전원선 · 버튼선보다 앞에 그린다 (선은 카드 뒤로 지나감)
@@ -907,6 +921,8 @@ func draw_fans() -> void:
 		if rgb:
 			var hue := fmod(Time.get_ticks_msec() / 2000.0, 1.0)
 			outline(grow(r, 2), Color.from_hsv(hue, 0.7, 1.0), 3)
+		if not pc.fan_wired.has(k):   # 선 안 꽂음 → 안 돎 (바람 화살표 없음)
+			continue
 		var d: Vector2 = FAN_IN_DIR[i] * (1.0 if pc.fan_in.get(k, false) else -1.0)   # 정답은 안 알려 줌: 화살표만 보고 판단
 		var c: Vector2 = center(r) + FAN_IN_DIR[i] * (62 if i == 0 else 34)   # 화살표는 팬 바로 안쪽에
 		var a := c - d * 18
@@ -914,6 +930,37 @@ func draw_fans() -> void:
 		line(a, b, GOLD, 4)
 		var n := Vector2(-d.y, d.x)
 		poly([b + d * 8, b - d * 6 + n * 9, b - d * 6 - n * 9], GOLD)
+
+
+## 팬 선: 보드 오른쪽 끝 SYS_FAN 단자 3개 (어느 팬이든 빈 단자에)
+func sys_header(j: int) -> Array:
+	var b := mb_rect()
+	return [b[2] - 34, b[1] + 140 + j * 36, b[2] - 10, b[1] + 152 + j * 36]
+
+
+func fan_wire_end(i: int) -> Vector2:   # 안 꽂은 팬 선 끝 (팬 옆에 늘어짐)
+	return [Vector2(786, 286), Vector2(780, 584), Vector2(346, 440)][i]
+
+
+func draw_fan_wires() -> void:
+	var pc := Game.pc
+	var loose := false
+	for i in PCBuild.FAN_SLOTS.size():
+		var k := "FAN%d" % i
+		if not pc.has(k):
+			continue
+		var on: bool = pc.fan_wired.has(k)
+		loose = loose or not on
+		var to: Vector2 = center(sys_header(pc.fan_wired[k])) if on else m.mouse if held == ["fanwire", i] else fan_wire_end(i)
+		polyline([center(fan_slot(i)), to], Color8(30, 30, 36), 3)
+		if not on:
+			circle(to.x, to.y, 6, GOLD)
+	if pc.has("MB") and not pc.fans().is_empty():
+		for j in 3:
+			var r := sys_header(j)
+			box(r, Color8(30, 30, 36))
+			outline(r, Color(GOLD, 0.5 + 0.5 * sin(Time.get_ticks_msec() / 200.0)) if loose and not j in pc.fan_wired.values() else Color8(200, 200, 210), 2)
+			text(r[0] - 40, r[3] - 2, "SYS%d" % (j + 1), 11, Color8(220, 220, 230))
 
 
 func fan_rects() -> Array:   # 케이스 팬 (앞을 지나면 바람길이 막힘)

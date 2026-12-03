@@ -261,6 +261,9 @@ class Result extends Mode:
 		if not pc.fans().is_empty():
 			var bad := pc.fans().filter(func(k): return not pc.fan_ok(k)).size()
 			out.append(["팬 방향 OK" if bad == 0 else "팬 거꾸로 %d개" % bad, GREEN if bad == 0 else PINK])
+			var loose := pc.fans().filter(func(k): return not pc.fan_wired.has(k)).size()
+			if loose > 0:
+				out.append(["팬 선 빠짐 %d개" % loose, PINK])
 		if Game.burn != "":
 			out.append([{"good": "번인 적정", "early": "번인 부족", "hot": "번인 과열", "crash": "번인 멈춤", "skip": "번인 생략", "skip_as": "번인 생략 → A/S"}[Game.burn], GREEN if Game.burn in ["good", "skip"] else PINK])
 		return out
@@ -1861,6 +1864,93 @@ class Orient extends Mode:
 		else:
 			text_c([360, 90, 920, 150], msg, 22, GREEN if rot == mark else PINK)
 			text_c([360, 160, 920, 200], "눌러서 닫기", 22, QUIET)
+
+
+class FanPlug extends Mode:
+	## 케이스 팬 4핀 선 꽂기 (확대 팝업): 플러그를 눌러 180° 뒤집어 홈을 단자 턱에 맞추고, 위로 밀어 넣기.
+	## 틀리면 턱에 걸려 튕겨 나옴
+	const HEADER := [520, 380, 760, 440]   # 보드 단자 (핀 4개 + 한쪽 턱)
+	const PLUG := [530, 160, 750, 250]
+	var k := "FAN0"
+	var j := 0
+	var tab := 0          # 단자 턱 쪽 0 왼 · 1 오른
+	var notch := 0        # 플러그 홈 쪽
+	var grab := Vector2.ZERO
+	var holding := false
+	var done_t := 0
+	var msg := ""
+
+	func _init() -> void:
+		overlay = true
+
+	func enter() -> void:
+		tab = randi() % 2
+		notch = 1 - tab   # 처음엔 늘 반대
+		holding = false
+		done_t = 0
+		msg = ""
+
+	func down(x: float, y: float, _right: bool) -> void:
+		if done_t > 0:
+			if Time.get_ticks_msec() - done_t > 400:
+				m.pop()
+			return
+		if inside(x, y, grow(PLUG, 10)):
+			grab = Vector2(x, y)
+			holding = true
+
+	func up(x: float, y: float) -> void:
+		if not holding:
+			return
+		holding = false
+		if Vector2(x, y).distance_to(grab) < 14:   # 톡 = 뒤집기
+			notch = 1 - notch
+			msg = ""
+			sfx("click")
+		elif y > HEADER[1] - 60:   # 위로 밀어 올림
+			if notch != tab:
+				msg = "턱! 홈이 안 맞아 튕겨 나왔어요 → 눌러 뒤집기"
+				sfx("error")
+				m.shake(3.0)
+				return
+			Game.pc.fan_wired[k] = j
+			done_t = Time.get_ticks_msec()
+			msg = "딸깍! %s 팬 선을 SYS_FAN%d에" % [PCBuild.FAN_SLOTS[int(k.right(1))], j + 1]
+			m.modes["build"].toast = msg
+			sfx("plug")
+			m.shake(2.0)
+
+	func plug_rect() -> Array:
+		if done_t > 0 and notch == tab:
+			return [HEADER[0] + 10, HEADER[1] - 6, HEADER[2] - 10, HEADER[3] + 30]
+		if holding:
+			var d := m.mouse - grab
+			return [PLUG[0] + d.x, PLUG[1] + d.y, PLUG[2] + d.x, PLUG[3] + d.y]
+		return PLUG
+
+	func draw() -> void:
+		dim()
+		panel([360, 60, 920, 680], true)
+		text(390, 640, "팬 선 꽂기 (SYS_FAN%d)" % (j + 1), 33, PINK)
+		text(390, 600, "눌러 뒤집어 홈을 턱에 맞추고, 위로 밀어 넣기", 22, INK)
+		box(grow(HEADER, 30), Color8(40, 70, 60))   # 보드
+		box(HEADER, Color8(30, 30, 36))
+		for i in 4:
+			box([HEADER[0] + 30 + i * 50, HEADER[1] + 14, HEADER[0] + 44 + i * 50, HEADER[3] + 40], Color8(210, 180, 90))   # 핀
+		var tx: float = HEADER[0] - 18 if tab == 0 else HEADER[2]
+		box([tx, HEADER[1], tx + 18, HEADER[3] - 10], Color8(230, 230, 240))   # 턱
+		var p := plug_rect()
+		box(p, Color8(245, 245, 245))
+		outline(p, Color8(120, 120, 130), 2)
+		var nx: float = p[0] - 4 if notch == 0 else p[2] - 18
+		box([nx, p[1] + 10, nx + 22, p[3] - 10], Color8(60, 60, 70))   # 홈
+		polyline([Vector2((p[0] + p[2]) / 2.0, p[1]), Vector2((p[0] + p[2]) / 2.0, 90)], Color8(30, 30, 36), 6)   # 선
+		if done_t == 0:
+			if msg != "":
+				text_c([360, 290, 920, 330], msg, 22, PINK)
+		else:
+			text_c([360, 290, 920, 330], msg, 22, GREEN)
+			text_c([360, 100, 920, 140], "눌러서 닫기", 22, QUIET)
 
 
 class Handover extends Mode:

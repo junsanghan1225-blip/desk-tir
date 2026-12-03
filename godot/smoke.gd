@@ -287,6 +287,22 @@ func run() -> void:
 	Game.pc.fan_in["FAN1"] = true              # 위 팬을 흡기로 = 거꾸로
 	Game.pc.place("fan1", 0); Game.pc.place("fan2", 2)
 	Game.pc.fan_in["FAN0"] = true; Game.pc.fan_in["FAN2"] = false
+	await shot("8x0_fan_loose")                 # 선 안 꽂은 팬: 안 돎, 단자 반짝
+	var we: Vector2 = b.fan_wire_end(0)        # 팬 선 끝 → SYS_FAN1 → 확대 팝업
+	drag([we.x, we.y, we.x, we.y], b.sys_header(0))
+	on("fanplug")
+	var fp = main.modes["fanplug"]
+	drag(fp.PLUG, fp.HEADER)                   # 처음엔 홈이 반대 → 튕김
+	check(not Game.pc.fan_wired.has("FAN0"), "팬 선 거꾸로면 튕김")
+	await shot("8x1_fanplug_wrong")
+	tap(fp.PLUG)                               # 눌러 뒤집기
+	drag(fp.PLUG, fp.HEADER)
+	check(Game.pc.fan_wired.get("FAN0", -1) == 0, "팬 선 꽂기: " + fp.msg)
+	await shot("8x2_fanplug_ok")
+	fp.done_t -= 1000
+	tap(fp.HEADER)
+	on("build")
+	Game.pc.fan_wired["FAN1"] = 1; Game.pc.fan_wired["FAN2"] = 2
 	await shot("8x_case_fan")
 	Game.pc.remove("FAN0"); Game.pc.remove("FAN2")
 	drag(b.fan_slot(1), b.inv_row(0))           # 끌어내면 빼기 (뒤 흐름은 그대로)
