@@ -802,6 +802,7 @@ static func _name(i: String) -> String:
 
 ## 첫 글자만 보이고 나머지는 ○ (띄어쓰기는 그대로): "북쉘프 스피커" → "북○○ ○○○"
 static func mask(s: String) -> String:
+	s = I18n.t(s)   # 영어판이면 영어 이름의 첫 글자
 	var out := s.left(1)
 	for ch in s.substr(1):
 		out += ch if ch == " " else "○"

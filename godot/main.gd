@@ -22,6 +22,7 @@ var bgm := AudioStreamPlayer.new()
 
 
 func _ready() -> void:
+	I18n.init()
 	var screens = load("res://godot/screens.gd")
 	for n in SCREENS:
 		modes[n] = screens.get(SCREENS[n]).new()

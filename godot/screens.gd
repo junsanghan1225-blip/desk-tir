@@ -636,14 +636,14 @@ class Pause extends Mode:
 	## 주문 중이면 '의뢰 메모'가 왼쪽 위 손님 이름 아래로 내려옴. 버튼 밖을 누르면 닫힘.
 	const BAR_R := [-12, -12, 1292, 84]
 	const MEMO := [12, 100, 800, BAR - 4]   # 위는 상단 바에 붙고, 아래는 내용만큼 (최대 하단 바 위까지)
-	const BUTTONS := [["resume", "계속하기"], ["storage", "창고"], ["dex", "도감 · 업적"], ["title", "타이틀로"], ["quit", "게임 종료"]]
+	const BUTTONS := [["resume", "계속하기"], ["storage", "창고"], ["dex", "도감 · 업적"], ["title", "타이틀로"], ["lang", ""], ["quit", "게임 종료"]]
 
 	func _init() -> void:
 		overlay = true
 
 	func btn_rect(i: int) -> Array:
-		var x := 14 + i * 252
-		return [x, 14, x + 240, 70]
+		var x := 14 + i * 211
+		return [x, 14, x + 200, 70]
 
 	func in_order() -> bool:
 		return m.stack.size() > 1 and m.stack[0] in [m.modes["shop"], m.modes["desk"], m.modes["build"], m.modes["wire"]]
@@ -657,6 +657,9 @@ class Pause extends Mode:
 					"dex": m.push("dex")
 					"storage": m.push("storage")
 					"title": m.go("title")
+					"lang":
+						I18n.set_lang("ko" if I18n.lang == "en" else "en")
+						return   # 바를 닫지 않고 바로 바뀐 글자를 보여 줌
 					_: m.get_tree().quit()
 				return
 		m.pop()   # 바 · 메모 밖(또는 ll · 손님 이름 다시)을 누르면 닫힘
@@ -724,7 +727,8 @@ class Pause extends Mode:
 			memo(req)
 		frame("ui_panel", BAR_R)   # 하단 가로 바
 		for i in BUTTONS.size():
-			button(btn_rect(i), BUTTONS[i][1], PINK if i == 0 else VIOLET)
+			var label: String = BUTTONS[i][1] if BUTTONS[i][0] != "lang" else ("한국어" if I18n.lang == "en" else "English")
+			button(btn_rect(i), label, PINK if i == 0 else VIOLET)
 
 
 class Album extends Mode:

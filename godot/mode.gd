@@ -289,6 +289,7 @@ func outline(r: Array, c := VIOLET, w := 1.0) -> void:
 
 ## (x, y) = 글자 왼쪽 · 세로 가운데. 폰에서 읽히도록 MIN_TEXT보다 작게는 안 그린다.
 func text(x: float, y: float, s, size := 18, c := INK) -> void:
+	s = I18n.t(str(s))
 	size = max(size, MIN_TEXT)
 	if x + text_w(str(s), size) > 1272 and x < 1180:   # 화면 오른쪽 끝을 넘으면 잘리지 않게 아래로 줄바꿈
 		var lines := wrap_text(str(s), 1272 - x, size)
@@ -375,11 +376,13 @@ func press_frame(r: Array, c: Color) -> Array:
 
 
 func text_w(s: String, size: int) -> float:
+	s = I18n.t(s)
 	return m.font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, max(size, MIN_TEXT)).x
 
 
 ## 너비에 맞게 단어 단위로 줄바꿈 (한 단어가 너무 길면 글자 단위로)
 func wrap_text(s: String, width: float, size := 22) -> Array:
+	s = I18n.t(s)
 	var lines := [""]
 	for w in s.split(" "):
 		var t: String = (lines[-1] + " " + w).strip_edges()
@@ -626,6 +629,7 @@ func chip(x: float, y: float, s: String, c: Color) -> void:
 
 ## 칸에 안 들어가는 이름은 끝을 '…'로 (겹치지 않게) → 마우스를 올리면 hover_tip()으로 전체 이름
 func clip(s: String, w: float, size := 22) -> String:
+	s = I18n.t(s)
 	if text_w(s, size) <= w:
 		return s
 	while s.length() > 1 and text_w(s + "…", size) > w:

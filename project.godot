@@ -6,6 +6,9 @@ config_version=5
 config/quit_on_go_back=false
 
 config/name="데스크테리어 의뢰소"
+config/name_localized={
+"en": "Deskterior Workshop"
+}
 run/main_scene="res://godot/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://resource/icon.png"
