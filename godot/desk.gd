@@ -1011,8 +1011,8 @@ func back_ports() -> Array:
 ## 책상 위 USB 허브 몸통: 선 목록에서 허브 줄에 실제 허브가 놓여 있고, 허브 짧은 선 끝을 끌어 PC USB에
 func hub_rect() -> Array:
 	var i := back_devices().find_custom(func(p): return p["id"] == "usb_hub")
-	var t := tail_pos(maxi(i, 0))
-	return [t.x + 44, t.y - 20, t.x + 184, t.y + 20]   # 그림 56x16 → 2.5배
+	var c := dev_cell(maxi(i, 0))
+	return [c.x - 70, c.y - 20, c.x + 70, c.y + 20]   # 그림 56x16 → 2.5배
 
 
 func hub_port(i: int) -> Vector2:   # 그림 속 USB 칸 자리
@@ -1042,8 +1042,17 @@ func back_devices() -> Array:   # 책상 왼쪽 → 오른쪽 순서
 	return devs
 
 
-func tail_pos(i: int) -> Vector2:
-	return Vector2(TAIL_X, TAIL_TOP - i * TAIL_GAP)
+## 오른쪽 책상 쪽에 진짜 기기 그림을 3칸씩 놓고, 각 기기에서 선이 나옴 (이름표 목록 없음)
+func dev_cell(i: int) -> Vector2:
+	return Vector2(860 + (i % 3) * 150, 460 - (i / 3) * 140)
+
+
+func tail_pos(i: int) -> Vector2:   # 안 꽂은 선 끝: 기기 바로 아래에 늘어짐
+	return dev_cell(i) + Vector2(-20, -66)
+
+
+func dev_out(i: int) -> Vector2:   # 선이 기기에서 나오는 점
+	return dev_cell(i) + Vector2(-30, -26)
 
 
 func cable_of(p: Dictionary):
@@ -1186,8 +1195,7 @@ func draw_back() -> void:
 	dg.lifted = false
 	box([770, 60, 1280, 640], BG)   # 진단용 설명 자리 → 선 끝 자리
 	text(790, 610, "PC 뒷면", 24, PINK)
-	text(790, 576, "선 끝을 끌어 맞는 단자에 꽂기", 22, INK)
-	text(790, 544, "꽂힌 선을 끌면 뽑혀요", 22, QUIET)
+	text(790, 576, "기기 선 끝을 끌어 맞는 단자에", 22, INK)
 	var devs := back_devices()
 	if Game.repairing():
 		text(790, 490, "손님 모니터 선: 끌어서 옮겨 꽂기", 22, INK)
@@ -1203,29 +1211,25 @@ func draw_back() -> void:
 		var lifted_now: bool = not bheld.is_empty() and bheld[0] == "dev" and is_same(bheld[1], p)
 		var dongle: bool = it.get("dongle", false)
 		var end: Vector2 = m.mouse if lifted_now else (port_xy(c) if c != null else t)
-		if p["id"] == "usb_hub":   # 허브 선은 책상 쪽이 아니라 허브 몸통에서 나옴
-			sag(Vector2(hub_rect()[0] + 4, t.y), end + Vector2(20, 0), col)
-		elif not dongle:
-			sag(Vector2(1290, t.y - 14), end + Vector2(20, 0), col)
+		if not dongle:   # 선은 그 기기에서 나옴
+			var from: Vector2 = Vector2(hub_rect()[0] + 4, dev_cell(i).y) if p["id"] == "usb_hub" else dev_out(i)
+			if c == null and not lifted_now:   # 안 꽂은 선은 기기 밑으로 축 늘어짐
+				polyline([from, Vector2(from.x - 6, end.y + 30), end + Vector2(6, 0)], col, 6)
+			else:
+				sag(from, end + Vector2(20, 0), col)
 		if c == null and not lifted_now:
 			plug_at(p, t, col)
 			if Time.get_ticks_msec() / 333 % 2 and not dongle:
 				circle(t.x - 24, t.y, 5, PINK)
 		elif c != null and not lifted_now:
 			plug_at(p, end, col)
+	for i in devs.size():   # 진짜 기기 그림 (선 위에)
+		if devs[i]["id"] != "usb_hub":
+			fit(art(devs[i]), dev_cell(i).x, dev_cell(i).y, 120, 64)
 	draw_hub()
-	for i in devs.size():   # 이름표는 선 위에 (읽히게)
-		var t := tail_pos(i)
-		if devs[i]["id"] == "usb_hub":   # 허브는 몸통이 이름표 대신
-			if cable_of(devs[i]) != null:
-				text(1240, t.y, "✓", 22, GREEN)
-			continue
-		var nm: String = clip(DB.ITEMS[devs[i]["id"]]["name"], 1240 - t.x - 70)
-		var done: bool = cable_of(devs[i]) != null
-		box([t.x + 38, t.y - 17, t.x + 62 + text_w(nm, 22), t.y + 17], Color(0.08, 0.06, 0.16, 0.92))
-		text(t.x + 50, t.y, nm, 22, GREEN if done else INK)
-		if done:
-			text(1240, t.y, "✓", 22, GREEN)
+	for i in devs.size():   # 꽂힌 기기엔 작은 ✓
+		if cable_of(devs[i]) != null:
+			text(dev_cell(i).x + 50, dev_cell(i).y + 30, "✓", 22, GREEN)
 	if not bheld.is_empty() and bheld[0] == "dev":
 		plug_at(bheld[1], m.mouse, Rules.PORT_COLOR[DB.ITEMS[bheld[1]["id"]]["port"]])
 	if not bheld.is_empty() and bheld[0] == "monitor":   # 수리: 손님 모니터 선 머리
