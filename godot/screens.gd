@@ -805,6 +805,11 @@ class BenchView extends Mode:
 		overlay = true
 
 	func open() -> void:
+		var post: Array = Game.pc.post()
+		if post[0] < 4 and not Game.pc.has_meta("laptop"):   # 안 켜지는 PC는 성능 테스트도 못 함 (전원 테스트와 같은 기준)
+			m.modes["build"].toast = "전원이 안 켜져서 테스트를 못 해요: " + post[1]
+			sfx("error")
+			return
 		var use: Dictionary = Game.request().get("use", {"kind": "office"})
 		r = Bench.run(Bench.parts_of(Game.pc), use)
 		fixit = Bench.fix(Bench.parts_of(Game.pc), use, Game.unlocked) if not r["ok"] and not Game.request().has("repair") and not Game.request().has("upgrade") else {}   # 수리 · 업그레이드는 정답을 안 알려 줌
