@@ -1284,12 +1284,10 @@ class Paste extends Mode:
 	func draw() -> void:
 		if pressing and amt < 0 and now() >= 1.0:   # 너무 오래 누름 → 넘침
 			finish()
-		dim()
-		panel([360, 60, 920, 680], true)
+		var bp = m.modes["build"]
+		zoom_under(bp.center(bp.cpu_rect()), 400.0 / (bp.cpu_rect()[2] - bp.cpu_rect()[0]), Vector2(640, 340))   # 진짜 CPU 위로 다가감
 		text(390, 640, "서멀 구리스", 33, PINK)
 		text(390, 600, "CPU를 꾹 누르고, 콩알만큼에서 떼세요", 22, INK)
-		box(CPU, Color8(150, 150, 160))   # CPU 뚜껑 (임시 그림: 나중에 이미지로)
-		outline(CPU, Color8(60, 60, 70), 4)
 		var c := center(CPU)
 		var big := 180.0
 		var a := now()
@@ -1841,8 +1839,8 @@ class Orient extends Mode:
 			m.shake(3.0)
 
 	func draw() -> void:
-		dim()
-		panel([360, 60, 920, 680], true)
+		var bp = m.modes["build"]
+		zoom_under(bp.center(bp.cpu_rect()), 300.0 / (bp.cpu_rect()[2] - bp.cpu_rect()[0]), Vector2(640, 380))
 		text(390, 640, "CPU 올리기", 33, PINK)
 		text(390, 600, "눌러 돌려서 금색 ▲를 소켓의 흰 ▲에 맞추기", 22, INK)
 		var sock := grow(CPU, 26)
@@ -1871,8 +1869,8 @@ class Orient extends Mode:
 class FanPlug extends Mode:
 	## 케이스 팬 4핀 선 꽂기 (확대 팝업): 플러그를 눌러 180° 뒤집어 홈을 단자 턱에 맞추고, 위로 밀어 넣기.
 	## 틀리면 턱에 걸려 튕겨 나옴
-	const HEADER := [520, 380, 760, 440]   # 보드 단자 (핀 4개 + 한쪽 턱)
-	const PLUG := [530, 160, 750, 250]
+	const HEADER := [568, 374, 712, 446]   # 보드의 진짜 SYS_FAN 단자 자리 (6배 확대와 맞춤)   # 보드 단자 (핀 4개 + 한쪽 턱)
+	const PLUG := [570, 170, 710, 236]
 	var k := "FAN0"
 	var j := 0
 	var tab := 0          # 단자 턱 쪽 0 왼 · 1 오른
@@ -1931,21 +1929,21 @@ class FanPlug extends Mode:
 		return PLUG
 
 	func draw() -> void:
-		dim()
-		panel([360, 60, 920, 680], true)
+		var bp = m.modes["build"]
+		zoom_under(bp.center(bp.sys_header(j)), 6.0, Vector2(640, 410), Vector2(130, 60))   # 보드의 그 SYS_FAN 단자로 다가감
 		text(390, 640, "팬 선 꽂기 (SYS_FAN%d)" % (j + 1), 33, PINK)
 		text(390, 600, "눌러 뒤집어 홈을 턱에 맞추고, 위로 밀어 넣기", 22, INK)
-		box(grow(HEADER, 30), Color8(40, 70, 60))   # 보드
+
 		box(HEADER, Color8(30, 30, 36))
 		for i in 4:
-			box([HEADER[0] + 30 + i * 50, HEADER[1] + 14, HEADER[0] + 44 + i * 50, HEADER[3] + 40], Color8(210, 180, 90))   # 핀
-		var tx: float = HEADER[0] - 18 if tab == 0 else HEADER[2]
-		box([tx, HEADER[1], tx + 18, HEADER[3] - 10], Color8(230, 230, 240))   # 턱
+			box([HEADER[0] + 18 + i * 32, HEADER[1] + 10, HEADER[0] + 30 + i * 32, HEADER[3] + 24], Color8(210, 180, 90))   # 핀
+		var tx: float = HEADER[0] - 14 if tab == 0 else HEADER[2]
+		box([tx, HEADER[1], tx + 14, HEADER[3] - 10], Color8(230, 230, 240))   # 턱
 		var p := plug_rect()
 		box(p, Color8(245, 245, 245))
 		outline(p, Color8(120, 120, 130), 2)
-		var nx: float = p[0] - 4 if notch == 0 else p[2] - 18
-		box([nx, p[1] + 10, nx + 22, p[3] - 10], Color8(60, 60, 70))   # 홈
+		var nx: float = p[0] - 4 if notch == 0 else p[2] - 14
+		box([nx, p[1] + 10, nx + 18, p[3] - 10], Color8(60, 60, 70))   # 홈
 		polyline([Vector2((p[0] + p[2]) / 2.0, p[1]), Vector2((p[0] + p[2]) / 2.0, 90)], Color8(30, 30, 36), 6)   # 선
 		if done_t == 0:
 			if msg != "":
@@ -2128,11 +2126,11 @@ class FPanel extends Mode:
 				return
 
 	func draw() -> void:
-		dim()
-		panel([360, 60, 920, 680], true)
+		var bp = m.modes["build"]
+		zoom_under(bp.center(bp.socket_rect("front")), 6.0, Vector2(570, 455), Vector2(170, 90))   # 보드 오른쪽 아래 F_PANEL 핀으로 다가감
 		text(390, 640, "전원 버튼선 (F_PANEL)", 33, PINK)
 		text(390, 600, "가는 선을 핀 이름에 맞춰 끌기 · LED는 눌러 +/- 뒤집기", 22, INK)
-		box([420, 370, 720, 540], Color8(40, 70, 60))   # 보드
+
 		for i in 4:
 			var r: Array = SLOTS[i]
 			box(r, Color8(24, 24, 30))

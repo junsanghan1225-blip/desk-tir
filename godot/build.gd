@@ -966,7 +966,8 @@ func draw_fan_wires() -> void:
 			var r := sys_header(j)
 			box(r, Color8(30, 30, 36))
 			outline(r, Color(GOLD, 0.5 + 0.5 * sin(Time.get_ticks_msec() / 200.0)) if loose and not j in pc.fan_wired.values() else Color8(200, 200, 210), 2)
-			text(r[0] - 40, r[3] - 2, "SYS%d" % (j + 1), 11, Color8(220, 220, 230))
+			if not in_zoom:
+				text(r[0] - 40, r[3] - 2, "SYS%d" % (j + 1), 11, Color8(220, 220, 230))
 
 
 func fan_rects() -> Array:   # 케이스 팬 (앞을 지나면 바람길이 막힘)
@@ -1374,6 +1375,24 @@ func draw_inventory() -> void:
 			text(r[2] - 4 - text_w(cnt, 22), cy, cnt, 16, CYAN)
 		if inside(m.mouse.x, m.mouse.y, r) and held.is_empty():   # 잘린 이름은 올리면 전체
 			hover_tip(INV_W + 8, cy, p["name"])
+
+
+## 팝업 밑에 깔리는 확대 장면: 조립 중인 케이스 속만 (UI 없이)
+var in_zoom := false   # 확대 배경으로 그릴 땐 작은 글씨 표시를 뺌 (확대하면 거대해짐)
+
+
+func draw_scene() -> void:
+	in_zoom = true
+	box([0, 0, 1280, H], BG)
+	grid()
+	draw_case()
+	if Game.pc.has("CASE"):
+		draw_board()
+		draw_inside()
+		if Game.repairing():
+			draw_repair_bits()
+		draw_screws()
+	in_zoom = false
 
 
 func draw() -> void:

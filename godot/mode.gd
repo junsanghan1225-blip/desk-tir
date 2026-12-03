@@ -502,6 +502,20 @@ func draw_app(s: Array, r: Dictionary, t: float, show_fps := true) -> void:
 				put(who, [tx + 2, ty + bob, tx + tw - 2, ty + tht - 2 + bob])
 
 
+## 확대 팝업 배경: 조립 화면의 진짜 그 자리(world)로 카메라가 다가간 모습. world가 화면 at에 오게 k배
+func zoom_under(world: Vector2, k: float, at := Vector2(640, 360), focus := Vector2(260, 220)) -> void:
+	m.draw_set_transform(Vector2(at.x, H - at.y) - Vector2(world.x, H - world.y) * k, 0, Vector2(k, k))
+	m.modes["build"].draw_scene()
+	m.draw_set_transform(Vector2.ZERO)
+	var f := [at.x - focus.x, at.y - focus.y, at.x + focus.x, at.y + focus.y]   # 다룰 곳만 밝게, 둘레는 어둡게
+	var d := Color(0.02, 0.02, 0.06, 0.72)
+	box([0, 0, 1280, f[1]], d)
+	box([0, f[3], 1280, H], d)
+	box([0, f[1], f[0], f[3]], d)
+	box([f[2], f[1], 1280, f[3]], d)
+	box([0, 560, 1280, H], Color(0.04, 0.03, 0.1, 0.82))   # 제목 · 설명 자리
+
+
 func dim() -> void:
 	box([0, 0, 1280, H], Color(0.04, 0.02, 0.09, 0.65))
 
