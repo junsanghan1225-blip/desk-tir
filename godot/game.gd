@@ -440,7 +440,7 @@ const SAG_AS := 30
 
 static func sag_money(budget: int) -> int:
 	var c := computer()
-	if not c.needs_brace() or c.brace_ok():
+	if repairing() or not c.needs_brace() or c.brace_ok():   # 수리는 손님이 원래 쓰던 PC라 처짐 A/S 없음
 		return 0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = day * 733 + order_index * 13
