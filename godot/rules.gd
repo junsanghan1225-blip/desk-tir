@@ -336,8 +336,10 @@ static func jack_of(id: String) -> int:
 	return 2 if id == "turntable" else 0
 
 
+## 맞는 잭을 다른 기기가 이미 바르게 쓰고 있으면(스피커 + 헤드셋) 봐줌: 피할 수 없는 감점은 없게
 static func mute(cables: Array) -> Array:
-	return cables.filter(func(c): return c["type"] == "AUDIO" and DB.ITEMS[c["dev"]["id"]]["port"] == "AUDIO" and c["port"] != jack_of(c["dev"]["id"]))
+	var audio := cables.filter(func(c): return c["type"] == "AUDIO" and DB.ITEMS[c["dev"]["id"]]["port"] == "AUDIO")
+	return audio.filter(func(c): return c["port"] != jack_of(c["dev"]["id"]) and not audio.any(func(o): return o["port"] == jack_of(c["dev"]["id"]) and jack_of(o["dev"]["id"]) == o["port"]))
 
 
 ## 모니터 암의 덜 조인 VESA 나사 수 (예전 저장 · 팝업 안 거친 암은 다 조인 걸로)
