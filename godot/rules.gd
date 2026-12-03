@@ -317,16 +317,22 @@ static func crossings(cables: Array, placed: Array) -> int:
 ## [점수(10점 만점), 미연결 수, 꼬임 수]
 static func wiring_score(cables: Array, placed: Array) -> Array:
 	var devices := placed.filter(needs_cable)
-	if devices.is_empty():
-		return [0.0, 0, 0]
 	var loose := devices.filter(func(p): return not cables.any(func(c): return is_same(c["dev"], p)))
 	var pen := 0
 	for p in loose:   # 안 꽂은 선 감점: 모니터는 화면이 안 나와서 크게
 		pen += WIRE_PEN_MONITOR if is_monitor(p["id"]) else WIRE_PEN
+	for p in placed:   # 모니터 암 VESA 나사 덜 조임 감점 (모니터가 기울어 보임)
+		pen += VESA_PEN * vesa_loose(p)
 	return [-float(pen), loose.size(), 0]   # [감점, 안 꽂은 수, 꼬임(없앰)]
 
 
 const WIRE_PEN := 3
+const VESA_PEN := 2
+
+
+## 모니터 암의 덜 조인 VESA 나사 수 (예전 저장 · 팝업 안 거친 암은 다 조인 걸로)
+static func vesa_loose(p: Dictionary) -> int:
+	return p.get("vesa", []).filter(func(v): return v < 1.0).size()
 const WIRE_PEN_MONITOR := 10
 
 

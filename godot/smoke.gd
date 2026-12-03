@@ -150,6 +150,30 @@ func run() -> void:
 	await shot("7c_desk_gimmick")
 	desk.selected = null   # 머그 색 칩이 조명을 가리지 않게
 	tap(Rules.rect_of(lamp))
+	Game.stock["monitor_arm"] = 1              # 모니터 암: 모니터에 놓으면 뒷면 확대 → 받침대 나사 풀고 · 암 나사 조이기
+	drag(desk.row_rect(desk.rows().find("monitor_arm")), desk.shown_rect(Game.placed[0]))
+	on("vesa")
+	var vp = main.modes["vesa"]
+	await shot("7d_vesa_stand")
+	main.mouse = vp.hole(0) + Vector2(40, 0)   # 진짜 손가락: 나사 둘레를 시계 반대로 한 바퀴
+	vp.down(main.mouse.x, main.mouse.y, false)
+	for k in 9:
+		main.mouse = vp.hole(0) + Vector2.from_angle(TAU * (k + 1) / 8.0) * 40
+		await process_frame
+	vp.up(main.mouse.x, main.mouse.y)
+	check(vp.stand[0] < 0.75, "빙글빙글 풀기 %s" % vp.stand[0])
+	for i in 4:
+		vp.spin(i, TAU * 3)
+	var arm_d: Dictionary = vp.arm
+	check(arm_d.has("vesa"), "받침대 분리")
+	for i in 3:
+		vp.spin(i, -TAU * 3)
+	await shot("7e_vesa_arm")
+	tap(vp.BTN_CLOSE)
+	on("desk")
+	check(Rules.vesa_loose(arm_d) == 1 and Rules.wiring_score([], [arm_d])[0] == -Rules.VESA_PEN, "덜 조인 나사 감점: " + desk.toast)
+	await shot("7f_vesa_tilt")
+	Game.placed.erase(arm_d)
 
 	main.go("build")   # 첫 손님은 데스크테리어라 조립 탭이 없음 → 조립 화면 테스트는 바로 이동
 	on("build")

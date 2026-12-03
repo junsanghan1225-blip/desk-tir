@@ -382,6 +382,7 @@ func _initialize() -> void:
 	mon_a["x"] += 60
 	Rules.sync_mounts(mp)
 	ok(arm_p["x"] == x0, "조금 옮기면 집게는 그대로")
+	ok(Rules.vesa_loose(arm_p) == 0 and Rules.vesa_loose({"vesa": [1.0, 0.5, 1.0, 0.0]}) == 2, "VESA 덜 조인 나사 수")
 	mon_a["x"] += 400
 	Rules.sync_mounts(mp)
 	ok(absf(arm_p["x"] - Rules.center_x(mon_a)) <= Rules.ARM_REACH and "모니터 암 정리" in Rules.synergies(mp, PCBuild.new()), "멀리 옮기면 집게가 미끄러져 따라옴")

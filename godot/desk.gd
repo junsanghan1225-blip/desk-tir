@@ -334,6 +334,10 @@ func up(x: float, y: float) -> void:
 	held = ""
 	moving = null
 	if mv != null and abs(x - origin.x) + abs(y - origin.y) < 6:   # 움직이지 않은 누름 = 선택
+		var arm = mv if Rules.mount_of(mv["id"]) == "arm" else arm_of(mv) if armed(mv) and Rules.vesa_loose(arm_of(mv)) > 0 else null
+		if arm != null:   # 모니터 암 · 나사 덜 조인 모니터 → VESA 나사 다시 조이기
+			open_vesa(arm)
+			return
 		selected = null if is_same(selected, mv) else mv
 		poke(mv)
 		return
@@ -353,6 +357,9 @@ func up(x: float, y: float) -> void:
 			if t.has(k):
 				selected[k] = t[k]
 		Game.placed.append(selected)
+		if Rules.mount_of(id) == "arm":   # 모니터 뒷면 확대: 받침대 나사 풀고 → 암 판 대고 나사 조이기
+			open_vesa(selected)
+			return
 		var req := Game.request()   # 짐작 확인: 손님이 찾던 거면 바로 알려 줌
 		if id in req.get("forbidden", []):
 			toast = "앗, 손님이 이건 싫어할 것 같아요…"
@@ -496,6 +503,11 @@ func draw_front() -> void:
 			if Rules.mount_of(p["id"]) == "arm":
 				draw_arm(p, arm_target(p["host"]))
 				continue
+			var tilt := 0.03 * Rules.vesa_loose(arm_of(p)) if armed(p) else 0.0   # 나사 덜 조인 만큼 기울어짐
+			if tilt > 0:
+				var pv := arm_target(p)
+				pv.y = H - pv.y
+				m.draw_set_transform(pv - pv.rotated(tilt), tilt)
 			if armed(p):   # 암에 달린 모니터는 받침대를 떼어 냄
 				draw_without_stand(p)
 			else:
@@ -503,10 +515,17 @@ func draw_front() -> void:
 				put(art(p), shake(p, Rules.rect_of(p)), tint_of(p))
 			if SCREEN.has(p["id"]):
 				draw_screen(p)   # 앞에 놓인 소품이 화면을 가리도록 모니터 바로 다음에
+			if tilt > 0:
+				m.draw_set_transform(Vector2.ZERO)
 	draw_pc()
 
 
 ## 모니터 암 ----------
+func open_vesa(arm: Dictionary) -> void:
+	m.modes["vesa"].arm = arm
+	m.push("vesa")
+
+
 func arm_of(h: Dictionary):
 	for q in Game.placed:
 		if Rules.mount_of(q["id"]) == "arm" and is_same(q.get("host"), h):

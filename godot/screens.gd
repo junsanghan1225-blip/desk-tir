@@ -1953,6 +1953,95 @@ class FanPlug extends Mode:
 			text_c([360, 100, 920, 140], "눌러서 닫기", 22, QUIET)
 
 
+class Vesa extends Mode:
+	## 모니터 뒷면 확대 (모니터 암 달기): 받침대 나사 4개를 시계 반대로 빙글빙글 풀면 받침대가 빠지고,
+	## 암 판을 대고 나사 4개를 시계 방향으로 조이기. 덜 조이고 닫으면 책상에서 모니터가 기울어짐
+	const BACK := [400, 150, 880, 570]   # 모니터 뒷면
+	const MID := Vector2(640, 360)
+	const TURNS := 3.0   # 나사 하나 = 세 바퀴
+	const BTN_CLOSE := [520, 84, 760, 136]
+	var arm: Dictionary = {}
+	var stand := [1.0, 1.0, 1.0, 1.0]   # 받침대 나사 (1 = 박힘)
+	var active := -1
+	var last := 0.0
+
+	func _init() -> void:
+		overlay = true
+
+	func enter() -> void:
+		stand = [0.0, 0.0, 0.0, 0.0] if arm.has("vesa") else [1.0, 1.0, 1.0, 1.0]   # 다시 열면 바로 암 나사
+		active = -1
+
+	func hole(i: int) -> Vector2:   # VESA 100 구멍 네 개
+		return MID + Vector2(-90 if i in [0, 1] else 90, -90 if i in [0, 3] else 90)
+
+	func stand_on() -> bool:
+		return not arm.has("vesa")
+
+	## 나사 i를 d 라디안 돌림 (게임 좌표 y-up: 시계 방향 = 음수)
+	func spin(i: int, d: float) -> void:
+		var k := -d / (TAU * TURNS)
+		if stand_on():   # 받침대 나사: 시계 반대(풀기)만 먹힘
+			stand[i] = clampf(stand[i] + k, 0.0, 1.0)
+			if stand.all(func(v): return v <= 0.0):
+				arm["vesa"] = [0.0, 0.0, 0.0, 0.0]
+				m.modes["desk"].toast = "받침대 분리! 이제 암 판을 대고 나사 조이기"
+				sfx("place")
+				m.shake(3.0)
+		else:
+			var was: float = arm["vesa"][i]
+			arm["vesa"][i] = clampf(was + k, 0.0, 1.0)
+			if was < 1.0 and arm["vesa"][i] >= 1.0:
+				sfx("latch")
+
+	func down(x: float, y: float, _right: bool) -> void:
+		if not stand_on() and inside(x, y, BTN_CLOSE):
+			var n := Rules.vesa_loose(arm)
+			m.modes["desk"].toast = "모니터 암 단단히 고정!" if n == 0 else "나사 %d개 덜 조임 → 모니터가 기울어요" % n
+			m.pop()
+			return
+		for i in 4:
+			if Vector2(x, y).distance_to(hole(i)) < 70:
+				active = i
+				last = (Vector2(x, y) - hole(i)).angle()
+				return
+
+	func up(_x: float, _y: float) -> void:
+		active = -1
+
+	func draw() -> void:
+		if active >= 0:   # 손가락이 나사 둘레를 돈 만큼 나사가 돎
+			var a := (m.mouse - hole(active)).angle()
+			spin(active, wrapf(a - last, -PI, PI))
+			last = a
+		dim()
+		panel([360, 60, 920, 680], true)
+		text(390, 640, "모니터 뒷면 (VESA)", 33, PINK)
+		text(390, 600, "받침대 나사를 시계 반대로 빙글빙글 풀기" if stand_on() else "암 판 나사를 시계 방향으로 빙글빙글 조이기", 22, INK)
+		box(BACK, Color8(40, 38, 52))
+		outline(BACK, Color8(90, 90, 110), 2)
+		var plate := [MID.x - 120, MID.y - 120, MID.x + 120, MID.y + 120]
+		if stand_on():
+			box(plate, Color8(120, 120, 134))                              # 받침대 목
+			box([MID.x - 40, BACK[1], MID.x + 40, plate[1]], Color8(120, 120, 134))
+		else:
+			box(plate, Color8(70, 66, 96))                                 # 암 판
+			box([MID.x - 16, plate[3], MID.x + 16, BACK[3]], Color8(70, 66, 96))
+		for i in 4:
+			var h := hole(i)
+			var v: float = stand[i] if stand_on() else arm["vesa"][i]
+			circle(h.x, h.y, 22, Color8(20, 20, 26))                       # 구멍
+			if v > 0.0:
+				circle(h.x, h.y, 10 + 12 * v, Color8(200, 200, 214))       # 나사 머리 (박힐수록 크게)
+				var f: float = v * TURNS * TAU
+				line(h + Vector2.from_angle(-f) * 12, h - Vector2.from_angle(-f) * 12, Color8(60, 60, 70), 4)   # 십자 홈이 돎
+			if v > 0.0:
+				m.draw_arc(Vector2(h.x, H - h.y), 34, -PI / 2, -PI / 2 + v * TAU, 48, GREEN if v >= 1.0 and not stand_on() else GOLD, 5)   # 박힌 정도
+		if not stand_on():
+			var n := Rules.vesa_loose(arm)
+			button(BTN_CLOSE, "다 됐어요" if n == 0 else "닫기 (%d개 덜 조임)" % n, GREEN if n == 0 else PINK)
+
+
 class Handover extends Mode:
 	## 납품: 손님이 다시 가게에 옴 → 다 만든 PC를 끌어 카운터에 올림 → (카운터에서 켜서 써 보기 = Trial)
 	const START := [820, 196, 930, 346]   # 카운터 상판 앞쪽에 올려 둔 PC (손님 쪽으로 밀어 줌)
