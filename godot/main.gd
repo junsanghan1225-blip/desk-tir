@@ -168,6 +168,7 @@ var shake_px := 0.0
 func shake(px := 4.0, ms := 150) -> void:
 	shake_px = px
 	shake_end = Time.get_ticks_msec() + ms
+	Input.vibrate_handheld(int(px * 10))   # 휴대폰 진동: 흔들림 세기만큼 (딸깍 15~30ms · 켜졌다 80ms). PC에선 아무 일 없음
 
 
 func _process(delta: float) -> void:
