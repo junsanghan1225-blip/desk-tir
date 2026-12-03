@@ -73,8 +73,12 @@ func audit(name: String) -> void:   # 글자끼리 겹침 · 글자가 틀(패�
 			print("AUDIT %s | 화면 밖 | %s" % [name, a[4]])
 		for j in range(i + 1, T.size()):
 			var b: Array = T[j]
-			if minf(a[2], b[2]) - maxf(a[0], b[0]) > 4 and minf(a[3], b[3]) - maxf(a[1], b[1]) > 4 and not hidden.call(b):
-				print("AUDIT %s | 겹침 | %s ↔ %s" % [name, a[4], b[4]])
+			if minf(a[2], b[2]) - maxf(a[0], b[0]) > 4 and not hidden.call(b):
+				var gap := absf((a[1] + a[3]) - (b[1] + b[3])) / 2   # 두 줄 가운데 사이
+				if minf(a[3], b[3]) - maxf(a[1], b[1]) > 4:
+					print("AUDIT %s | 겹침 | %s ↔ %s" % [name, a[4], b[4]])
+				elif gap < 25 and gap > 0:   # 22px 글자 줄 간격이 25 미만 = 위아래로 붙어 보임
+					print("AUDIT %s | 줄 붙음 | %s ↔ %s" % [name, a[4], b[4]])
 		var box: Array = []   # 글자 왼쪽 끝이 들어 있는, 글자보다 먼저 그린 가장 마지막 틀 = 글자가 담긴 틀
 		for f: Array in F:
 			if f[5] < a[5] and f[0] <= a[0] + 1 and a[0] < f[2] and f[1] <= (a[1] + a[3]) / 2 and (a[1] + a[3]) / 2 <= f[3]:

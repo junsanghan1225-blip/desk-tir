@@ -908,11 +908,11 @@ func draw_room() -> void:
 
 func draw_stock() -> void:
 	panel([-12, -12, SHOP_W, 650])
-	text(14, ROW_TOP + 20, "창고 재고  (끌어서 배치)", 18)
+	text(14, ROW_TOP + 20, clip("창고 재고 (끌어서 배치)", SHOP_W - 24), 18)
 	var ids := rows()
 	if ids.is_empty():
-		text(14, ROW_TOP - 20, "소품 재고가 없어요", 15, QUIET)
-		text(14, ROW_TOP - 44, "쇼핑 탭에서 사 오세요", 13, DIM)
+		text(14, ROW_TOP - 20, clip("소품 재고가 없어요", SHOP_W - 24), 15, QUIET)
+		text(14, ROW_TOP - 50, clip("쇼핑 탭에서 사 오세요", SHOP_W - 24), 13, DIM)
 	var total := all_ids().size()
 	if total > PER:
 		button(BTN_PREV, "▲", VIOLET)
@@ -952,9 +952,11 @@ func draw() -> void:
 	button(BTN_PHOTO, "사진", VIOLET)
 	button(BTN_VIEW, "정면 뷰" if top_view else "탑뷰", VIOLET)
 	button(BTN_DONE, "창고로" if Game.mine else "납품하기", PINK)
-	text(SHOP_W + 10, 30, "탑뷰: 앞뒤로도 배치 · 두 번 누르기: 창고로" if top_view else "누르기: 선택 · 색   두 번 누르기: 창고로", 14, QUIET)
-	if toast != "":
-		text(SHOP_W + 10, 62, toast, 16, PINK)
+	var room: float = BTN_PHOTO[0] - SHOP_W - 24   # 아래 버튼 앞까지 한 줄
+	if toast != "":   # 알림이 있으면 안내 줄 자리에
+		strip_note(SHOP_W + 10, 30, toast, room)
+	else:
+		text(SHOP_W + 10, 30, clip("탑뷰: 앞뒤로도 배치 · 두 번 누르기: 창고로" if top_view else "누르기: 선택 · 색   두 번 누르기: 창고로", room), 14, QUIET)
 	if held != "":
 		var a: String = art(moving) if moving != null else held
 		if top_view:
@@ -1260,4 +1262,4 @@ func draw_back() -> void:
 	button(BTN_FRONT, "◀ 책상", VIOLET)
 	button(BTN_DONE, "창고로" if Game.mine else "납품하기", PINK)
 	if toast != "":
-		text(20, 30, toast, 22, PINK)
+		strip_note(20, 30, toast, BTN_FRONT[0] - 40)

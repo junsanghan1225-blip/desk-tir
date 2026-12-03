@@ -5,9 +5,9 @@ extends Mode
 const VIEWS := ["정면", "뒷면", "속 확대", "BIOS", "윈도우", "보드 위"]
 const VIEW_POS := [0, 1, 2, 4, 5, 3]   # 탭 순서: 정면 · 뒷면 · 속 확대 · 보드 위 · BIOS · 윈도우
 const TILES2 := [[20, 330, 630, 626], [650, 330, 1260, 626], [20, 20, 630, 316], [650, 20, 1260, 316]]   # 보드 위: 8핀 · 프런트 패널 · RAM 배치 · CMOS
-const BTN_BACK := [12, 648, 172, 714]
-const BTN_HINT := [1036, 648, 1136, 714]
-const BTN_DONE := [1146, 648, 1270, 714]   # 수리 끝나면 여기서 바로 납품
+const BTN_BACK := [12, 648, 142, 714]
+const BTN_HINT := [856, 648, 954, 714]
+const BTN_DONE := [962, 648, 1136, 714]   # 수리 끝나면 여기서 바로 납품 (오른쪽 ll · ♪ 앞까지)
 ## 힌트 3단계: 어느 쪽 → 어느 화면 → 정확히 어디 (FAULT_INFO의 '어디서 보이나')
 const AREA := {"psu_switch": "전원", "front_panel": "전원", "eps_power": "전원", "gpu_power": "전원",
 	"monitor_mb": "화면 연결", "ram_seat": "메모리(RAM)", "ram_channel": "메모리(RAM)", "xmp_off": "메모리(RAM)",
@@ -55,8 +55,8 @@ func enter() -> void:
 
 
 func view_rect(i: int) -> Array:
-	var x: int = 184 + VIEW_POS[i] * 142
-	return [x, 648, x + 136, 714]
+	var x: int = 150 + VIEW_POS[i] * 117
+	return [x, 648, x + 111, 714]
 
 
 func t() -> float:
@@ -106,10 +106,10 @@ func draw_hint() -> void:
 	if hint_step >= 3:
 		lines.append("힌트 3: " + PCBuild.FAULT_INFO[hint_for][2])
 	var h := lines.size() * 30 + 12
-	box([184, BAR - h - 6, 1136, BAR - 6], Color(0.05, 0.03, 0.12, 0.92))
-	outline([184, BAR - h - 6, 1136, BAR - 6], GOLD, 2)
+	box([150, BAR - h - 6, 1136, BAR - 6], Color(0.05, 0.03, 0.12, 0.92))
+	outline([150, BAR - h - 6, 1136, BAR - 6], GOLD, 2)
 	for k in lines.size():
-		text(200, BAR - 26 - k * 30, clip(lines[k], 920), 22, GOLD if k == lines.size() - 1 else INK)
+		text(166, BAR - 26 - k * 30, clip(lines[k], 954), 22, GOLD if k == lines.size() - 1 else INK)
 
 
 func up(_x: float, _y: float) -> void:
@@ -754,7 +754,7 @@ func draw() -> void:
 	for i in VIEWS.size():
 		var hot: bool = blink and SEE.get(hint_for, -1) == i and view != i   # 힌트 2부터: 볼 화면 탭이 깜빡
 		frame("ui_button", view_rect(i), CYAN if i == view else GOLD if hot else Color8(80, 66, 140))
-		text_c(view_rect(i), VIEWS[i], 22, Color.WHITE if i == view else QUIET)
+		text_c(view_rect(i), clip(VIEWS[i], 99), 22, Color.WHITE if i == view else QUIET)
 	var free_left := Game.FREE_LOOKS - Game.looks.size()
 	var msg := toast if toast != "" else ("증상을 보고 골라 열기 · 무료 점검 %d곳 남음 (정면은 공짜)" % free_left if free_left > 0 else "무료 점검 끝 · 새 화면마다 %d만 (지금 -%d만)" % [Game.LOOK_FEE, Game.look_cost()])
 	box([240, 0, 1040, 50], Color(0, 0, 0, 0.7))

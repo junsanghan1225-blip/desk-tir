@@ -82,7 +82,7 @@ func draw() -> void:
 	else:
 		tick()
 		call(app + "_draw")
-	text(SCR[0], 640, "내 PC · %dfps" % roundi(fps), 22, GOLD if fps >= MAX_FPS else PINK)
+	text(SCR[0], SCR[1] - 11, "내 PC · %dfps" % roundi(fps), 22, GOLD if fps >= MAX_FPS else PINK)
 
 
 func draw_desktop() -> void:

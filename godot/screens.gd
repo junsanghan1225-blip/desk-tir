@@ -25,7 +25,7 @@ class Title extends Mode:
 	func draw() -> void:
 		spr("title_bg", 640, 360)
 		text(120, 470, "데스크테리어 의뢰소", 64, PINK)   # 조명은 노란빛으로 바꿔 분홍 글자와 구분 (2026-12-02 사용자 선택)
-		text(124, 400, "손님의 애매한 주문을 읽고, 책상을 꾸미고 PC를 조립해 주세요", 22, Color8(200, 192, 240))
+		text(124, 394, "손님의 애매한 주문을 읽고, 책상을 꾸미고 PC를 조립해 주세요", 22, Color8(200, 192, 240))
 		if saved.is_empty():
 			button(BTN_CONTINUE, "새 게임 시작", PINK)
 		else:
@@ -146,7 +146,7 @@ class Request extends Mode:
 				thumped = true
 				sfx("place")
 				m.shake(4.0)
-		draw_counter()
+		draw_counter(phase != 2)   # 메모가 뜨면 계산대 화면은 메모 뒤로 반쯤 가려지니 안 그림
 		if brings_pc() and not walking:
 			draw_shadow(ON_COUNTER)
 			draw_tower(ON_COUNTER, false, Game.request().get("repair", Game.request().get("upgrade", {})).get("pc", {}).get("case", ""))
@@ -194,7 +194,7 @@ class Request extends Mode:
 		var rows := memo_rows()
 		var n := 0
 		for rw in rows:
-			n += wrap_text(rw[0], MEMO[2] - MEMO[0] - 48, 22).size()
+			n += wrap_text(rw[0], MEMO[2] - MEMO[0] - 64, 22).size()
 		var MEMO := [MEMO[0], MEMO[1], MEMO[2], minf(630.0, BTN_ACCEPT[3] + 110 + n * 30 + rows.size() * 8)]   # 내용만큼만
 		panel(MEMO, true)
 		var badge: Array = {"repair": ["고장 수리 의뢰", PINK], "pc": ["PC 조립 의뢰 (본체만)", CYAN], "upgrade": ["업그레이드 의뢰", GOLD], "full": ["PC 조립 + 데스크테리어 의뢰", GREEN]}[kind]
@@ -204,9 +204,9 @@ class Request extends Mode:
 		text(MEMO[2] - 24 - text_w(st, 22), MEMO[3] - 34, st, 22, [GREEN, GOLD, PINK][lv - 1])
 		var y: float = MEMO[3] - 84
 		for rw in rows:
-			for ln in wrap_text(rw[0], MEMO[2] - MEMO[0] - 48, 22):
+			for ln in wrap_text(rw[0], MEMO[2] - MEMO[0] - 64, 22):   # 좌우 여백 32
 				if y > BTN_ACCEPT[3] + 20:
-					text(MEMO[0] + 24, y, ln, 22, rw[1])
+					text(MEMO[0] + 32, y, ln, 22, rw[1])
 				y -= 30
 			y -= 8
 		button(BTN_AGAIN, "다시 듣기", VIOLET)
@@ -340,11 +340,11 @@ class Result extends Mode:
 
 class DayEnd extends Mode:
 	const BTN_NEXT := [900, 30, 1240, 76]
-	const BTN_STORAGE := [960, 120, 1240, 190]   # 업그레이드 두 칸 오른쪽 빈자리
+	const BTN_STORAGE := [960, 110, 1240, 200]   # 업그레이드 두 칸 오른쪽 빈자리
 	var toast := ""
 
 	func up_rect(i: int) -> Array:
-		return [120 + i * 420, 110, 520 + i * 420, 200]
+		return [120 + i * 420, 100, 520 + i * 420, 206]
 
 	var daily_paid := 0
 	var first_storage := false
@@ -387,21 +387,23 @@ class DayEnd extends Mode:
 		box([0, 0, 1280, H], BG)
 		text(120, 684, "%d일차 영업 마감" % Game.day, 34, PINK)
 		var tz := Game.teaser()   # 계속할 이유: 내일 올 손님 예고
-		if first_storage:   # 처음 한 번만: 창고 안내
+		if toast != "":
+			text(120, 56, clip(toast, 760), 22, PINK)
+		elif first_storage:   # 처음 한 번만: 창고 안내
 			text(120, 56, clip("창고가 열렸어요! 남는 돈으로 내 책상 꾸미기 · PC 미리 조립해 보관", 760), 22, GOLD)
 		elif tz[0] > 0:
 			text(120, 56, clip("내일 예약 %d명 · 그중 한 분: \"%s\"" % [tz[0], tz[1]], 760), 18, GOLD)
 		News.goal_line(self, 630, 120)
 		var lv := Game.level()
 		text(700, 680, "가게 레벨 %d" % lv, 22, CYAN)
-		frame("ui_slot", [692, 632, 1168, 668])
+		frame("ui_slot", [692, 632, 1130, 668])   # 오른쪽 ll · ♪ 버튼 앞까지
 		if lv < Game.LEVELS.size():
 			var prev: int = Game.LEVELS[lv - 1]
 			var need: int = Game.LEVELS[lv]
-			box([700, 640, 700 + 460.0 * (Game.stars_total - prev) / (need - prev), 660], CYAN)
+			box([700, 640, 700 + 422.0 * (Game.stars_total - prev) / (need - prev), 660], CYAN)
 			text(700, 622, "별 %d / %d  ·  팁 %d%% → %d%%" % [Game.stars_total, need, Game.TIP_RATE[lv - 1], Game.TIP_RATE[lv]], 14, QUIET)
 		else:
-			box([700, 640, 1160, 660], CYAN)
+			box([700, 640, 1122, 660], CYAN)
 			text(700, 622, "최고 레벨 · 팁 %d%%" % Game.TIP_RATE[lv - 1], 14, QUIET)
 		panel([120, 250, 1160, 600])
 		var heads := [[160, "손님"], [500, "별점"], [650, "받은 돈"], [820, "물건 값"], [990, "마진"]]
@@ -420,8 +422,8 @@ class DayEnd extends Mode:
 			text(990, y, "%+d만" % mg, 20, GREEN if mg >= 0 else PINK)
 		text(160, 285, "오늘 마진 %+d만 원   ·   가게 돈 %d만 원" % [total, Game.money], 22, CYAN)
 		var dd := Game.daily()
-		text(700, 222, ("✓ 오늘의 목표 달성 +%d만" % dd[1]) if Game.stats.has("daily%d" % Game.day) else "✗ 오늘의 목표: " + dd[0], 22, GREEN if Game.stats.has("daily%d" % Game.day) else QUIET)
-		text(120, 222, "모은 돈으로 해금", 18, PINK)
+		text(700, 228, ("✓ 오늘의 목표 달성 +%d만" % dd[1]) if Game.stats.has("daily%d" % Game.day) else "✗ 오늘의 목표: " + dd[0], 22, GREEN if Game.stats.has("daily%d" % Game.day) else QUIET)
+		text(120, 228, "모은 돈으로 해금", 18, PINK)
 		var ids := DB.UPGRADES.keys()
 		for i in ids.size():
 			var up: Dictionary = DB.UPGRADES[ids[i]]
@@ -429,11 +431,9 @@ class DayEnd extends Mode:
 			var owned: bool = Game.upgrades.has(ids[i])
 			var locked := false   # 레벨 제한 없음: 모은 가게 돈으로 해금
 			panel(r, owned)
-			text(r[0] + 14, r[3] - 22, up["name"], 17, DIM if locked else INK)
-			text(r[0] + 14, r[3] - 48, "해금 완료" if owned else "%d만 원 · 눌러서 해금" % up["price"], 14, GOLD)
-			text(r[0] + 14, r[3] - 74, up["desc"].left(22), 12, QUIET)
-		if toast != "":
-			text(120, 60, toast, 16, PINK)
+			text(r[0] + 16, r[3] - 24, clip(up["name"], r[2] - r[0] - 32), 17, DIM if locked else INK)
+			text(r[0] + 16, r[3] - 54, clip("해금 완료" if owned else "%d만 원 · 눌러서 해금" % up["price"], r[2] - r[0] - 32), 14, GOLD)
+			text(r[0] + 16, r[3] - 84, clip(up["desc"], r[2] - r[0] - 32), 12, QUIET)
 		button(BTN_NEXT, "엔딩 보기" if Game.day >= Game.last_day() else "다음 날 영업", PINK)
 		button(BTN_STORAGE, "창고 · 내 책상", CYAN)
 		if first_storage and Time.get_ticks_msec() / 400 % 2:
@@ -674,7 +674,7 @@ class Pause extends Mode:
 
 	func row(y: float, label: String, value: String, c: Color) -> float:   # 이름표 + 값 (길면 줄바꿈). 다음 줄 y를 돌려줌
 		say(MEMO[0] + 30, y, label, 24, QUIET)
-		for ln in wrap_text(value, MEMO[2] - MEMO[0] - 200, big):
+		for ln in wrap_text(value, MEMO[2] - MEMO[0] - 220, big):
 			say(MEMO[0] + 170, y, ln, big, c)
 			y -= big + 11
 		return y - 10
@@ -684,7 +684,7 @@ class Pause extends Mode:
 		var y: float = MEMO[3] - 84
 		var kinds := {"repair": "고장 수리", "pc": "PC 조립 (본체만)", "upgrade": "업그레이드", "full": "PC 조립 + 데스크테리어"}
 		var sub: String = kinds[kind] + ("  ·  " + Bench.describe(req["use"]) if req.has("use") else "")   # 종류 · 용도는 제목 아래 한 줄로 작게
-		for ln in wrap_text(sub, MEMO[2] - MEMO[0] - 60, maxi(22, small - 4)):
+		for ln in wrap_text(sub, MEMO[2] - MEMO[0] - 80, maxi(22, small - 4)):
 			say(MEMO[0] + 30, y, ln, maxi(22, small - 4), CYAN)
 			y -= small + 6
 		y -= 22   # 아래부터 지켜야 할 조건 (크게)
@@ -705,7 +705,7 @@ class Pause extends Mode:
 		say(MEMO[0] + 30, y - 6, "손님이 한 말", 24, QUIET)
 		y -= 8
 		for line in Game.lines():
-			for ln in wrap_text("\"%s\"" % line, MEMO[2] - MEMO[0] - 60, small):
+			for ln in wrap_text("\"%s\"" % line, MEMO[2] - MEMO[0] - 80, small):
 				y -= small + 12
 				say(MEMO[0] + 30, y - 6, ln, small, INK)
 		return y - 6
@@ -1786,7 +1786,7 @@ class Slot extends Mode:
 	func draw() -> void:
 		step()
 		dim()
-		panel([300, 60, 980, 680], true)
+		panel([300, 36, 980, 680], true)   # 아래 알림 줄이 틀에 붙지 않게 여유
 		text(330, 640, "그래픽카드 장착", 33, PINK)
 		text(330, 600, "카드를 잡고 내려서 금색 줄을 슬롯에 맞추세요. 천천히!", 22, INK)
 		box([SLOT_X - HALF - 10, SLOT_Y - 26, SLOT_X + HALF + 10, SLOT_Y], Color8(30, 30, 36))   # PCIe 슬롯
@@ -1798,9 +1798,9 @@ class Slot extends Mode:
 		box([cx - HALF + 30, cy, cx + HALF - 30, cy + 14], Color8(230, 190, 70) if not ok else GREEN)   # 금색 단자
 		box([cx - 1, cy + 14, cx + 1, cy + 150], Color(1, 1, 1, 0.4))
 		var sp := clampf(speed / SPEED, 0.0, 1.2) if pressing else 0.0
-		text(330, 120, "누르는 속도", 22, QUIET)
-		box([480, 108, 940, 128], DARK)
-		box([480, 108, 480 + 460 * minf(sp, 1.0), 128], GREEN if sp < 0.7 else GOLD if sp < 1.0 else PINK)
+		text(330, 120, clip("누르는 속도", 160), 22, QUIET)
+		box([500, 108, 940, 128], DARK)
+		box([500, 108, 500 + 440 * minf(sp, 1.0), 128], GREEN if sp < 0.7 else GOLD if sp < 1.0 else PINK)
 		if msg != "":
 			text_c([300, 70, 980, 104], msg, 22, GREEN if msg.begins_with("딸깍") else PINK)
 		if done_t > 0:
@@ -2018,7 +2018,6 @@ class Vesa extends Mode:
 			stand[i] = clampf(stand[i] + k, 0.0, 1.0)
 			if stand.all(func(v): return v <= 0.0):
 				arm["vesa"] = [0.0, 0.0, 0.0, 0.0]
-				m.modes["desk"].toast = "받침대 분리! 이제 암 판을 대고 나사 조이기"
 				sfx("place")
 				m.shake(3.0)
 		else:
@@ -2094,7 +2093,7 @@ class FPanel extends Mode:
 	## 틀려도 꽂힘 → 전원 안 켜짐 · LED 안 들어옴으로 나타남. LED 선은 눌러서 +/- 뒤집기
 	const SLOTS := [[430, 450, 530, 486], [580, 450, 680, 486], [430, 394, 530, 430], [580, 394, 680, 430]]   # 핀 두 개씩 (간격 50)
 	const SILK := ["PLED", "PWR SW", "HDD", "RESET"]   # 보드에 인쇄된 흰 글씨
-	const PCB := [400, 365, 740, 545]
+	const PCB := [400, 350, 740, 545]
 	const WIRE_COL := {"PWR_SW": [Color8(235, 235, 235), Color8(30, 30, 34)], "RESET": [Color8(70, 130, 230), Color8(30, 30, 34)],
 		"HDD_LED": [Color8(220, 60, 60), Color8(235, 235, 235)], "PLED": [Color8(60, 190, 90), Color8(235, 235, 235)]}   # 실제 케이스 버튼선 피복 색 (+ 쪽이 색선)
 	const LABEL := {"PWR_SW": "POWER SW", "RESET": "RESET SW", "HDD_LED": "H.D.D LED", "PLED": "POWER LED"}
@@ -2114,7 +2113,7 @@ class FPanel extends Mode:
 		grab = ""
 
 	func home(i: int) -> Array:   # 아래에 늘어진 선 끝
-		return [372 + i * 140, 180, 492 + i * 140, 222]
+		return [352 + i * 150, 180, 472 + i * 150, 222]
 
 	func wire_rect(w: String) -> Array:
 		if grab == w:
@@ -2165,7 +2164,7 @@ class FPanel extends Mode:
 	func housing(w: String) -> Array:   # 2핀 커넥터 몸통 (꽂히면 두 핀 위에)
 		var r := wire_rect(w)
 		var c := center(r)
-		return [c.x - 60, c.y - 21, c.x + 60, c.y + 21]
+		return [c.x - 70, c.y - 21, c.x + 70, c.y + 21]   # 폭 140: 'POWER LED'가 들어가게 (옆 자리와 150 간격)
 
 	func draw() -> void:
 		var bp = m.modes["build"]
@@ -2188,7 +2187,7 @@ class FPanel extends Mode:
 				box([x - 5, y - 5, x + 5, y + 5], Color8(220, 190, 90))
 		for i in 4:   # 인쇄 글씨: 위 줄은 핀 위, 아래 줄은 핀 아래
 			var r: Array = SLOTS[i]
-			var ty: float = r[3] + 26 if i < 2 else r[1] - 14
+			var ty: float = r[3] + 26 if i < 2 else r[1] - 24   # 아래 줄 글씨는 꽂힌 커넥터에 안 가리게
 			text(r[0] + 6, ty, SILK[i], 18, silk)
 			if i in [0, 2]:
 				text(r[0] + 70, ty, "+  -", 18, silk)
@@ -2197,7 +2196,7 @@ class FPanel extends Mode:
 			var cols: Array = WIRE_COL[w]
 			var f: bool = (Game.pc.fpanel[w][1] if Game.pc.fpanel.has(w) else flip[w]) if w in flip else false
 			for k in 2:
-				var a := Vector2(hb[0] + 35 + k * 50, hb[1])
+				var a := Vector2(hb[0] + 45 + k * 50, hb[1])
 				var col: Color = cols[k if not f else 1 - k]
 				var pts := []
 				for t in 17:
@@ -2209,8 +2208,8 @@ class FPanel extends Mode:
 			box(hb, Color8(16, 16, 20))
 			outline(hb, Color8(70, 70, 80), 2)
 			for k in 2:
-				box([hb[0] + 31 + k * 50, hb[3] - 10, hb[0] + 39 + k * 50, hb[3] - 4], Color8(120, 120, 130))   # 핀 구멍 (핀 간격 50)
-			text_c([hb[0], hb[1] + 2, hb[2], hb[3] - 10], LABEL[w], 15, Color8(230, 230, 236))
+				box([hb[0] + 41 + k * 50, hb[3] - 10, hb[0] + 49 + k * 50, hb[3] - 4], Color8(120, 120, 130))   # 핀 구멍 (핀 간격 50)
+			text_c([hb[0], hb[1] + 2, hb[2], hb[3] - 10], clip(LABEL[w], hb[2] - hb[0] - 10), 15, Color8(230, 230, 236))
 			if w in flip:   # ▲ = + 쪽 표시
 				var f: bool = Game.pc.fpanel[w][1] if Game.pc.fpanel.has(w) else flip[w]
 				var tx: float = hb[2] - 14 if f else hb[0] + 6

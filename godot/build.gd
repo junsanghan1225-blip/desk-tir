@@ -107,7 +107,7 @@ func psu_port(c: String) -> Array:
 	if c == "front":
 		return FRONT_SRC
 	var i := PSU_CABLES.find(c)
-	return [PSU_BAY[2] + 14, PSU_BAY[3] - 28 - i * 26, PSU_BAY[2] + 96, PSU_BAY[3] - 6 - i * 26]   # 글자 22px가 들어가는 높이
+	return [PSU_BAY[2] + 14, PSU_BAY[3] - 30 - i * 28, PSU_BAY[2] + 96, PSU_BAY[3] - 4 - i * 28]   # 글자 22px가 들어가는 높이 (칸끼리 2px 띄움)
 
 
 func zone(t: String) -> Array:
@@ -768,6 +768,19 @@ func draw_parts() -> void:
 		var on: bool = pc.cables.has(c)
 		box(r, Color8(60, 50, 100) if on else DARK)
 		outline(r, CYAN if c in pc.cable_targets() and not on and not Game.repairing() else DIM)
+
+
+## 파워 단자 이름: 선을 다 그린 뒤 맨 위에 (선이 이름 위로 지나가 가리지 않게)
+func draw_port_labels() -> void:
+	var pc := Game.pc
+	if not pc.has("PSU"):
+		return
+	var psu: Dictionary = pc.spec("PSU")
+	for c in PSU_CABLES:
+		if c.begins_with("pcie") and int(c.right(1)) >= psu["pcie"]:
+			continue
+		var r := psu_port(c)
+		var on: bool = pc.cables.has(c)
 		text(r[0] + 4, (r[1] + r[3]) / 2.0, PORT_SHORT[c], 22, INK if on else QUIET if c in pc.cable_targets() else Color(1, 1, 1, 0.25))   # 지금 필요 없는 선은 흐리게
 
 
@@ -826,7 +839,7 @@ func draw_lcd() -> void:
 		outline(grow(hb, 3), Color(GOLD, 0.5 + 0.5 * sin(Time.get_ticks_msec() / 200.0)), 2)
 		circle(lcd_end().x, lcd_end().y, 6, GOLD)
 	lcd_face(r)
-	text(r[0], r[3] + 14, "옆판 LCD", 12, QUIET)
+	text(r[2] - text_w("옆판 LCD", 12), r[3] + 14, "옆판 LCD", 12, QUIET)   # 오른쪽 끝 맞춤 (케이스 밖으로 안 나가게)
 
 
 ## LCD 화면 내용: 꺼짐 = 검정, 켜짐 = 2.5초마다 온도 ↔ 고른 그림
@@ -844,8 +857,11 @@ func lcd_face(r: Array, on := true) -> void:
 			lcd_temp = "CPU %s°\nGPU %s°" % [bn.get("cpu_temp", "--"), bn.get("gpu_temp", "--")]
 		box(r, Color8(12, 16, 30))
 		var ls := lcd_temp.split("\n")
-		for i in ls.size():
-			text(r[0] + 8 * big, r[3] - 18 * big - i * 20 * big, ls[i], int(15 * big), CYAN)
+		if big < 1.5:   # 케이스 안 작은 LCD: 글자 22로는 두 줄이 안 들어가서 한 줄씩 번갈아
+			text(r[0] + 6, (r[1] + r[3]) / 2.0, ls[(now / 1250) % 2], 22, CYAN)
+		else:
+			for i in ls.size():
+				text(r[0] + 8 * big, r[3] - 18 * big - i * 20 * big, ls[i], int(15 * big), CYAN)
 	else:
 		put("lcd_" + PCBuild.LCD_PICS[pc.lcd_pic], r)
 
@@ -1270,15 +1286,19 @@ func draw_side() -> void:
 		["전원선", pc.has("PSU") and pc.cable_targets().all(func(c): return c == "front" or pc.cables.has(c))], ["전원 버튼선", pc.cables.has("front")],
 		["나사 조이기", not pc.screws.is_empty() and pc.loose().is_empty()]]
 	if Game.repairing():   # 수리: 진행 막대 · 예상 성능은 답을 알려 주니 숨김 (증상 → 직접 찾기)
-		var rl := wrap_text("수리 중: 만지기 전엔 뒷면 스위치를 O로 (책상에서 PC 누르기)! 전원 테스트 땐 I로. 증상이 헷갈리면 '진단'", 1270 - x0)
+		var rl := wrap_text("수리 중: 만지기 전엔 뒷면 스위치를 O로 (책상에서 PC 누르기)! 전원 테스트 땐 I로. 증상이 헷갈리면 '진단'", 1256 - x0)
 		for i in min(rl.size(), 3):
 			text(x0, 600 - i * 30, rl[i], 22, GOLD)
-		text(x0, 500, "전원: " + ("켜짐 (I) · 만지면 위험" if pc.live else "꺼짐 (O) · 안전"), 22, PINK if pc.live else GREEN)
+		text(x0, 500, clip("전원: " + ("켜짐 (I) · 만지면 위험" if pc.live else "꺼짐 (O) · 안전"), 1256 - x0), 22, PINK if pc.live else GREEN)
 		if pc.smoke > 0:
-			text(x0, 466, "%s %d%%" % [pc.smoke_word(), roundi(pc.smoke)], 22, PINK)
+			text(x0, 466, clip("%s %d%%" % [pc.smoke_word(), roundi(pc.smoke)], 1256 - x0), 22, PINK)
 			var fl := pc.fumes.keys().map(func(f): return PCBuild.FUME_FIX[f])
-			for i in min(fl.size(), 2):
-				text(x0, 436 - i * 24, fl[i], 16, GOLD)
+			var fy := 436
+			for f in fl:
+				for ln in wrap_text(f, 1256 - x0):
+					if fy >= 380:   # 아래 전력 줄 앞까지
+						text(x0, fy, ln, 16, GOLD)
+					fy -= 28
 		draw_power(x0, 316)
 	else:
 		draw_progress(steps, x0)
@@ -1292,17 +1312,19 @@ func draw_progress(steps: Array, x0: int) -> void:
 	box([x0, 566, 1258, 584], DARK)
 	box([x0, 566, x0 + (1258 - x0) * done / steps.size(), 584], GREEN)
 	outline([x0, 566, 1258, 584], DIM, 2)
-	var nl := wrap_text("다음: " + next_step()[0], 1270 - x0)
+	var nl := wrap_text("다음: " + next_step()[0], 1256 - x0)
 	for i in min(nl.size(), 2):
-		text(x0, 536 - i * 26, nl[i], 22, GOLD)
+		text(x0, 536 - i * 28, nl[i], 22, GOLD)
 	var b := Bench.run(Bench.parts_of(pc), Game.request().get("use", {}))
-	text(x0, 456, "예상 " + Bench.short(b), 22, GREEN if b["ok"] else GOLD)
+	var el := wrap_text("예상 " + Bench.short(b), 1256 - x0)   # 영어는 두 줄
+	for i in min(el.size(), 2):
+		text(x0, 456 - i * 28, el[i], 22, GREEN if b["ok"] else GOLD)
 	var extra := []
 	if pc.dual_channel():
 		extra.append("듀얼 채널 +1")
 	if pc.throttled():
 		extra.append("쿨러 부족 -3")
-	text(x0, 426, "  ·  ".join(extra), 14, GOLD)
+	text(x0, 400, clip("  ·  ".join(extra), 1256 - x0), 14, GOLD)
 	draw_power(x0, 316)
 
 
@@ -1319,11 +1341,11 @@ func draw_leds(x0: int) -> void:
 		elif stage != -9 and i == max(stage, 0):
 			c = PINK
 		frame("ui_button", [x0 + i * 84, 190, x0 + i * 84 + 74, 232], c)
-		text(x0 + i * 84 + 10, 212, PCBuild.POST_STAGES[i], 16, Color.WHITE)
+		text_c([x0 + i * 84, 190, x0 + i * 84 + 74, 232], PCBuild.POST_STAGES[i], 16, Color.WHITE)
 	if not post.is_empty():
-		var pl := wrap_text(post[1], 1270 - x0)
+		var pl := wrap_text(post[1], 1256 - x0)
 		for i in min(pl.size(), 2):
-			text(x0, 168 - i * 25, pl[i], 22, GREEN if stage == 4 else PINK)
+			text(x0, 168 - i * 28, pl[i], 22, GREEN if stage == 4 else PINK)
 	button(BTN_POST, "전원", GOLD)
 	if Game.request().has("repair"):   # 수리 화면은 수리 의뢰에서만
 		button(BTN_DIAG, "진단", PINK)
@@ -1337,15 +1359,15 @@ func draw_leds(x0: int) -> void:
 
 func draw_inventory() -> void:
 	panel([-12, -12, INV_W, 650])
-	text(14, ROW_TOP + 22, "부품 재고  (끌어서 장착)", 18)
+	text(14, ROW_TOP + 22, clip("부품 재고 (끌어서 장착)", INV_W - 24), 18)
 	button(BTN_DRIVER, "드라이버", GOLD if tool == "driver" else VIOLET)
 	frame("ui_slot", PASTE_ROW)
 	circle(26, 585, 9, Color8(200, 200, 210))
 	text(46, 585, clip("서멀 구리스", PASTE_ROW[2] - 52), 16)
 	var ids := inv_ids()
 	if ids.is_empty():
-		text(14, ROW_TOP - 56, "부품 재고가 없어요", 15, QUIET)
-		text(14, ROW_TOP - 78, "쇼핑 탭에서 사 오세요", 13, DIM)
+		text(14, ROW_TOP - 58, clip("부품 재고가 없어요", INV_W - 24), 15, QUIET)
+		text(14, ROW_TOP - 88, clip("쇼핑 탭에서 사 오세요", INV_W - 24), 13, DIM)
 	var total := inv_all().size()
 	if total > PER:
 		button(BTN_PREV, "▲", VIOLET)
@@ -1383,6 +1405,7 @@ func draw_scene() -> void:
 	if Game.pc.has("CASE"):
 		draw_board()
 		draw_inside()
+		draw_port_labels()
 		if Game.repairing():
 			draw_repair_bits()
 		draw_screws()
@@ -1395,6 +1418,7 @@ func draw() -> void:
 	if Game.pc.has("CASE"):
 		draw_board()
 		draw_inside()
+		draw_port_labels()
 		if Game.repairing():
 			draw_repair_bits()
 			draw_smoke()
@@ -1416,9 +1440,11 @@ func draw() -> void:
 		m.modes["desk"].draw_side([382, 50, 898, 603], on)
 		text(382, 624, ("완성! 전원이 켜진 모습" if on else "아직 안 켜져요 (전원 테스트로 확인)") + "  ·  누르면 닫기", 22, GREEN if on else GOLD)
 	top_bar("build")
-	text(INV_W + 20, 30, "끌어다 꽂기 · 재고로 끌어내면 빼기", 13, QUIET)
-	if toast != "":
-		text(INV_W + 20, 54, toast, 16, PINK)
+	var room: float = (BTN_SHOW[0] if Game.pc.has("CASE") else BTN_BENCH[0]) - INV_W - 34   # 아래 버튼 앞까지 한 줄
+	if toast != "":   # 알림이 있으면 안내 줄 자리에 (두 줄 겹침 · 버튼 침범 없이)
+		strip_note(INV_W + 20, 33, toast, room)
+	else:
+		text(INV_W + 20, 33, clip("끌어다 꽂기 · 재고로 끌어내면 빼기", room), 13, QUIET)
 
 
 # ---------- 수리: 전원이 켜진 채 부품을 만지면 합선 → 연기 ----------

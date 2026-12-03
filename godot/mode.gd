@@ -75,10 +75,11 @@ func draw_shop(sign := true) -> void:
 		text(110, 622, "OPEN", 22, GREEN)
 
 
-func draw_counter() -> void:   # 내 앞 카운터 윗면 (원근으로 멀수록 좁아짐) · 계산대
+func draw_counter(register := true) -> void:   # 내 앞 카운터 윗면 (원근으로 멀수록 좁아짐) · 계산대
 	if DB._has("pixellab/counter_front"):   # 화면 아래를 가로지르는 넓은 카운터 그림 (손님은 그 건너편)
 		m.draw_texture_rect(DB.tex(DB.skin("counter_front")), _rect([0, 0, 1280, COUNTER_Y]), false)   # 화면 아래 전체가 카운터 (좋은 피자처럼 넓게)
-		draw_register()
+		if register:
+			draw_register()
 		return
 	var far_l := Vector2(110, COUNTER_Y)
 	var far_r := Vector2(1170, COUNTER_Y)
@@ -87,7 +88,8 @@ func draw_counter() -> void:   # 내 앞 카운터 윗면 (원근으로 멀수�
 		var bx := -200.0 + k * 210.0
 		line(Vector2(bx, 0), Vector2(bx, 0).lerp(VP, COUNTER_Y / VP.y), Color8(46, 34, 86), 2)
 	box([far_l.x, COUNTER_Y - 10, far_r.x, COUNTER_Y], CYAN)   # 먼 쪽 모서리
-	draw_register()
+	if register:
+		draw_register()
 
 
 ## 계산대 (카운터 오른쪽 위, 정면): 작은 화면에 날짜 · 시각 · 이번 손님 예산
@@ -366,7 +368,7 @@ func panel(r: Array, hot := false) -> void:
 ## 두께 있는 버튼: 글자는 윗면 가운데
 func button(r: Array, label: String, c := CYAN, size := 22) -> void:
 	var q := press_frame(r, c)
-	text_c(q, label, size, Color.WHITE)
+	text_c(q, clip(label, r[2] - r[0] - 16, size), size, Color.WHITE)   # 버튼 폭 안에서만 (영어는 길어서)
 
 
 ## 버튼 몸통: 아래 그림자 · 위 하이라이트(입체), 마우스를 올리면 밝게, 누르는 동안 그림자 쪽으로 쑥 들어감. 눌린 자리(글자 위치)를 돌려줌
@@ -534,8 +536,12 @@ func draw_app(s: Array, r: Dictionary, t: float, show_fps := true) -> void:
 ## 확대 팝업 배경: 조립 화면의 진짜 그 자리(world)로 카메라가 다가간 모습. world가 화면 at에 오게 k배
 func zoom_under(world: Vector2, k: float, at := Vector2(640, 360), focus := Vector2(260, 220)) -> void:
 	m.draw_set_transform(Vector2(at.x, H - at.y) - Vector2(world.x, H - world.y) * k, 0, Vector2(k, k))
+	var nt := texts.size()
 	m.modes["build"].draw_scene()
 	m.draw_set_transform(Vector2.ZERO)
+	if AUDIT:   # 검사: 크게 확대해 깐 조립 화면 글자는 좌표가 달라서 셈에서 뺌
+		texts.resize(nt)
+		frames.append([0, 0, 1280, H, "zoom", texts.size() + frames.size()])
 	var f := [at.x - focus.x, at.y - focus.y, at.x + focus.x, at.y + focus.y]   # 다룰 곳만 밝게, 둘레는 어둡게
 	var d := Color(0.02, 0.02, 0.06, 0.72)
 	box([0, 0, 1280, f[1]], d)
@@ -547,6 +553,8 @@ func zoom_under(world: Vector2, k: float, at := Vector2(640, 360), focus := Vect
 
 func dim() -> void:
 	box([0, 0, 1280, H], Color(0.04, 0.02, 0.09, 0.65))
+	if AUDIT:   # 검사: 어둡게 깐 뒤 화면 글자는 팝업과 겹쳐도 셈에서 뺌
+		frames.append([0, 0, 1280, H, "dim", texts.size() + frames.size()])
 
 
 func icon_of(id: String) -> String:
@@ -592,12 +600,15 @@ func top_bar(current: String) -> void:
 	text(16, H - 24, clip("%d일차 · %s" % [Game.day, req["customer"]], room - 28) + " ▾", 22, CYAN)   # 누르면 의뢰 메모   # 손님이 한 말은 ll(일시정지)에서 다시 봄
 	var left := Game.money_left()
 	var budget_s := "남는 돈으로 꾸미기" if Game.mine else ("공임 %d만 + 부품값" % Game.repair_fee(req) if req.has("repair") else "손님 예산 %d/%d만" % [left, req["budget"]])
-	budget_s = clip(budget_s, room - 150)
+	budget_s = clip(budget_s, room - 110)   # 손님 돈이 먼저, 가게 돈은 남는 자리에
 	text(16, H - 56, budget_s, 22, INK if left >= 0 else PINK)   # 손님 돈 (이번 주문)
 	var mx := 40.0 + text_w(budget_s, 22)   # 가게 돈 (모아서 해금에 씀): 금화 + 금색
 	circle(mx, H - 56, 9, GOLD)
 	circle(mx, H - 56, 5, Color8(200, 150, 40))
-	text(mx + 16, H - 56, clip("가게 %d만" % Game.money, room - mx - 16), 22, GOLD)
+	var shop_s := "가게 %d만" % Game.money
+	if text_w(shop_s, 22) > room - mx - 16:   # 자리가 모자라면 금화 옆 돈만 (영어)
+		shop_s = "%d만" % Game.money
+	text(mx + 16, H - 56, clip(shop_s, room - mx - 16), 22, GOLD)
 	var tb := tabs_now()
 	var at: int = tb.map(func(t): return t[0]).find(current)
 	for i in tb.size():   # 작업 단계: 번호 + 화살표로 순서, 지금 단계만 분홍
@@ -646,6 +657,16 @@ func clip(s: String, w: float, size := 22) -> String:
 	while s.length() > 1 and text_w(s + "…", size) > w:
 		s = s.left(s.length() - 1)
 	return s.strip_edges() + "…"
+
+
+## 아래 띠(버튼 옆) 알림: 폭 w 안에서 한 줄, 길면 두 줄 (y = 띠 세로 가운데)
+func strip_note(x: float, y: float, s: String, w: float, c := PINK) -> void:
+	var lines := wrap_text(s, w)
+	if lines.size() == 1:
+		text(x, y, lines[0], 22, c)
+		return
+	text(x, y + 13, lines[0], 22, c)
+	text(x, y - 13, clip(" ".join(lines.slice(1)), w), 22, c)
 
 
 ## 말풍선: (x, y) 오른쪽에 전체 글자
