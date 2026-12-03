@@ -1168,12 +1168,29 @@ func back_up(x: float, y: float) -> void:
 
 
 ## 처지는 선: a → b
+## 진짜 케이블처럼: 단자에서 똑바로 조금 나온 뒤 무게로 아래로 처졌다가 기기로 (검은 피복 + 윤기, 색은 플러그 쪽 띠만)
+const CABLE := Color8(22, 22, 28)
+const CABLE_HI := Color8(74, 74, 88)
+
+
 func sag(a: Vector2, b: Vector2, c: Color) -> void:
-	var pts := []
-	var low: float = min(a.y, b.y) - 40
+	var p1 := b + Vector2(34, 0)   # 단자에서 수평으로 빠져나옴
+	var drop := clampf(a.distance_to(p1) * 0.3, 40.0, 150.0)
+	var low: float = minf(a.y, p1.y) - drop
+	var pts := [b]
 	for i in 25:
-		pts.append(a.bezier_interpolate(Vector2(a.x - 60, low), Vector2(b.x + 60, low), b, i / 24.0))
-	polyline(pts, c, 6)
+		pts.append(p1.bezier_interpolate(Vector2(p1.x + 50, low), Vector2(a.x - 40, low + drop * 0.35), a, i / 24.0))
+	polyline(pts, CABLE, 7)
+	polyline(pts.map(func(q): return q + Vector2(0, 2)), CABLE_HI, 2)
+	line(b, b + Vector2(12, 0), c, 9)   # 플러그 쪽 색 띠 (어느 단자용인지)
+
+
+func hang(a: Vector2, b: Vector2) -> void:   # 안 꽂은 선: 기기에서 끝까지 축 늘어짐
+	var pts := []
+	for i in 13:
+		pts.append(a.bezier_interpolate(a + Vector2(-4, -20), b + Vector2(10, -16), b + Vector2(6, 0), i / 12.0))
+	polyline(pts, CABLE, 7)
+	polyline(pts.map(func(q): return q + Vector2(0, 2)), CABLE_HI, 2)
 
 
 func plug_at(p: Dictionary, at: Vector2, col: Color) -> void:   # 선 머리: 단자 위에 가운데 맞춰
@@ -1214,7 +1231,7 @@ func draw_back() -> void:
 		if not dongle:   # 선은 그 기기에서 나옴
 			var from: Vector2 = Vector2(hub_rect()[0] + 4, dev_cell(i).y) if p["id"] == "usb_hub" else dev_out(i)
 			if c == null and not lifted_now:   # 안 꽂은 선은 기기 밑으로 축 늘어짐
-				polyline([from, Vector2(from.x - 6, end.y + 30), end + Vector2(6, 0)], col, 6)
+				hang(from, end)
 			else:
 				sag(from, end + Vector2(20, 0), col)
 		if c == null and not lifted_now:
