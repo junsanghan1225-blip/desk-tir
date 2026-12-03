@@ -429,6 +429,8 @@ static func score(req: Dictionary, placed: Array, pc: PCBuild, cables: Array) ->
 	var objects := ids.map(func(i): return DB.ITEMS[i]["tags"])
 	if pc.has("CASE"):
 		objects.append(pc.spec("CASE")["tags"])
+	for k in pc.fans():   # RGB · 저소음 팬도 분위기에 들어감
+		objects.append(DB.PARTS[pc.parts[k]]["tags"])
 	var theme_s := 0.0
 	if not objects.is_empty():
 		theme_s = 25.0 * objects.filter(func(t): return _hits(t, req["theme"])).size() / objects.size()

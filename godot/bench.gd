@@ -15,6 +15,8 @@ static func parts_of(pc: PCBuild) -> Dictionary:
 	var d := {"RAM": pc.ram.filter(func(r): return r != ""), "faults": pc.faults, "loose": pc.loose(), "tidy": pc.tidy(), "paste_heat": pc.paste_heat(), "chip": pc.chip, "xmp": pc.xmp, "oc": pc.oc, "laptop": pc.has_meta("laptop"), "pin_bent": pc.pin_bent}
 	for t in ["CPU", "GPU", "COOLER", "CASE", "MB", "PSU", "SSD"]:
 		d[t] = pc.parts.get(t, "")
+	d["fans"] = pc.fan_score()   # 케이스 팬: 맞게 단 팬 +1 · 거꾸로 -1
+	d["fan_noise"] = pc.fans().reduce(func(n, k): return n + DB.PARTS[pc.parts[k]]["noise"], 0)
 	d["dead_cooler"] = pc.dead("COOLER")   # 고장 난 중고 쿨러: 팬이 안 돎
 	d["cond"] = {}
 	for t in ["PSU", "COOLER", "GPU"]:
@@ -66,7 +68,7 @@ static func run(d: Dictionary, use: Dictionary) -> Dictionary:
 	var dual: bool = d["RAM"].size() >= 2 and d["RAM"][0] == d["RAM"][1] and not d.get("faults", {}).has("ram_channel")   # 같은 RAM 2개를 A2 · B2에 = 듀얼 채널
 	var mhz: int = d["RAM"].map(func(i): return _s(i, "mhz", 3200)).min() if not d["RAM"].is_empty() else 3200   # 섞어 꽂으면 느린 쪽에 맞춰짐
 	var ram_speed: float = 1.0 + (mhz - 3200) / 3200.0 * 0.12   # RAM이 빠르면 CPU가 덜 기다림
-	var af: int = _s(d["CASE"], "airflow", 2) + (1 if d.get("tidy", false) else 0)   # 선 정리 = 바람길
+	var af: int = _s(d["CASE"], "airflow", 2) + (1 if d.get("tidy", false) else 0) + d.get("fans", 0)   # 선 정리 · 케이스 팬 방향 = 바람길
 	var cpu_w: int = _s(d["CPU"], "watt")
 	var cd: Dictionary = d.get("cond", {})
 	var tdp: float = _s(d["COOLER"], "tdp", 95) * (0.75 if cd.get("COOLER", 100) < 60 else 1.0)   # 낡은 쿨러: 팬 베어링 · 굳은 구리스
@@ -83,7 +85,7 @@ static func run(d: Dictionary, use: Dictionary) -> Dictionary:
 	if "COOLER" in lz:   # 쿨러가 CPU에 꽉 안 붙음
 		r["cpu_temp"] += 30
 		r["notes"].append("쿨러 나사가 헐거워서 CPU가 뜨거워요 → 드라이버로 조이기")
-	r["noise"] = roundi(-_s(d["CASE"], "quiet", 0) + (5 if cd.get("COOLER", 100) < 60 else 0) + 16 + _s(d["COOLER"], "noise", 12) + gpu_w / 40.0 + af + (7 if f.has("dust") else 0) + (4 if f.has("bloat") else 0))
+	r["noise"] = roundi(-_s(d["CASE"], "quiet", 0) + (5 if cd.get("COOLER", 100) < 60 else 0) + 16 + _s(d["COOLER"], "noise", 12) + gpu_w / 40.0 + af + d.get("fan_noise", 0) + (7 if f.has("dust") else 0) + (4 if f.has("bloat") else 0))
 	var cpu_thr := 0.75 if r["cpu_temp"] >= 90 else 1.0
 	var gpu_thr := 0.85 if r["gpu_temp"] >= 85 else 1.0
 	if cpu_thr < 1:

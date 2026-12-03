@@ -36,6 +36,15 @@ func _initialize() -> void:
 	good_chip.chip = 1
 	var b_top := Bench.run(Bench.parts_of(good_chip), {"kind": "code", "sec": 60})
 	ok(b_top["value"] < b_mid["value"] and b_top["cpu_temp"] == b_mid["cpu_temp"] - 4, "상급 칩: 빌드가 빠르고 4°C 시원함")
+	var fan_pc := PCBuild.full()
+	ok(fan_pc.check("fan1", 0) == "" and fan_pc.check("fan1", 5) != "", "케이스 팬: 앞 · 위 · 뒤 자리만")
+	fan_pc.place("fan1", 0); fan_pc.place("fan2", 2)
+	fan_pc.fan_in = {"FAN0": true, "FAN2": false}   # 앞 흡기 · 뒤 배기 = 정답
+	var t_ok: int = Bench.run(Bench.parts_of(fan_pc), {"kind": "code", "sec": 60})["cpu_temp"]
+	fan_pc.fan_in = {"FAN0": false, "FAN2": true}   # 둘 다 거꾸로
+	var t_bad: int = Bench.run(Bench.parts_of(fan_pc), {"kind": "code", "sec": 60})["cpu_temp"]
+	ok(fan_pc.fan_score() == -2 and t_ok == b_mid["cpu_temp"] - 8 and t_bad == b_mid["cpu_temp"] + 8 and "이미 팬" in fan_pc.check("fan3", 0), "케이스 팬 방향: 맞으면 시원 · 거꾸로면 뜨거움")
+	ok(fan_pc.blockers("CASE").has("FAN") and fan_pc.remove("FAN0") == ["fan1"] and not fan_pc.fan_in.has("FAN0"), "팬 빼기")
 	var oc_pc := PCBuild.full()
 	oc_pc.oc = 2
 	var b_oc := Bench.run(Bench.parts_of(oc_pc), {"kind": "code", "sec": 60})

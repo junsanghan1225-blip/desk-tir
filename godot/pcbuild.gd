@@ -3,7 +3,7 @@ class_name PCBuild
 ## 케이스 → 메인보드 → 소켓 레버 열기 → CPU → 레버 닫기 → 서멀 구리스 → 쿨러 → RAM → M.2 SSD → 그래픽카드 → 파워 → 전원선 → 전원 버튼선.
 ## 전원 테스트(post)는 CPU → DRAM → VGA → BOOT 순서로 검사해 처음 막힌 단계를 알려 준다. 이유 문자열이 ""이면 성공.
 
-const NEEDS := {"MB": "CASE", "CPU": "MB", "COOLER": "CPU", "SSD": "MB", "GPU": "MB", "PSU": "CASE", "RAM": "MB"}
+const NEEDS := {"FAN": "CASE", "MB": "CASE", "CPU": "MB", "COOLER": "CPU", "SSD": "MB", "GPU": "MB", "PSU": "CASE", "RAM": "MB"}
 const SIZE_RANK := {"mATX": 0, "ATX": 1}
 const POST_STAGES := ["CPU", "DRAM", "VGA", "BOOT"]
 const THROTTLE := 3  # 쿨러가 CPU 발열을 못 따라가면 성능 -3
@@ -37,6 +37,9 @@ var smoke := 0.0               # 수리 중 실수로 난 연기 0~100%. 납품�
 var fumes := {}                # 지금 연기를 내는 원인: zap(켠 채 만짐) · iron(인두에 기판 탐) · over(파워 과부하로 켬)
 const SMOKE_RATE := 3.0        # 원인 하나당 초당 연기 %
 const FUME_FIX := {"zap": "켠 채 만짐 → 뒷면 스위치 O", "iron": "기판이 탐 → 인두 끄기", "over": "파워 과부하 → 스위치 O · 큰 파워로"}          # 헌 배터리를 빼 둔 상태
+## 케이스 팬: 빈 자리 FAN0 앞 · FAN1 위 · FAN2 뒤 (parts["FAN0"] = 부품 id). 앞은 흡기, 위 · 뒤는 배기가 정답
+const FAN_SLOTS := ["앞", "위", "뒤"]
+var fan_in := {}               # "FAN0" -> true(흡기) / false(배기). 달 때 방향은 아무렇게나, 눌러서 뒤집기
 var faults := {}               # 수리 의뢰 고장: 이름 -> true (FAULTS). 손님 PC에만 있다
 
 ## 고장 도감: [이름, 증상, 단서, 고치는 법 · 실제 팁]
@@ -126,6 +129,10 @@ func check(pid: String, ram_slot := -1) -> String:
 		if ram_slot < 0 or ram_slot >= ram_slots():
 			return "이 보드엔 그 RAM 슬롯이 없어요"
 		return "이미 RAM이 꽂혀 있어요" if ram[ram_slot] != "" else ""
+	if t == "FAN":
+		if ram_slot < 0 or ram_slot >= FAN_SLOTS.size():
+			return "팬 자리(앞 · 위 · 뒤)에 놓아요"
+		return "이미 팬이 달려 있어요" if has("FAN%d" % ram_slot) else ""
 	if has(t):
 		return "이미 끼워져 있어요. 먼저 빼 주세요"
 	if t == "CPU" and not lever_open:
@@ -149,6 +156,9 @@ func place(pid: String, ram_slot := -1) -> String:
 		var t: String = DB.PARTS[pid]["type"]
 		if t == "RAM":
 			ram[ram_slot] = pid
+		elif t == "FAN":
+			parts["FAN%d" % ram_slot] = pid
+			fan_in["FAN%d" % ram_slot] = randf() < 0.5
 		else:
 			parts[t] = pid
 		if SCREWS.has(t):
@@ -163,7 +173,7 @@ func place(pid: String, ram_slot := -1) -> String:
 func blockers(slot: String) -> Array:
 	var out := []
 	for child in NEEDS:
-		if NEEDS[child] == slot and (ram.any(func(r): return r != "") if child == "RAM" else has(child)):
+		if NEEDS[child] == slot and (ram.any(func(r): return r != "") if child == "RAM" else not fans().is_empty() if child == "FAN" else has(child)):
 			out.append(child)
 	return out
 
@@ -177,7 +187,7 @@ func place_used(e: Dictionary, ram_slot := -1) -> String:
 
 
 static func key_of(t: String, ram_slot := -1) -> String:
-	return "RAM%d" % ram_slot if t == "RAM" else t
+	return "RAM%d" % ram_slot if t == "RAM" else "FAN%d" % ram_slot if t == "FAN" else t
 
 
 ## 꽂힌 중고 부품 중 아예 고장 난 게 있는지 (RAM은 어느 슬롯이든)
@@ -214,6 +224,21 @@ func tight(slot: String) -> int:
 	return screws.get(slot, []).count(true)
 
 
+## 달린 케이스 팬 자리 ("FAN0" …)
+func fans() -> Array:
+	return parts.keys().filter(func(k): return k.begins_with("FAN"))
+
+
+## 바람 방향이 맞는지: 앞(FAN0)은 흡기, 위 · 뒤는 배기
+func fan_ok(k: String) -> bool:
+	return fan_in.get(k, false) == (k == "FAN0")
+
+
+## 팬 바람길 점수: 맞게 단 팬 +1, 거꾸로 단 팬 -1
+func fan_score() -> int:
+	return fans().reduce(func(a, k): return a + (1 if fan_ok(k) else -1), 0)
+
+
 ## 꽂힌 전원선을 모두 케이블 타이로 묶었는지 (바람길이 트여 조금 시원해짐)
 func tidy() -> bool:
 	var power := cables.keys().filter(func(c): return c != "front")
@@ -234,6 +259,7 @@ func remove(slot: String, ram_slot := -1) -> Array:
 	out.append(used.get(slot, parts[slot]))
 	used.erase(slot)
 	parts.erase(slot)
+	fan_in.erase(slot)
 	screws.erase(slot)
 	if slot == "COOLER" and faults.erase("paste_dry"):   # 쿨러를 떼면 굳은 구리스가 보이고, 닦아 내면 새로 발라야 함
 		paste = false
@@ -504,7 +530,7 @@ static func level_of(fs: Array) -> int:
 
 
 func to_dict() -> Dictionary:
-	return {"parts": parts, "ram": ram, "cables": cables.keys(), "lever_open": lever_open, "paste": paste, "paste_amt": paste_amt, "chip": chip, "chip_known": chip_known, "bios_done": bios_done, "wobbly": wobbly, "shaken": shaken, "xmp": xmp, "oc": oc, "faults": faults.keys(), "screws": screws, "ties": ties.keys(), "routes": routes.keys().map(func(c): return [c, routes[c].map(func(p): return [p.x, p.y])]), "snarl": snarl, "used": used, "new_cmos": new_cmos, "pin_bent": pin_bent, "cmos_out": cmos_out, "live": live, "smoke": smoke, "fumes": fumes.keys()}
+	return {"parts": parts, "ram": ram, "cables": cables.keys(), "lever_open": lever_open, "paste": paste, "paste_amt": paste_amt, "chip": chip, "chip_known": chip_known, "bios_done": bios_done, "wobbly": wobbly, "shaken": shaken, "xmp": xmp, "oc": oc, "faults": faults.keys(), "screws": screws, "ties": ties.keys(), "routes": routes.keys().map(func(c): return [c, routes[c].map(func(p): return [p.x, p.y])]), "snarl": snarl, "used": used, "new_cmos": new_cmos, "pin_bent": pin_bent, "cmos_out": cmos_out, "live": live, "smoke": smoke, "fumes": fumes.keys(), "fan_in": fan_in}
 
 
 static func from_dict(d: Dictionary) -> PCBuild:
@@ -544,6 +570,7 @@ static func from_dict(d: Dictionary) -> PCBuild:
 	for r in d.get("routes", []):
 		b.routes[r[0]] = r[1].map(func(p): return Vector2(p[0], p[1]))
 	b.snarl = d.get("snarl", {})
+	b.fan_in = d.get("fan_in", {})
 	b.used = d.get("used", {})
 	return b
 

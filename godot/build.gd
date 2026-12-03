@@ -2,8 +2,8 @@ extends Mode
 ## PC 조립 (케이스 옆판을 연 시점): 재고에서 부품을 끌어 제자리에 꽂고, 전원선을 끌어 소켓에 꽂는다.
 ## 끄는 동안 갈 자리가 하늘색(가능) / 분홍(불가 + 이유). 두 번 누르기(우클릭) = 빼기.
 
-const ORDER := ["CASE", "MB", "CPU", "COOLER", "RAM", "SSD", "GPU", "PSU"]
-const TYPE_NAMES := {"CASE": "케이스", "MB": "메인보드", "CPU": "CPU", "COOLER": "쿨러", "RAM": "RAM", "SSD": "M.2 SSD", "GPU": "그래픽카드", "PSU": "파워"}
+const ORDER := ["CASE", "MB", "CPU", "COOLER", "RAM", "SSD", "GPU", "PSU", "FAN"]
+const TYPE_NAMES := {"CASE": "케이스", "MB": "메인보드", "CPU": "CPU", "COOLER": "쿨러", "RAM": "RAM", "SSD": "M.2 SSD", "GPU": "그래픽카드", "PSU": "파워", "FAN": "케이스 팬"}
 const CABLE_NAMES := {"24pin": "메인 24핀", "cpu8": "CPU 8핀", "pcie0": "GPU 8핀 #1", "pcie1": "GPU 8핀 #2", "front": "전원 버튼선"}
 const PSU_CABLES := ["24pin", "cpu8", "pcie0", "pcie1"]
 const FRONT_SRC := [820, 84, 890, 112]   # 케이스 앞면 버튼에서 나오는 선
@@ -128,6 +128,11 @@ func target_for(pid: String, x: float, y: float) -> int:
 			if inside(x, y, grow(ram_rect(i), 10)):
 				return i
 		return -2
+	if t == "FAN":
+		for i in PCBuild.FAN_SLOTS.size():
+			if inside(x, y, grow(fan_slot(i), 16)):
+				return i
+		return -2
 	return -1 if inside(x, y, grow(zone(t), MARGIN[t])) else -2
 
 
@@ -217,6 +222,9 @@ func placed_at(x: float, y: float) -> Array:
 	for i in 4:
 		if pc.ram[i] != "" and inside(x, y, ram_rect(i)):
 			return ["RAM", i]
+	for i in PCBuild.FAN_SLOTS.size():
+		if pc.has("FAN%d" % i) and inside(x, y, grow(fan_slot(i), 6)):
+			return ["FAN%d" % i, -1]
 	for slot in ["COOLER", "CPU", "SSD", "GPU", "PSU", "MB", "CASE"]:
 		if pc.has(slot) and inside(x, y, zone(slot)):
 			return [slot, -1]
@@ -438,6 +446,10 @@ func up(x: float, y: float) -> void:
 	if h[0] == "out":
 		if x < INV_W:
 			take_out([h[1], h[2]])
+		elif h[1].begins_with("FAN") and inside(x, y, grow(fan_slot(int(h[1].right(1))), 6)):   # 팬을 눌렀다 떼면 바람 방향 뒤집기
+			pc.fan_in[h[1]] = not pc.fan_in.get(h[1], false)
+			toast = "%s 팬: %s" % [PCBuild.FAN_SLOTS[int(h[1].right(1))], "흡기 (밖 → 안)" if pc.fan_in[h[1]] else "배기 (안 → 밖)"]
+			sfx("click")
 		return
 	if h[0] == "cable":
 		if inside(x, y, grow(socket_rect(h[1]), 16)):
@@ -648,9 +660,10 @@ func draw_case() -> void:
 	var case: Dictionary = pc.spec("CASE")
 	frame("ui_slot", grow(CASE_AREA, 6))
 	var mb = pc.spec("MB")
-	text(CASE_AREA[0] + 12, CASE_AREA[3] - 16, case["name"] + ("  ·  %s (%s)" % [mb["name"], mb["size"]] if mb else ""), 13, QUIET)
-	for fy in [420, 540]:   # 뒷면 케이스 팬
+	text(CASE_AREA[0] + 12, CASE_AREA[3] - 16, clip(case["name"] + ("  ·  %s (%s)" % [mb["name"], mb["size"]] if mb else ""), 420, 13), 13, QUIET)   # 오른쪽 위는 팬 자리
+	for fy in [420, 540]:   # 앞면 기본 팬 (케이스에 달려 옴, 흡기)
 		put("inb_casefan", [810, fy - 40, 890, fy + 40])
+	draw_fans()
 	var gx: float = gpu_rect()[0] + int(case["gpu_max"] * 1.25)   # 그래픽카드 길이 한계선
 	if gx < CASE_AREA[2]:
 		line(Vector2(gx, mb_rect()[1] - 6), Vector2(gx, mb_rect()[1] + 74), PINK, 1)
@@ -734,8 +747,44 @@ func messy() -> Array:
 	return Game.pc.cables.keys().filter(func(c): return c != "front" and (not Game.pc.ties.has(c) or Game.pc.snarl.has(c)))
 
 
+## 케이스 팬 빈 자리: 0 앞(오른쪽, 기본 팬 아래) · 1 위(윗면, 얇게 옆모습) · 2 뒤(왼쪽, 얇게 옆모습)
+func fan_slot(i: int) -> Array:
+	return [[810, 260, 890, 340], [740, 604, 860, 632], [294, 420, 324, 540]][i]
+
+
+## 흡기일 때 바람 방향 (케이스 안쪽으로)
+const FAN_IN_DIR := [Vector2(-1, 0), Vector2(0, -1), Vector2(1, 0)]
+
+
+func draw_fans() -> void:
+	var pc := Game.pc
+	for i in PCBuild.FAN_SLOTS.size():
+		var r := fan_slot(i)
+		var k := "FAN%d" % i
+		if not pc.has(k):
+			outline(r, DIM)
+			text(r[0] + 4, (r[1] + r[3]) / 2.0, PCBuild.FAN_SLOTS[i], 13, DIM)
+			continue
+		var rgb: bool = pc.parts[k] == "fan3"
+		if i == 0:
+			put("zoom_fan", r)
+		else:   # 위 · 뒤는 옆에서 본 얇은 팬
+			box(r, Color8(36, 34, 46))
+			outline(r, Color8(90, 90, 104))
+		if rgb:
+			var hue := fmod(Time.get_ticks_msec() / 2000.0, 1.0)
+			outline(grow(r, 2), Color.from_hsv(hue, 0.7, 1.0), 3)
+		var d: Vector2 = FAN_IN_DIR[i] * (1.0 if pc.fan_in.get(k, false) else -1.0)   # 정답은 안 알려 줌: 화살표만 보고 판단
+		var c: Vector2 = center(r) + FAN_IN_DIR[i] * (62 if i == 0 else 34)   # 화살표는 팬 바로 안쪽에
+		var a := c - d * 18
+		var b := c + d * 18
+		line(a, b, GOLD, 4)
+		var n := Vector2(-d.y, d.x)
+		poly([b + d * 8, b - d * 6 + n * 9, b - d * 6 - n * 9], GOLD)
+
+
 func fan_rects() -> Array:   # 케이스 팬 (앞을 지나면 바람길이 막힘)
-	return [[810, 380, 890, 460], [810, 500, 890, 580]]
+	return [[810, 380, 890, 460], [810, 500, 890, 580]] + ([fan_slot(0)] if Game.pc.has("FAN0") else [])
 
 
 const MAX_BENDS := 8
@@ -1008,6 +1057,10 @@ func draw_drag() -> void:
 		for i in pc.ram_slots():
 			if pc.ram[i] == "":
 				zones.append([i, ram_rect(i)])
+	elif t == "FAN":
+		for i in PCBuild.FAN_SLOTS.size():
+			if not pc.has("FAN%d" % i):
+				zones.append([i, fan_slot(i)])
 	else:
 		zones.append([-1, zone(t)])
 	for z in zones:

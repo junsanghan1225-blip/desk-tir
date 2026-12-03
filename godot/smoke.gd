@@ -110,6 +110,9 @@ func run() -> void:
 	for id in ["monitor", "keyboard", "mouse_gaming", "lamp_warm", "mug", "case1", "mb1", "cpu1", "cool1", "ssd1", "gpu1", "ram1", "psu1"]:
 		Game.add_to_cart(id)
 	await shot("5_shop")
+	shop.part_type = "FAN"                      # 케이스 팬 칸
+	await shot("5b_shop_fan")
+	shop.part_type = "CASE"
 	tap(shop.BTN_PAY)
 	on("receipt")
 	await shot("6_receipt")
@@ -275,6 +278,19 @@ func run() -> void:
 	tap([0, 0, 100, 100])
 	on("build")
 	await shot("8_build")
+	Game.stock["fan3"] = 1                     # 케이스 팬: 빈 자리(위)에 끌어 달고, 눌러서 바람 방향 뒤집기
+	drag(b.inv_row(b.inv_ids().find("fan3")), b.fan_slot(1))
+	check(Game.pc.has("FAN1"), "케이스 팬 달기")
+	var was: bool = Game.pc.fan_in["FAN1"]
+	tap(b.fan_slot(1))
+	check(Game.pc.fan_in["FAN1"] != was, "팬 눌러 뒤집기")
+	Game.pc.fan_in["FAN1"] = true              # 위 팬을 흡기로 = 거꾸로
+	Game.pc.place("fan1", 0); Game.pc.place("fan2", 2)
+	Game.pc.fan_in["FAN0"] = true; Game.pc.fan_in["FAN2"] = false
+	await shot("8x_case_fan")
+	Game.pc.remove("FAN0"); Game.pc.remove("FAN2")
+	drag(b.fan_slot(1), b.inv_row(0))           # 끌어내면 빼기 (뒤 흐름은 그대로)
+	check(not Game.pc.has("FAN1") and Game.stock["fan3"] == 1, "팬 빼기")
 	Game.pc.chip = 1                           # CPU 뽑기: 성능 테스트를 돌리면 칩 등급이 드러남
 	main.modes["bench"].open()
 	check(Game.pc.chip_known, "테스트하면 칩 등급 공개")

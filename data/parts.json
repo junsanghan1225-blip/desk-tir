@@ -63,5 +63,8 @@
   {"id": "psu8", "type": "PSU", "name": "특가 파워 700W", "price": 4, "perf": 0, "capacity": 700, "pcie": 1, "grade": "인증 없음", "real": 0.6, "desc": "700W인데 이 가격? 인증 마크가 없어요…", "godot": true},
   {"id": "case6", "type": "CASE", "name": "사무용 미니타워", "price": 3, "perf": 0, "mb_max": "mATX", "gpu_max": 200, "cooler_max": 70, "airflow": 1, "look": "case1", "tags": ["minimal"], "desc": "작고 싼 사무용 케이스. 쿨러는 70mm까지.", "godot": true},
   {"id": "case7", "type": "CASE", "name": "메시 미들 케이스", "price": 7, "perf": 0, "mb_max": "ATX", "gpu_max": 350, "cooler_max": 170, "airflow": 3, "look": "case3", "tags": ["gamer", "minimal"], "desc": "앞판이 구멍 숭숭 메시라 바람이 잘 통해요.", "godot": true},
-  {"id": "case8", "type": "CASE", "name": "방음 케이스", "price": 12, "perf": 0, "mb_max": "ATX", "gpu_max": 330, "cooler_max": 165, "airflow": 1, "quiet": 4, "look": "case2", "tags": ["minimal", "focus"], "desc": "흡음재를 덧댄 케이스. 소음 -4dB, 대신 더워요.", "godot": true}
+  {"id": "case8", "type": "CASE", "name": "방음 케이스", "price": 12, "perf": 0, "mb_max": "ATX", "gpu_max": 330, "cooler_max": 165, "airflow": 1, "quiet": 4, "look": "case2", "tags": ["minimal", "focus"], "desc": "흡음재를 덧댄 케이스. 소음 -4dB, 대신 더워요.", "godot": true},
+  {"id": "fan1", "type": "FAN", "name": "기본 케이스 팬", "price": 1, "perf": 0, "noise": 2, "tags": ["minimal"], "desc": "120mm 기본 팬. 바람 방향(흡기 · 배기)을 맞게 달면 속이 시원해져요.", "godot": true},
+  {"id": "fan2", "type": "FAN", "name": "저소음 케이스 팬", "price": 2, "perf": 0, "noise": 0, "tags": ["cozy", "focus"], "desc": "천천히 도는 조용한 120mm 팬. 소음이 거의 안 늘어요.", "godot": true},
+  {"id": "fan3", "type": "FAN", "name": "RGB 케이스 팬", "price": 3, "perf": 0, "noise": 2, "tags": ["gamer"], "desc": "무지개 빛 120mm 팬. 게이머 손님 분위기에 딱.", "godot": true}
 ]

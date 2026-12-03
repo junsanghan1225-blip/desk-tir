@@ -256,6 +256,9 @@ class Result extends Mode:
 			out.append([PCBuild.CHIP_NAMES[pc.chip].replace("!", ""), GREEN if pc.chip > 0 else PINK])
 		if pc.has("PSU") and not pc.has_meta("laptop") and not pc.cables.is_empty():
 			out.append(["선 정리" if pc.tidy() else "선 엉킴", GREEN if pc.tidy() else PINK])
+		if not pc.fans().is_empty():
+			var bad := pc.fans().filter(func(k): return not pc.fan_ok(k)).size()
+			out.append(["팬 방향 OK" if bad == 0 else "팬 거꾸로 %d개" % bad, GREEN if bad == 0 else PINK])
 		if Game.burn != "":
 			out.append([{"good": "번인 적정", "early": "번인 부족", "hot": "번인 과열", "crash": "번인 멈춤", "skip": "번인 생략", "skip_as": "번인 생략 → A/S"}[Game.burn], GREEN if Game.burn in ["good", "skip"] else PINK])
 		return out
@@ -439,7 +442,7 @@ class Product extends Mode:
 	const BTN_ADD := [840, 150, 1080, 196]
 	const BTN_CLOSE := [1030, 560, 1090, 600]
 	const BTN_SELL := [640, 210, 820, 246]
-	const TYPE_NAMES := {"CASE": "케이스", "MB": "메인보드", "CPU": "CPU", "COOLER": "쿨러", "SSD": "SSD", "GPU": "그래픽카드", "RAM": "RAM", "PSU": "파워"}
+	const TYPE_NAMES := {"CASE": "케이스", "MB": "메인보드", "CPU": "CPU", "COOLER": "쿨러", "SSD": "SSD", "GPU": "그래픽카드", "RAM": "RAM", "PSU": "파워", "FAN": "케이스 팬"}
 	const PORT_NAMES := {"HDMI": "HDMI 케이블", "DP": "DP 케이블", "USB": "USB 케이블", "AUDIO": "오디오 케이블"}
 	var id := ""
 	var qty := 1
@@ -467,6 +470,7 @@ class Product extends Mode:
 			"COOLER": rows = ["%dW까지 식힘 · 소음 +%ddB" % [p["tdp"], p["noise"]] + (" (팬 없음)" if p["noise"] == 0 else ""), "높이 %dmm (케이스 한계 확인)" % p["height"]]
 			"SSD": rows = ["용량 %s · 읽기 %dMB/s" % [p["capacity"], p.get("read", 3500)], "느린 SSD는 부팅 · 빌드가 느려요" if p.get("read", 3500) < 1000 else "M.2 슬롯에 장착 · 없으면 부팅 불가"]
 			"GPU": rows = ["1080p %dfps · VRAM %dGB" % [p["fps"], p["vram"]], "전력 %dW · 길이 %dmm · DP %d개" % [p["watt"], p["length"], p["dp"]], "보조 전원선 %d개 · 방송 인코더 %s" % [p["pcie"], "있음" if p.get("enc", false) else "없음"]]
+			"FAN": rows = ["120mm · 소음 +%ddB" % p["noise"], "빈 자리(앞 · 위 · 뒤)에 달고 눌러서 바람 방향 뒤집기", "앞은 밖 → 안(흡기), 위 · 뒤는 안 → 밖(배기)이 시원해요"]
 			"RAM": rows = ["%dGB · %dMHz" % [p["gb"], p.get("mhz", 3200)], "같은 RAM 2장이면 듀얼 채널 · 섞으면 느린 쪽 속도"]
 			_: rows = ["용량 %dW · 인증 %s" % [p["capacity"], p.get("grade", "없음")], "그래픽카드 전원선 %d개" % p["pcie"]]
 		return ["종류  " + TYPE_NAMES[p["type"]]] + rows
