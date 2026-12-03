@@ -129,7 +129,7 @@ func deliver() -> void:
 	if Rules.kind_of(Game.request()) == "full":   # 손님에게 보여 줄 탑뷰도 (앨범엔 정면만)
 		await photo("_top", true)
 	sfx("photo")
-	go("burn" if modes["burn"].can_run() else "handover")   # 켜지지도 않는 PC는 번인 없이 바로 손님 앞으로
+	go("burn" if modes["burn"].can_run() and not (Game.day == 1 and Game.order_index < 2) else "handover")   # 켜지지도 않는 PC는 번인 없이 바로 손님 앞으로 · 번인은 첫날 셋째 손님부터 (새 조작은 손님마다 하나씩)
 
 
 func toggle_mute() -> void:

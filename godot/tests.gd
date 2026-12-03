@@ -203,6 +203,7 @@ func _initialize() -> void:
 	Game.cart.clear()
 	Game.placed = [{"id": "lamp_warm", "layer": "desk", "x": 306, "y": 210}]
 	var before := Game.money
+	Game.order_index = 1   # 첫날 둘째 손님 (예산 100, 첫 손님은 본체만)
 	var paid_now := Game.settle({"stars": 2})
 	ok(paid_now[0] == 100 and Game.money == before + paid_now[0] + paid_now[1] + Game.ACHV["first"][2] and Game.ledger[-1]["cost"] == 4, "정산")
 	ok(Game.settle({"stars": 0}) == [40, 0] and Game.settle({"stars": 1})[0] == 80, "실망하면 깎아서 냄 (별0 = 40%, 별1 = 80%)")
@@ -536,5 +537,7 @@ func _initialize() -> void:
 	ok(Game.shelf.is_empty() and Game.my_desk["placed"].size() == 1 and PCBuild.from_dict(Game.my_desk["pc"]).boots() and not Game.mine, "창고 · 내 책상 저장 · 불러오기")
 	Game.delete_save()
 
+	Game.day = 1
+	ok(Rules.kind_of(Game.todays_requests()[0]) == "pc", "첫 손님은 본체만 (처음 10분은 가볍게)")
 	print("godot rules ok" if failed == 0 else "godot rules FAILED: %d" % failed)
 	quit(1 if failed else 0)

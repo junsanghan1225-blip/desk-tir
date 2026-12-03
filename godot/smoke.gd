@@ -140,6 +140,7 @@ func run() -> void:
 	await shot("2_news")
 	tap([0, 0, 100, 100])
 	on("request")
+	Game.order_index = 1                       # 첫 손님(본체만 · BIOS · 번인 없음)은 아래 '첫 손님' 검사에서 따로
 	main.modes["request"].t0 -= 300
 	await shot("3_0_counter_walk")
 	tap([0, 0, 100, 100])
@@ -548,13 +549,13 @@ func run() -> void:
 	tap([0, 0, 100, 100])
 	on("result")
 	check(main.modes["result"].result["boot"] == "" or true)
-	check(main.modes["result"].craft().size() == 5 and main.modes["result"].craft()[3][0] == "선 정리", "솜씨표 %s" % [main.modes["result"].craft()])
+	check(main.modes["result"].craft().size() == 4 and main.modes["result"].craft()[3][0] == "선 정리", "솜씨표 %s" % [main.modes["result"].craft()])
 	await shot("10_result")
 	var money := Game.money
 	tap([0, 0, 100, 100])
 	on("request")
 	intake()
-	check(Game.order_index == 1 and Game.placed.is_empty())
+	check(Game.order_index == 2 and Game.placed.is_empty())
 	Game.order_index = Game.todays_requests().size() - 1
 	main.go("result")
 	tap([0, 0, 100, 100])

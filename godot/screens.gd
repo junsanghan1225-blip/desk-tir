@@ -1401,6 +1401,8 @@ class Power extends Mode:
 			return
 		m.pop()
 		if post[0] == 4:
+			if Game.day == 1 and Game.order_index == 0:   # 첫 손님은 '켜졌다!'까지만: BIOS는 둘째 손님부터 (2026-12-03 결정)
+				Game.pc.bios_done = true
 			if Game.pc.bios_done:
 				m.modes["boot"].open()
 			else:
