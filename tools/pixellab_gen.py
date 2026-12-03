@@ -15,6 +15,7 @@ STYLE = "pixel art, game item icon, centered, single object, clean product only,
 LOOK = {   # kind별 공통 문구 (없으면 아이콘)
     "char": "pixel art character portrait, centered, plain background",
     "scene": "pixel art game background, wide room view, no people",
+    "cam": "pixel art screenshot of one webcam video call tile, realistic proportions, eye-level camera, normal adult person, no text, no UI",
     "ui": "pixel art game UI 9-slice tile, flat front view, plain uniform center, border only on the edges",
 }
 DESK_VIEW = "front view at eye level, standing alone, no table, no desk surface"   # 책상 소품 정면 = 쇼핑 그림 (2026-12-01 결정)

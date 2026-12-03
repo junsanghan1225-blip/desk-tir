@@ -1699,5 +1699,21 @@
   "full": true,
   "w": 128,
   "h": 72
+ },
+ {
+  "id": "cam_meet1",
+  "kind": "cam",
+  "full": true,
+  "w": 256,
+  "h": 144,
+  "prompt": "a man in his 30s with short hair and a navy sweater sitting at home, head and shoulders small in the lower middle of the frame, looking at the camera, bookshelf and warm lamp behind him, slightly blurry background"
+ },
+ {
+  "id": "cam_meet2",
+  "kind": "cam",
+  "full": true,
+  "w": 256,
+  "h": 144,
+  "prompt": "a young woman with a ponytail wearing a small headset and a beige cardigan, head and shoulders small in the lower middle of the frame, looking at the camera, plain white office wall and a small window behind her"
  }
 ]

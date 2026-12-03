@@ -491,15 +491,32 @@ func draw_app(s: Array, r: Dictionary, t: float, show_fps := true) -> void:
 				var lbl := ("완료! " if p >= 1.0 else "%d%%  " % roundi(p * 100)) + Bench.value_text(r)
 				text(s[0] + 12, s[1] + 46, lbl, 22, GREEN if p >= 1.0 and r["ok"] else INK)
 		_:
-			for i in 4:   # 화상회의 4명
+			for i in 4:   # 화상회의 4명: 웹캠 2 (대각선) + 카메라 끈 2 (이니셜 동그라미 · 이름표) — 실제 회의 화면처럼
 				var tx: float = s[0] + 6 + (i % 2) * (sw - 12) / 2.0
 				var ty: float = s[1] + 6 + (i / 2) * (sh - 12) / 2.0
 				var tw: float = (sw - 12) / 2.0 - 4
 				var tht: float = (sh - 12) / 2.0 - 4
-				box([tx, ty, tx + tw, ty + tht], [Color8(46, 60, 120), Color8(60, 40, 100), Color8(40, 90, 100), Color8(90, 50, 90)][i])
-				var who: String = ["face_office_neutral", "face_writer_happy", "face_dev_neutral", "face_grad_happy"][i]   # 손님들 얼굴 그림을 웹캠 화면처럼
-				var bob := sin(t * 2.0 + i) * 1.5
-				put(who, [tx + 2, ty + bob, tx + tw - 2, ty + tht - 2 + bob])
+				var talk: bool = int(t / 3.0) % 2 == (0 if i == 0 else 1) and i in [0, 3]   # 말하는 사람: 초록 테두리가 번갈아
+				if i in [0, 3]:
+					var tex := DB.tex("pixellab/cam_meet%d" % (1 if i == 0 else 2))
+					var ts := tex.get_size()
+					var k: float = max(tw / ts.x, tht / ts.y)   # 칸을 꽉 채우고 넘치는 쪽은 가운데만
+					var src := Rect2((ts.x - tw / k) / 2.0, (ts.y - tht / k) / 2.0, tw / k, tht / k)
+					m.draw_texture_rect_region(tex, Rect2(tx, H - ty - tht, tw, tht), src)
+				else:
+					box([tx, ty, tx + tw, ty + tht], Color8(36, 36, 44))
+					var cr: float = minf(tw, tht) * 0.22
+					circle(tx + tw / 2.0, ty + tht * 0.55, cr, [Color8(120, 90, 200), Color8(60, 140, 130)][i - 1])
+					if cr >= 16:
+						text_c([tx, ty + tht * 0.55 - cr, tx + tw, ty + tht * 0.55 + cr], ["김", "박"][i - 1], 22, Color8(240, 240, 250))
+				if talk:
+					outline([tx, ty, tx + tw, ty + tht], GREEN, 3)
+				if tht > 70:   # 이름표 + 마이크 (끈 사람은 빨간 마이크)
+					var nm: String = ["이 팀장", "김 대리", "박 주임", "최 사원"][i]
+					var mute: bool = i in [1, 2]
+					box([tx + 4, ty + 4, tx + 30 + text_w(nm, 22), ty + 30], Color(0, 0, 0, 0.55))
+					circle(tx + 16, ty + 17, 6, PINK if mute else GREEN)
+					text(tx + 26, ty + 9, nm, 22, Color8(240, 240, 250))
 
 
 ## 확대 팝업 배경: 조립 화면의 진짜 그 자리(world)로 카메라가 다가간 모습. world가 화면 at에 오게 k배
