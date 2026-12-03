@@ -1760,7 +1760,7 @@
   "detail": "medium detail",
   "id": "guest_couple_neutral",
   "face": "face_couple_neutral",
-  "prompt": "waist-up portrait of a young Korean newlywed couple standing side by side shoulder to shoulder, husband with short hair in a gaming t-shirt, wife with a low bun in a neat blouse, both visible, facing the viewer, calm neutral expression, cozy indie game pixel art like a hand-made sprite, soft colors, simple shapes, minimal shading"
+  "prompt": "close-up bust portrait from the chest up, two heads fill the upper half side by side, of a young Korean newlywed couple, husband on the left with short black hair in a navy gaming t-shirt, wife on the right with a low bun in a cream blouse, cheeks touching, facing the viewer, calm neutral expression, soft anime-style face, cozy indie game pixel art like a hand-made sprite, soft colors, simple shapes, minimal shading"
  },
  {
   "kind": "char",
@@ -1900,7 +1900,7 @@
   "detail": "medium detail",
   "id": "guest_space_kid_neutral",
   "face": "face_space_kid_neutral",
-  "prompt": "waist-up portrait of a Korean elementary school boy with a toy astronaut helmet pushed up on his head, rocket print t-shirt, and his gentle father with glasses standing behind him, both visible, facing the viewer, calm neutral expression, cozy indie game pixel art like a hand-made sprite, soft colors, simple shapes, minimal shading"
+  "prompt": "close-up bust portrait from the chest up, two heads fill the upper half, of a Korean elementary school boy in front wearing a rocket print t-shirt and a small toy astronaut helmet pushed back on his head, and his gentle father with glasses and a cardigan right behind him, father's hand resting on the boy's shoulder, facing the viewer, calm neutral expression, soft anime-style face, cozy indie game pixel art like a hand-made sprite, soft colors, simple shapes, minimal shading"
  },
  {
   "kind": "char",
