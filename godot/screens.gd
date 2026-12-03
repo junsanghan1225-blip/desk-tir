@@ -53,8 +53,8 @@ class News extends Mode:
 		m.draw_texture_rect_region(DB.tex("room_bg_" + d["weather"]), Rect2(120, H - 603, 1040, 266), Rect2(28, 242, 744, 190))  # 창밖 풍경만 크게
 		text(120, 660, "%d일차 아침  ·  오늘 날씨: %s" % [Game.day, WEATHER[d["weather"]]], 24, CYAN)
 		panel([120, 180, 1160, 310], true)
-		text(150, 270, d["news"], 22)
-		text(150, 222, d["hint"], 17, GOLD)
+		text(150, 270, clip(d["news"], 990), 22)
+		text(150, 222, clip(d["hint"], 990), 17, GOLD)
 		text(120, 150, "오늘의 목표: %s  (+%d만)" % [Game.daily()[0], Game.daily()[1]], 22, GREEN)
 		text(120, 110, "가게 돈 %d만 원  ·  가게 레벨 %d  ·  오늘 손님 %d명" % [Game.money, Game.level(), Game.todays_requests().size()], 17, QUIET)
 		text(120, 66, "화면을 눌러 가게 열기", 18, DIM)
@@ -723,7 +723,7 @@ class Pause extends Mode:
 					break
 			dry = false
 			panel([MEMO[0], maxf(MEMO[1], end - 28), MEMO[2], MEMO[3]], true)
-			text(MEMO[0] + 30, MEMO[3] - 38, "의뢰 메모  ·  " + req["customer"], 30, PINK)
+			text(MEMO[0] + 30, MEMO[3] - 38, clip("의뢰 메모  ·  " + req["customer"], MEMO[2] - MEMO[0] - 60, 30), 30, PINK)
 			memo(req)
 		frame("ui_panel", BAR_R)   # 하단 가로 바
 		for i in BUTTONS.size():

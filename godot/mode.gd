@@ -288,6 +288,11 @@ func outline(r: Array, c := VIOLET, w := 1.0) -> void:
 
 
 ## (x, y) = 글자 왼쪽 · 세로 가운데. 폰에서 읽히도록 MIN_TEXT보다 작게는 안 그린다.
+## 글자 넘침 검사 (UI_AUDIT=1 로 smoke.gd 실행 → 스크린샷마다 겹치거나 틀을 넘는 글자를 출력)
+static var AUDIT := OS.get_environment("UI_AUDIT") != ""
+static var texts := []
+static var frames := []
+
 func text(x: float, y: float, s, size := 18, c := INK) -> void:
 	s = I18n.t(str(s))
 	size = max(size, MIN_TEXT)
@@ -297,6 +302,8 @@ func text(x: float, y: float, s, size := 18, c := INK) -> void:
 			for i in lines.size():
 				text(x, y - i * size * 1.3, lines[i], size, c)
 			return
+	if AUDIT:
+		texts.append([x, y - size * 0.45, x + text_w(str(s), size), y + size * 0.45, str(s), texts.size() + frames.size()])
 	var pos := Vector2(x, H - y + (m.font.get_ascent(size) - m.font.get_descent(size)) / 2.0)   # 글자 세로 가운데
 	m.draw_string_outline(m.font, pos, str(s), HORIZONTAL_ALIGNMENT_LEFT, -1, size, 5, OUTLINE)   # 픽셀 게임식 검은 외곽선
 	m.draw_string(m.font, pos, str(s), HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
@@ -348,6 +355,8 @@ func frame(name: String, r: Array, tint := Color.WHITE) -> void:
 		sb.modulate_color = tint
 		_styles[key] = sb
 	m.draw_style_box(_styles[key], _rect(r))
+	if AUDIT:
+		frames.append([r[0], r[1], r[2], r[3], name, texts.size() + frames.size()])
 
 
 func panel(r: Array, hot := false) -> void:
@@ -579,14 +588,16 @@ func tab_at(x: float, y: float) -> String:
 func top_bar(current: String) -> void:
 	var req := Game.request()
 	frame("ui_panel", [-12, BAR, 1292, H + 12])
-	text(16, H - 24, "%d일차 · %s ▾" % [Game.day, req["customer"]], 22, CYAN)   # 누르면 의뢰 메모   # 손님이 한 말은 ll(일시정지)에서 다시 봄
+	var room: float = tab_rect(0)[0] - 30   # 왼쪽 글자는 탭 앞까지만 (영어는 길어서)
+	text(16, H - 24, clip("%d일차 · %s" % [Game.day, req["customer"]], room - 28) + " ▾", 22, CYAN)   # 누르면 의뢰 메모   # 손님이 한 말은 ll(일시정지)에서 다시 봄
 	var left := Game.money_left()
 	var budget_s := "남는 돈으로 꾸미기" if Game.mine else ("공임 %d만 + 부품값" % Game.repair_fee(req) if req.has("repair") else "손님 예산 %d/%d만" % [left, req["budget"]])
+	budget_s = clip(budget_s, room - 150)
 	text(16, H - 56, budget_s, 22, INK if left >= 0 else PINK)   # 손님 돈 (이번 주문)
 	var mx := 40.0 + text_w(budget_s, 22)   # 가게 돈 (모아서 해금에 씀): 금화 + 금색
 	circle(mx, H - 56, 9, GOLD)
 	circle(mx, H - 56, 5, Color8(200, 150, 40))
-	text(mx + 16, H - 56, "가게 %d만" % Game.money, 22, GOLD)
+	text(mx + 16, H - 56, clip("가게 %d만" % Game.money, room - mx - 16), 22, GOLD)
 	var tb := tabs_now()
 	var at: int = tb.map(func(t): return t[0]).find(current)
 	for i in tb.size():   # 작업 단계: 번호 + 화살표로 순서, 지금 단계만 분홍

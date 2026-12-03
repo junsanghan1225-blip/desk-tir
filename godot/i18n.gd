@@ -12,7 +12,7 @@ static var dict := {}
 static var pats := []         # [RegEx, 영어] (키에 %s 있는 것)
 static var cache := {}
 static var misses := {}
-static var _num := RegEx.create_from_string("([+-]?)(\\d[\\d,]*) ?만 ?원?|\\d[\\d,.]*")   # 돈(만 원)은 ₩K/M으로, 나머지 숫자는 그대로
+static var _num := RegEx.create_from_string("([+-]?)(\\d[\\d,]*)(?: ?만 ?원?|(?=/[+-]?\\d[\\d,]* ?만))|\\d[\\d,.]*")   # 65/200만 의 65도 돈   # 돈(만 원)은 ₩K/M으로, 나머지 숫자는 그대로
 static var _ph := RegEx.create_from_string("\\{(\\d+)\\}")
 static var _ko := RegEx.create_from_string("[가-힣]")
 static var _lead := RegEx.create_from_string("^[^가-힣]+")

@@ -50,9 +50,37 @@ func fill_fpanel(shoot := false) -> void:
 func shot(name: String) -> void:
 	for i in 3:
 		await process_frame
+	if Mode.AUDIT:
+		audit(name)
 	if shots:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("res://docs/screens/godot_%s.png" % name)
+
+
+func audit(name: String) -> void:   # 글자끼리 겹침 · 글자가 틀(패널 · 버튼) 경계를 넘음 (나중에 그린 틀에 가려진 글자는 빼고)
+	var T: Array = Mode.texts
+	var F: Array = Mode.frames
+	var hidden := func(a: Array) -> bool:
+		for f: Array in F:
+			if f[5] > a[5] and f[0] <= a[2] and f[2] >= a[0] and f[1] <= a[3] and f[3] >= a[1] and f[2] - f[0] > 300:
+				return true
+		return false
+	for i in T.size():
+		var a: Array = T[i]
+		if hidden.call(a):
+			continue
+		if a[2] > 1282 or a[0] < -2:
+			print("AUDIT %s | 화면 밖 | %s" % [name, a[4]])
+		for j in range(i + 1, T.size()):
+			var b: Array = T[j]
+			if minf(a[2], b[2]) - maxf(a[0], b[0]) > 4 and minf(a[3], b[3]) - maxf(a[1], b[1]) > 4 and not hidden.call(b):
+				print("AUDIT %s | 겹침 | %s ↔ %s" % [name, a[4], b[4]])
+		var box: Array = []   # 글자 왼쪽 끝이 들어 있는, 글자보다 먼저 그린 가장 마지막 틀 = 글자가 담긴 틀
+		for f: Array in F:
+			if f[5] < a[5] and f[0] <= a[0] + 1 and a[0] < f[2] and f[1] <= (a[1] + a[3]) / 2 and (a[1] + a[3]) / 2 <= f[3]:
+				box = f
+		if not box.is_empty() and (a[2] > box[2] + 2 or a[1] < box[1] - 6 or a[3] > box[3] + 6):
+			print("AUDIT %s | 틀 넘음(%s) | %s" % [name, box[4], a[4]])
 
 
 ## 그래픽카드 장착 팝업: 카드를 잡아 슬롯 줄에 맞춰 내림 (dx = 줄에서 어긋난 정도, sec = 내리는 데 걸린 시간)

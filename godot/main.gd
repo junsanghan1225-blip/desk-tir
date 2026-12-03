@@ -180,6 +180,8 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	Mode.texts.clear()
+	Mode.frames.clear()
 	var base := stack.size() - 1
 	while base > 0 and stack[base].overlay:
 		base -= 1

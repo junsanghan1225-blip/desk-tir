@@ -1,7 +1,7 @@
 # 영어판 사전 만들기 도우미: 코드·data의 한국어 문장을 키로 뽑는다 (godot/i18n.gd와 같은 숫자 규칙). 사용: python3 tools/i18n_extract.py 출력.json
 # 새 문장이 data/en.json에 없으면 번역해서 넣기. 실제 화면에서 빠진 문장은 I18N_LANG=en I18N_DUMP=파일 로 smoke.gd 실행.
 import re, json, glob, sys
-NUM = re.compile(r'([+-]?)(\d[\d,]*) ?만 ?원?|\d[\d,.]*')
+NUM = re.compile(r'([+-]?)(\d[\d,]*)(?: ?만 ?원?|(?=/[+-]?\d[\d,]* ?만))|\d[\d,.]*')
 KO = re.compile(r'[가-힣]')
 def key(s):
     out=[];at=0;i=0
