@@ -575,6 +575,25 @@ func run() -> void:
 		ar.snake_step(1.0 / 30)
 	check(not ar.alive and ar.move_t < 0, "벽에 닿으면 게임 오버")
 	tap(ar.BTN_X)
+	tap(ar.icon_rect(2))                       # 세로 슈팅: 눌러 시작 → 자동 발사로 적 격추 → 몸통 박치기 3번이면 끝
+	check(ar.app == "shoot", "슈팅 실행")
+	tap(ar.SCR)
+	check(ar.playing, "슈팅 시작")
+	ar.foes = [{"p": ar.ship + Vector2(0, 200), "hp": 1, "ph": 0.0, "cool": 9.0}]
+	ar.spawn_t = 99.0
+	for i in 20:
+		ar.shoot_step(1.0 / 30)
+	check(ar.score == 10, "적 격추 %d" % ar.score)
+	ar.spawn_t = 0.0
+	for i in 90:
+		ar.shoot_step(1.0 / 30)
+	await shot("14c_arcade_shoot")
+	for i in 3:
+		ar.hurt_t = 0.0
+		ar.foes = [{"p": ar.ship, "hp": 1, "ph": 0.0, "cool": 9.0}]
+		ar.shoot_step(1.0 / 30)
+	check(ar.lives == 0 and not ar.playing, "목숨 다 잃으면 끝")
+	tap(ar.BTN_X)
 	tap(ar.BTN_X)
 	check(main.top() == dk, "미니게임 닫기")
 	tap(dk.BTN_DONE)

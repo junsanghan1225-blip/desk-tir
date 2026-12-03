@@ -5,7 +5,7 @@ extends Mode
 
 const SCR := [150, 70, 1130, 610]    # 모니터 화면
 const BTN_X := [1050, 616, 1130, 656]   # 화면 위 닫기(전원 끄듯 바탕화면 · 팝업 닫기)
-const GAMES := [["brick", "벽돌깨기", Color8(46, 230, 214)], ["snake", "뱀 게임", Color8(120, 255, 170)]]
+const GAMES := [["brick", "벽돌깨기", Color8(46, 230, 214)], ["snake", "뱀 게임", Color8(120, 255, 170)], ["shoot", "우주 슈팅", Color8(255, 77, 141)]]
 const MAX_FPS := 60.0                 # 모니터 주사율 한계
 
 var app := ""      # "" = 바탕화면
@@ -328,5 +328,132 @@ func snake_draw() -> void:
 		msg = "게임 오버 · 눌러서 다시"
 	elif not alive:
 		msg = "스와이프로 방향 · 눌러서 출발"
+	if msg != "":
+		text_c([SCR[0], SCR[1] + 250, SCR[2], SCR[1] + 300], msg, 33, GOLD)
+
+
+# ---------- 세로 슈팅 ----------
+const SHIP_Y := 120.0
+const SHOT_SPEED := 900.0
+const FIRE := 0.18
+var ship := Vector2.ZERO
+var shots: Array = []      # Vector2
+var foes: Array = []       # {p: Vector2, hp: int, ph: float, cool: float}
+var drops: Array = []      # 적 탄 Vector2
+var fire_t := 0.0
+var spawn_t := 0.0
+var run_t := 0.0
+var hurt_t := 0.0         # 맞은 뒤 잠깐 무적 (깜빡임)
+var playing := false
+
+
+func shoot_icon(r: Array) -> void:   # 비행기 + 적 둘
+	poly([Vector2(r[0] + 50, r[1] + 44), Vector2(r[0] + 36, r[1] + 14), Vector2(r[0] + 64, r[1] + 14)], CYAN)
+	box([r[0] + 18, r[1] + 66, r[0] + 34, r[1] + 82], PINK)
+	box([r[0] + 66, r[1] + 70, r[0] + 82, r[1] + 86], PINK)
+	box([r[0] + 49, r[1] + 50, r[0] + 51, r[1] + 62], GOLD)
+
+
+func shoot_start() -> void:
+	ship = Vector2((SCR[0] + SCR[2]) / 2.0, SHIP_Y)
+	shots = []
+	foes = []
+	drops = []
+	score = 0
+	lives = LIVES
+	run_t = 0.0
+	spawn_t = 0.0
+	hurt_t = 0.0
+	playing = false   # 눌러야 시작
+
+
+func shoot_tap(_x: float, _y: float) -> void:
+	if not playing:
+		if lives <= 0:
+			shoot_start()
+		playing = true
+		sfx("click")
+
+
+func shoot_step(dt: float) -> void:
+	if not playing:
+		return
+	run_t += dt
+	hurt_t = maxf(0.0, hurt_t - dt)
+	if m.held_down:   # 손가락 위쪽에 비행기 (손에 안 가리게)
+		ship = Vector2(clampf(m.mouse.x, SCR[0] + 30, SCR[2] - 30), clampf(m.mouse.y + 70, SCR[1] + 40, SCR[1] + 260))
+	fire_t -= dt
+	if fire_t <= 0:
+		fire_t = FIRE
+		shots.append(ship + Vector2(0, 30))
+	var gone := []
+	for i in shots.size():   # 이번 프레임에 지나간 구간 전체로 맞았는지 (저 FPS에서도 뚫고 안 지나가게)
+		var a: Vector2 = shots[i]
+		var b := a + Vector2(0, SHOT_SPEED * dt)
+		shots[i] = b
+		if b.y > SCR[3] - 10:
+			gone.append(a)
+			continue
+		for f in foes:
+			if f["hp"] > 0 and absf(f["p"].x - a.x) < 24 and f["p"].y + 20 > a.y and f["p"].y - 20 < b.y:
+				f["hp"] -= 1
+				gone.append(a)
+				if f["hp"] <= 0:
+					score += 10
+					sfx("snap")
+				break
+	shots = shots.filter(func(s): return not gone.has(s))
+	spawn_t -= dt
+	if spawn_t <= 0:   # 시간이 갈수록 자주 · 빨리
+		spawn_t = maxf(0.35, 1.1 - run_t * 0.012)
+		foes.append({"p": Vector2(randf_range(SCR[0] + 40, SCR[2] - 40), SCR[3] + 20), "hp": 2 if randf() < 0.2 else 1, "ph": randf() * TAU, "cool": randf_range(0.8, 2.5)})
+	var fall := 120.0 + run_t * 2.0
+	for f in foes:
+		f["p"] += Vector2(cos(run_t * 2.0 + f["ph"]) * 60.0, -fall) * dt
+		f["cool"] -= dt
+		if f["cool"] <= 0 and f["p"].y > ship.y + 80:
+			f["cool"] = randf_range(1.5, 3.0)
+			drops.append(f["p"])
+	foes = foes.filter(func(f): return f["hp"] > 0 and f["p"].y > SCR[1] - 20)
+	for i in drops.size():
+		drops[i] += Vector2(0, -300.0 * dt)
+	drops = drops.filter(func(d): return d.y > SCR[1])
+	if hurt_t > 0:
+		return
+	var hit := drops.any(func(d): return d.distance_to(ship) < 20) or foes.any(func(f): return f["p"].distance_to(ship) < 40)
+	if hit:
+		lives -= 1
+		hurt_t = 1.2
+		drops = drops.filter(func(d): return d.distance_to(ship) >= 60)
+		foes = foes.filter(func(f): return f["p"].distance_to(ship) >= 60)
+		m.shake(4.0, 150)
+		sfx("sad" if lives <= 0 else "error")
+		if lives <= 0:
+			playing = false
+
+
+func shoot_draw() -> void:
+	for k in 40:   # 흘러가는 별
+		var y: float = SCR[1] + fposmod(k * 137.0 - run_t * (40 + k % 3 * 30), SCR[3] - SCR[1])
+		box([SCR[0] + fposmod(k * 251.0, SCR[2] - SCR[0]), y, SCR[0] + fposmod(k * 251.0, SCR[2] - SCR[0]) + 2, y + 2], Color(1, 1, 1, 0.25))
+	for s in shots:
+		box([s.x - 2, s.y - 10, s.x + 2, s.y + 6], GOLD)
+	for d in drops:
+		circle(d.x, d.y, 6, PINK.lightened(0.3))
+	for f in foes:
+		var c := VIOLET if f["hp"] > 1 else PINK
+		box([f["p"].x - 20, f["p"].y - 16, f["p"].x + 20, f["p"].y + 16], c)
+		box([f["p"].x - 12, f["p"].y - 4, f["p"].x - 4, f["p"].y + 4], DARK)
+		box([f["p"].x + 4, f["p"].y - 4, f["p"].x + 12, f["p"].y + 4], DARK)
+	if lives > 0 and int(hurt_t * 10) % 2 == 0:
+		poly([ship + Vector2(0, 28), ship + Vector2(-24, -18), ship + Vector2(24, -18)], CYAN)
+		box([ship.x - 6, ship.y - 26, ship.x + 6, ship.y - 18], GOLD)
+	text(SCR[0] + 16, SCR[3] - 24, "점수 %d" % score, 22, INK)
+	text(SCR[2] - 120, SCR[3] - 24, "목숨 %d" % maxi(lives, 0), 22, INK)
+	var msg := ""
+	if lives <= 0:
+		msg = "게임 오버 · 눌러서 다시"
+	elif not playing:
+		msg = "끌어서 이동 · 눌러서 시작"
 	if msg != "":
 		text_c([SCR[0], SCR[1] + 250, SCR[2], SCR[1] + 300], msg, 33, GOLD)
