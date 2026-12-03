@@ -304,6 +304,16 @@ func run() -> void:
 	await shot("8y_gpu_brace")
 	Game.pc.remove("BRACE")
 	Game.pc.parts["GPU"] = gpu_was
+	Game.stock["lcd1"] = 1                     # 미니 LCD: 달고 → 선을 보드 USB 단자에 → 눌러 그림 바꾸기
+	drag(b.inv_row(b.inv_ids().find("lcd1")), b.LCD_RECT)
+	check(Game.pc.has("LCD") and not Game.pc.lcd_on, "LCD 달기 (아직 꺼짐)")
+	var le: Vector2 = b.lcd_end()
+	drag([le.x, le.y, le.x, le.y], b.usb_header())
+	check(Game.pc.lcd_on, "LCD 선 꽂기: " + b.toast)
+	tap(b.LCD_RECT)
+	check(Game.pc.lcd_pic == 1, "LCD 그림 바꾸기")
+	await shot("8z_case_lcd")
+	Game.pc.remove("LCD")
 	Game.pc.chip = 1                           # CPU 뽑기: 성능 테스트를 돌리면 칩 등급이 드러남
 	main.modes["bench"].open()
 	check(Game.pc.chip_known, "테스트하면 칩 등급 공개")

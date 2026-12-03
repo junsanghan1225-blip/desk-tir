@@ -3,7 +3,7 @@ class_name PCBuild
 ## 케이스 → 메인보드 → 소켓 레버 열기 → CPU → 레버 닫기 → 서멀 구리스 → 쿨러 → RAM → M.2 SSD → 그래픽카드 → 파워 → 전원선 → 전원 버튼선.
 ## 전원 테스트(post)는 CPU → DRAM → VGA → BOOT 순서로 검사해 처음 막힌 단계를 알려 준다. 이유 문자열이 ""이면 성공.
 
-const NEEDS := {"BRACE": "GPU", "FAN": "CASE", "MB": "CASE", "CPU": "MB", "COOLER": "CPU", "SSD": "MB", "GPU": "MB", "PSU": "CASE", "RAM": "MB"}
+const NEEDS := {"LCD": "CASE", "BRACE": "GPU", "FAN": "CASE", "MB": "CASE", "CPU": "MB", "COOLER": "CPU", "SSD": "MB", "GPU": "MB", "PSU": "CASE", "RAM": "MB"}
 const SIZE_RANK := {"mATX": 0, "ATX": 1}
 const POST_STAGES := ["CPU", "DRAM", "VGA", "BOOT"]
 const THROTTLE := 3  # 쿨러가 CPU 발열을 못 따라가면 성능 -3
@@ -44,6 +44,10 @@ var fan_in := {}               # "FAN0" -> true(흡기) / false(배기). 달 때
 const SAG_MM := 300
 const BRACE_OK := [0.75, 0.85]
 var brace_h := 0.0
+## 케이스 미니 LCD: 보드 USB 단자에 선을 꽂아야 켜짐. 그림은 눌러서 바꿈 (분위기 점수)
+const LCD_PICS := ["cozy", "focus", "gamer", "minimal"]
+var lcd_on := false
+var lcd_pic := 0
 var faults := {}               # 수리 의뢰 고장: 이름 -> true (FAULTS). 손님 PC에만 있다
 
 ## 고장 도감: [이름, 증상, 단서, 고치는 법 · 실제 팁]
@@ -273,6 +277,8 @@ func remove(slot: String, ram_slot := -1) -> Array:
 	used.erase(slot)
 	parts.erase(slot)
 	fan_in.erase(slot)
+	if slot == "LCD":
+		lcd_on = false
 	screws.erase(slot)
 	if slot == "COOLER" and faults.erase("paste_dry"):   # 쿨러를 떼면 굳은 구리스가 보이고, 닦아 내면 새로 발라야 함
 		paste = false
@@ -543,7 +549,7 @@ static func level_of(fs: Array) -> int:
 
 
 func to_dict() -> Dictionary:
-	return {"parts": parts, "ram": ram, "cables": cables.keys(), "lever_open": lever_open, "paste": paste, "paste_amt": paste_amt, "chip": chip, "chip_known": chip_known, "bios_done": bios_done, "wobbly": wobbly, "shaken": shaken, "xmp": xmp, "oc": oc, "faults": faults.keys(), "screws": screws, "ties": ties.keys(), "routes": routes.keys().map(func(c): return [c, routes[c].map(func(p): return [p.x, p.y])]), "snarl": snarl, "used": used, "new_cmos": new_cmos, "pin_bent": pin_bent, "cmos_out": cmos_out, "live": live, "smoke": smoke, "fumes": fumes.keys(), "fan_in": fan_in, "brace_h": brace_h}
+	return {"parts": parts, "ram": ram, "cables": cables.keys(), "lever_open": lever_open, "paste": paste, "paste_amt": paste_amt, "chip": chip, "chip_known": chip_known, "bios_done": bios_done, "wobbly": wobbly, "shaken": shaken, "xmp": xmp, "oc": oc, "faults": faults.keys(), "screws": screws, "ties": ties.keys(), "routes": routes.keys().map(func(c): return [c, routes[c].map(func(p): return [p.x, p.y])]), "snarl": snarl, "used": used, "new_cmos": new_cmos, "pin_bent": pin_bent, "cmos_out": cmos_out, "live": live, "smoke": smoke, "fumes": fumes.keys(), "fan_in": fan_in, "brace_h": brace_h, "lcd_on": lcd_on, "lcd_pic": lcd_pic}
 
 
 static func from_dict(d: Dictionary) -> PCBuild:
@@ -585,6 +591,8 @@ static func from_dict(d: Dictionary) -> PCBuild:
 	b.snarl = d.get("snarl", {})
 	b.fan_in = d.get("fan_in", {})
 	b.brace_h = d.get("brace_h", 0.0)
+	b.lcd_on = d.get("lcd_on", false)
+	b.lcd_pic = d.get("lcd_pic", 0)
 	b.used = d.get("used", {})
 	return b
 

@@ -47,7 +47,7 @@ static func spec(id: String) -> Dictionary:
 
 ## 부품 아이콘용 PixelLab 그림 이름 (resource/pixellab/). 부품 id → 닮은 부품(look) → 종류 공통 순으로 찾음.
 const PX := {"ssd4": "ssd_sata", "psu5": "psu_white"}
-const PX_TYPE := {"CPU": "cpu", "SSD": "ssd", "PSU": "psu", "FAN": "zoom_fan", "BRACE": "brace"}   # 종류 전체가 한 그림
+const PX_TYPE := {"CPU": "cpu", "SSD": "ssd", "PSU": "psu", "FAN": "zoom_fan", "BRACE": "brace", "LCD": "lcd_cozy"}   # 종류 전체가 한 그림
 
 
 ## 부품 아이콘: PixelLab 그림 → 같은 화풍으로 바꾼 그림(styled/) → "" (기존 그림)

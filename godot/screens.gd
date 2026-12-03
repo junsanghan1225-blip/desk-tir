@@ -444,7 +444,7 @@ class Product extends Mode:
 	const BTN_ADD := [840, 150, 1080, 196]
 	const BTN_CLOSE := [1030, 560, 1090, 600]
 	const BTN_SELL := [640, 210, 820, 246]
-	const TYPE_NAMES := {"CASE": "케이스", "MB": "메인보드", "CPU": "CPU", "COOLER": "쿨러", "SSD": "SSD", "GPU": "그래픽카드", "RAM": "RAM", "PSU": "파워", "FAN": "케이스 팬", "BRACE": "지지대"}
+	const TYPE_NAMES := {"CASE": "케이스", "MB": "메인보드", "CPU": "CPU", "COOLER": "쿨러", "SSD": "SSD", "GPU": "그래픽카드", "RAM": "RAM", "PSU": "파워", "FAN": "케이스 팬", "BRACE": "지지대", "LCD": "미니 LCD"}
 	const PORT_NAMES := {"HDMI": "HDMI 케이블", "DP": "DP 케이블", "USB": "USB 케이블", "AUDIO": "오디오 케이블"}
 	var id := ""
 	var qty := 1
@@ -472,6 +472,7 @@ class Product extends Mode:
 			"COOLER": rows = ["%dW까지 식힘 · 소음 +%ddB" % [p["tdp"], p["noise"]] + (" (팬 없음)" if p["noise"] == 0 else ""), "높이 %dmm (케이스 한계 확인)" % p["height"]]
 			"SSD": rows = ["용량 %s · 읽기 %dMB/s" % [p["capacity"], p.get("read", 3500)], "느린 SSD는 부팅 · 빌드가 느려요" if p.get("read", 3500) < 1000 else "M.2 슬롯에 장착 · 없으면 부팅 불가"]
 			"GPU": rows = ["1080p %dfps · VRAM %dGB" % [p["fps"], p["vram"]], "전력 %dW · 길이 %dmm · DP %d개" % [p["watt"], p["length"], p["dp"]], "보조 전원선 %d개 · 방송 인코더 %s" % [p["pcie"], "있음" if p.get("enc", false) else "없음"]]
+			"LCD": rows = ["케이스 오른쪽 아래에 달고, 선을 보드 USB 단자에 꽂으면 켜져요", "누르면 그림 바꾸기: 고양이 · 밤하늘 · 게임 · 물결", "손님 취향과 맞는 그림이면 분위기 점수"]
 			"BRACE": rows = ["그래픽카드 길이 %dmm 이상은 꼭 받쳐 주세요" % PCBuild.SAG_MM, "안 받치면 처져서 가끔 A/S 출장", "누르고 있으면 올라감 → 카드 밑에 닿을 때 떼기"]
 			"FAN": rows = ["120mm · 소음 +%ddB" % p["noise"], "빈 자리(앞 · 위 · 뒤)에 달고 눌러서 바람 방향 뒤집기", "앞은 밖 → 안(흡기), 위 · 뒤는 안 → 밖(배기)이 시원해요"]
 			"RAM": rows = ["%dGB · %dMHz" % [p["gb"], p.get("mhz", 3200)], "같은 RAM 2장이면 듀얼 채널 · 섞으면 느린 쪽 속도"]

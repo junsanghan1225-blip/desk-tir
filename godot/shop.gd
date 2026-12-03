@@ -3,7 +3,7 @@ extends Mode
 ## 폰 기준: 글씨 22px 이상, 누르는 곳 높이 54px 이상.
 
 const CATS := [["parts", "PC 부품"], ["screen", "화면"], ["input", "키보드"], ["light", "조명"], ["audio", "오디오"], ["decor", "소품"], ["wall", "벽"]]
-const PART_TYPES := [["CASE", "케이스"], ["MB", "보드"], ["CPU", "CPU"], ["COOLER", "쿨러"], ["SSD", "SSD"], ["GPU", "그래픽"], ["RAM", "RAM"], ["PSU", "파워"], ["FAN", "팬"], ["BRACE", "지지대"]]
+const PART_TYPES := [["CASE", "케이스"], ["MB", "보드"], ["CPU", "CPU"], ["COOLER", "쿨러"], ["SSD", "SSD"], ["GPU", "그래픽"], ["RAM", "RAM"], ["PSU", "파워"], ["FAN", "팬"], ["BRACE", "지지대"], ["LCD", "LCD"]]
 const PER := 6
 const CART := [956, 76, 1276, 632]
 const BTN_PAY := [968, 6, 1264, 70]
@@ -72,7 +72,7 @@ func cat_rect(i: int) -> Array:
 
 
 func sub_rect(i: int) -> Array:
-	return [12 + i * 94, 516, 100 + i * 94, 566]
+	return [12 + i * 85, 516, 92 + i * 85, 566]
 
 
 func cart_row(i: int) -> Array:
@@ -160,6 +160,7 @@ func short_spec(id: String) -> String:
 		"GPU": return "%dfps · %dGB" % [p["fps"], p["vram"]]
 		"RAM": return "%dGB %dMHz" % [p["gb"], p.get("mhz", 3200)]
 		"SSD": return "%s · %dMB/s" % [p["capacity"], p.get("read", 3500)]
+		"LCD": return "온도 · 그림 화면"
 		"BRACE": return "%dmm 넘는 카드용" % PCBuild.SAG_MM
 		"FAN": return "120mm · 소음 +%d" % p["noise"]
 	return "%dW · %s" % [p["capacity"], p.get("grade", "인증 없음")]

@@ -2,8 +2,8 @@ extends Mode
 ## PC 조립 (케이스 옆판을 연 시점): 재고에서 부품을 끌어 제자리에 꽂고, 전원선을 끌어 소켓에 꽂는다.
 ## 끄는 동안 갈 자리가 하늘색(가능) / 분홍(불가 + 이유). 두 번 누르기(우클릭) = 빼기.
 
-const ORDER := ["CASE", "MB", "CPU", "COOLER", "RAM", "SSD", "GPU", "PSU", "FAN", "BRACE"]
-const TYPE_NAMES := {"CASE": "케이스", "MB": "메인보드", "CPU": "CPU", "COOLER": "쿨러", "RAM": "RAM", "SSD": "M.2 SSD", "GPU": "그래픽카드", "PSU": "파워", "FAN": "케이스 팬", "BRACE": "지지대"}
+const ORDER := ["CASE", "MB", "CPU", "COOLER", "RAM", "SSD", "GPU", "PSU", "FAN", "BRACE", "LCD"]
+const TYPE_NAMES := {"CASE": "케이스", "MB": "메인보드", "CPU": "CPU", "COOLER": "쿨러", "RAM": "RAM", "SSD": "M.2 SSD", "GPU": "그래픽카드", "PSU": "파워", "FAN": "케이스 팬", "BRACE": "지지대", "LCD": "미니 LCD"}
 const CABLE_NAMES := {"24pin": "메인 24핀", "cpu8": "CPU 8핀", "pcie0": "GPU 8핀 #1", "pcie1": "GPU 8핀 #2", "front": "전원 버튼선"}
 const PSU_CABLES := ["24pin", "cpu8", "pcie0", "pcie1"]
 const FRONT_SRC := [820, 84, 890, 112]   # 케이스 앞면 버튼에서 나오는 선
@@ -22,7 +22,7 @@ const BTN_PREV := [14, 70, 64, 100]
 const BTN_NEXT := [206, 70, 256, 100]
 const PASTE_ROW := [10, 570, 260, 600]   # 서멀 구리스: 항상 있는 도구
 const BTN_DRIVER := [10, 6, 260, 62]    # 도구: 드라이버(나사 조이기 · 풀기)
-const MARGIN := {"CASE": 0, "MB": 0, "CPU": 20, "COOLER": 10, "SSD": 16, "GPU": 16, "PSU": 16, "BRACE": 24}
+const MARGIN := {"CASE": 0, "MB": 0, "CPU": 20, "COOLER": 10, "SSD": 16, "GPU": 16, "PSU": 16, "BRACE": 24, "LCD": 16}
 
 var held: Array = []   # ["part", id] | ["cable", 이름] | ["out", …]
 var toast := ""
@@ -118,6 +118,7 @@ func zone(t: String) -> Array:
 		"SSD": return ssd_rect()
 		"GPU": return gpu_rect()
 		"BRACE": return brace_rect()
+		"LCD": return LCD_RECT
 	return PSU_BAY
 
 
@@ -226,7 +227,7 @@ func placed_at(x: float, y: float) -> Array:
 	for i in PCBuild.FAN_SLOTS.size():
 		if pc.has("FAN%d" % i) and inside(x, y, grow(fan_slot(i), 6)):
 			return ["FAN%d" % i, -1]
-	for slot in ["BRACE", "COOLER", "CPU", "SSD", "GPU", "PSU", "MB", "CASE"]:
+	for slot in ["LCD", "BRACE", "COOLER", "CPU", "SSD", "GPU", "PSU", "MB", "CASE"]:
 		if pc.has(slot) and inside(x, y, zone(slot)):
 			return [slot, -1]
 	return []
@@ -349,6 +350,9 @@ func down(x: float, y: float, right: bool) -> void:
 				use_tool(x, y)
 				tool = ""
 				return
+	if tool == "" and pc.has("LCD") and not pc.lcd_on and Vector2(x, y).distance_to(lcd_end()) < 24:   # 미니 LCD 선 끝을 잡아 보드 USB 단자로
+		held = ["lcd_cable"]
+		return
 	var hit := placed_at(x, y)
 	var grab := cable_at(Vector2(x, y))
 	if tool == "" and not grab.is_empty() and (hit.is_empty() or hit[0] in ["MB", "CASE"]):   # 선 정리: 선 아무 데나 잡아 끌면 그 자리가 꺾임 (부품 위에선 부품이 먼저)
@@ -446,6 +450,15 @@ func up(x: float, y: float) -> void:
 			toast = "깔끔해요 (남은 선 %d개)" % n
 			sfx("click")
 		return
+	if h[0] == "lcd_cable":
+		if inside(x, y, grow(usb_header(), 18)) and pc.has("MB"):
+			pc.lcd_on = true
+			toast = "딸깍! 미니 LCD가 켜졌어요 · 누르면 그림 바꾸기"
+			sfx("plug")
+			m.shake(2.0)
+		else:
+			toast = "LCD 선을 보드의 USB 단자(반짝이는 곳)까지 끌어요" if pc.has("MB") else "메인보드를 먼저 달아요"
+		return
 	if h[0] == "brace":
 		if x < INV_W:
 			take_out(["BRACE", -1])
@@ -462,6 +475,10 @@ func up(x: float, y: float) -> void:
 	if h[0] == "out":
 		if x < INV_W:
 			take_out([h[1], h[2]])
+		elif h[1] == "LCD" and inside(x, y, LCD_RECT):   # 눌렀다 떼면 그림 바꾸기
+			pc.lcd_pic = (pc.lcd_pic + 1) % PCBuild.LCD_PICS.size()
+			toast = "LCD 그림: %s" % ["고양이 (아늑)", "밤하늘 (집중)", "게임 (게이머)", "물결 (미니멀)"][pc.lcd_pic]
+			sfx("click")
 		elif h[1].begins_with("FAN") and inside(x, y, grow(fan_slot(int(h[1].right(1))), 6)):   # 팬을 눌렀다 떼면 바람 방향 뒤집기
 			pc.fan_in[h[1]] = not pc.fan_in.get(h[1], false)
 			toast = "%s 팬: %s" % [PCBuild.FAN_SLOTS[int(h[1].right(1))], "흡기 (밖 → 안)" if pc.fan_in[h[1]] else "배기 (안 → 밖)"]
@@ -747,6 +764,7 @@ func draw_inside() -> void:
 	draw_cables()
 	draw_gpu()
 	draw_cables(true)
+	draw_lcd()
 
 
 ## 그래픽카드는 보드 위로 튀어나와 있어서 전원선 · 버튼선보다 앞에 그린다 (선은 카드 뒤로 지나감)
@@ -764,6 +782,50 @@ func draw_gpu() -> void:
 ## 선 정리: 꽂았지만 아직 정리 안 한(또는 꼬인) 전원선 (버튼선은 가늘어서 제외)
 func messy() -> Array:
 	return Game.pc.cables.keys().filter(func(c): return c != "front" and (not Game.pc.ties.has(c) or Game.pc.snarl.has(c)))
+
+
+## 케이스 미니 LCD: 오른쪽 아래(앞 팬 자리 아래)에 달고, 선을 보드 USB 단자에
+const LCD_RECT := [806, 124, 894, 174]
+var lcd_t := 0       # 온도 · 그림 번갈아: 마지막으로 온도를 잰 시각
+var lcd_temp := ""
+
+
+func usb_header() -> Array:
+	var b := mb_rect()
+	return [b[2] - 110, b[1] + 80, b[2] - 74, b[1] + 96]
+
+
+func lcd_end() -> Vector2:   # 안 꽂힌 선 끝 (LCD 왼쪽에 늘어짐)
+	return Vector2(LCD_RECT[0] - 30, LCD_RECT[1] + 6)
+
+
+func draw_lcd() -> void:
+	var pc := Game.pc
+	if not pc.has("LCD"):
+		return
+	var r := LCD_RECT
+	box(grow(r, 3), Color8(24, 22, 30))
+	var to: Vector2 = center(usb_header()) if pc.lcd_on else m.mouse if held == ["lcd_cable"] else lcd_end()
+	polyline([Vector2(r[0], r[1] + 10), Vector2(r[0] - 12, r[1] + 10), to], Color8(70, 70, 84), 3)
+	if pc.has("MB") and not pc.lcd_on:
+		var hb := usb_header()
+		outline(grow(hb, 3), Color(GOLD, 0.5 + 0.5 * sin(Time.get_ticks_msec() / 200.0)), 2)
+		circle(lcd_end().x, lcd_end().y, 6, GOLD)
+	if not pc.lcd_on:
+		box(r, Color8(10, 10, 14))
+		return
+	var now := Time.get_ticks_msec()
+	if (now / 2500) % 2 == 1:   # 2.5초마다 온도 ↔ 그림
+		if now - lcd_t > 2500:
+			lcd_t = now
+			var bn := Bench.run(Bench.parts_of(pc), {"kind": "office"})
+			lcd_temp = "CPU %s°\nGPU %s°" % [bn.get("cpu_temp", "--"), bn.get("gpu_temp", "--")]
+		box(r, Color8(12, 16, 30))
+		var ls := lcd_temp.split("\n")
+		for i in ls.size():
+			text(r[0] + 8, r[3] - 18 - i * 20, ls[i], 15, CYAN)
+	else:
+		put("lcd_" + PCBuild.LCD_PICS[pc.lcd_pic], r)
 
 
 ## 그래픽카드 지지대: 카드 끝 쪽 아래, 케이스 바닥(파워 덮개)에서 올라오는 기둥

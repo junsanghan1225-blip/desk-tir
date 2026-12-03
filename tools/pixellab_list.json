@@ -1667,5 +1667,37 @@
   "top": true,
   "color": "lamp_warm",
   "prompt": "articulated black metal desk lamp seen straight down from directly above, bird's eye view: a heavy round black base at the bottom, thin dark arm segments reaching up, a round cone shade seen from above as a circle with a warm yellow rim, compact, the same object only, no table, no logo, clean pixel art"
+ },
+ {
+  "id": "lcd_cozy",
+  "prompt": "a sleepy orange cat curled up on a warm knitted blanket, soft warm cozy colors, cute",
+  "vt": "flat 2D picture shown on a tiny PC monitor screen, front view, fills the whole screen",
+  "full": true,
+  "w": 128,
+  "h": 72
+ },
+ {
+  "id": "lcd_focus",
+  "prompt": "a crescent moon and small stars over a calm deep blue night sky, peaceful",
+  "vt": "flat 2D picture shown on a tiny PC monitor screen, front view, fills the whole screen",
+  "full": true,
+  "w": 128,
+  "h": 72
+ },
+ {
+  "id": "lcd_gamer",
+  "prompt": "a glowing neon game controller with lightning bolts, magenta and cyan on black",
+  "vt": "flat 2D picture shown on a tiny PC monitor screen, front view, fills the whole screen",
+  "full": true,
+  "w": 128,
+  "h": 72
+ },
+ {
+  "id": "lcd_minimal",
+  "prompt": "simple abstract smooth waves, pastel white and light gray, clean minimal",
+  "vt": "flat 2D picture shown on a tiny PC monitor screen, front view, fills the whole screen",
+  "full": true,
+  "w": 128,
+  "h": 72
  }
 ]

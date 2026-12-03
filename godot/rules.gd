@@ -431,6 +431,8 @@ static func score(req: Dictionary, placed: Array, pc: PCBuild, cables: Array) ->
 		objects.append(pc.spec("CASE")["tags"])
 	for k in pc.fans():   # RGB · 저소음 팬도 분위기에 들어감
 		objects.append(DB.PARTS[pc.parts[k]]["tags"])
+	if pc.has("LCD") and pc.lcd_on:   # 미니 LCD는 고른 그림의 분위기
+		objects.append([PCBuild.LCD_PICS[pc.lcd_pic]])
 	var theme_s := 0.0
 	if not objects.is_empty():
 		theme_s = 25.0 * objects.filter(func(t): return _hits(t, req["theme"])).size() / objects.size()
