@@ -823,5 +823,28 @@ func run() -> void:
 	Game.pc.parts["GPU"] = "gpu6"               # 450W 카드 + 400W 파워 → 과부하 막대
 	check(Game.pc.overloaded(), "과부하 %d/%d" % [Game.pc.watt(), Game.pc.capacity()])
 	await shot("8w_power_over")
+	Game.day = 1                               # 첫 손님(본체만): '켜졌다!' 뒤 BIOS · 번인 없이 바로 손님 앞으로
+	Game.order_index = 0
+	Game.reset_order()
+	main.go("request")
+	intake()
+	accept()
+	on("shop")
+	PCBuild.WOBBLE = 0.0
+	Game.pc = PCBuild.full({"case": "case1", "mb": "mb1", "cpu": "cpu1", "gpu": "", "ram": ["ram1"]})
+	Game.pc.bios_done = false                  # 새 CPU: 원래는 BIOS 차례
+	main.go("build")
+	var fb = main.modes["build"]
+	tap(fb.BTN_POST)
+	check(fb.post[0] == 4, "첫 손님 PC 켜짐: %s" % [fb.post])
+	tap([0, 0, 1, 1])
+	tap([0, 0, 1, 1])
+	check(main.top() != main.modes["bios"], "첫 손님은 BIOS 없음")
+	main.go("build")
+	tap(fb.BTN_DIAG)
+	for i in 10:
+		await process_frame
+	check(main.top() == main.modes["handover"], "첫 손님은 번인 없이 바로 손님 앞으로")
+	await shot("3h_first_customer_handover")
 	print("godot smoke ok  (가게 돈 %d만)" % money)
 	quit()
