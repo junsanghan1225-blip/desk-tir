@@ -542,6 +542,20 @@ func run() -> void:
 		drag(dk.row_rect(dk.rows().find(d[0])), [d[1], d[2], d[1], d[2]])
 	check(Game.placed.size() == 4, "내 책상 배치 %s" % dk.toast)
 	await shot("13b_my_desk")
+	main.push("arcade")                        # 내 PC 미니게임: 바탕화면 아이콘 → 벽돌깨기
+	var ar = main.modes["arcade"]
+	tap(ar.icon_rect(0))
+	check(ar.app == "brick" and ar.stuck, "벽돌깨기 실행")
+	tap(ar.SCR)                                # 발사
+	ar.vel = Vector2(0, ar.SPEED)
+	for i in 120:
+		ar.brick_step(1.0 / 30)
+	check(ar.score > 0, "벽돌 깨짐 %d" % ar.score)
+	await shot("14_arcade_brick")
+	tap(ar.BTN_X)
+	check(ar.app == "", "바탕화면으로")
+	tap(ar.BTN_X)
+	check(main.top() == dk, "미니게임 닫기")
 	tap(dk.BTN_DONE)
 	on("storage")
 	check(not Game.mine and Game.my_desk["placed"].size() == 4 and Game.placed.is_empty(), "내 책상 저장하고 창고로")

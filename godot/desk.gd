@@ -355,6 +355,10 @@ func up(x: float, y: float) -> void:
 		if arm != null:   # 모니터 암 · 나사 덜 조인 모니터 → VESA 나사 다시 조이기
 			open_vesa(arm)
 			return
+		if Game.mine and Game.power and SCREEN.has(mv["id"]) and dp_linked(mv) and Time.get_ticks_msec() - Game.power_t > 1600:   # 켜진 내 PC 화면 → 미니게임 바탕화면
+			sfx("click")
+			m.push("arcade")
+			return
 		selected = null if is_same(selected, mv) else mv
 		poke(mv)
 		return
