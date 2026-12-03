@@ -554,6 +554,27 @@ func run() -> void:
 	await shot("14_arcade_brick")
 	tap(ar.BTN_X)
 	check(ar.app == "", "바탕화면으로")
+	tap(ar.icon_rect(1))                       # 뱀 게임: 눌러 출발 → 위로 스와이프 → 먹이 먹기
+	check(ar.app == "snake", "뱀 게임 실행")
+	tap(ar.SCR)
+	check(ar.alive, "뱀 출발")
+	ar.food = ar.body[0] + Vector2i(0, 2)
+	drag([600, 300, 600, 300], [600, 400, 600, 400])
+	for i in 60:
+		ar.snake_step(1.0 / 30)
+	check(ar.score == 10 and ar.body.size() == 4, "뱀 먹이 %d %d" % [ar.score, ar.body.size()])
+	ar.body = [Vector2i(14, 8), Vector2i(13, 8), Vector2i(12, 8), Vector2i(12, 7), Vector2i(12, 6), Vector2i(11, 6)]   # 캡처용: 가운데서 움직이는 뱀
+	ar.prev = ar.body.duplicate()
+	ar.dir = Vector2i.RIGHT
+	ar.want = ar.dir
+	ar.food = Vector2i(24, 8)
+	ar.alive = true
+	ar.move_t = 0.0
+	await shot("14b_arcade_snake")
+	for i in 600:
+		ar.snake_step(1.0 / 30)
+	check(not ar.alive and ar.move_t < 0, "벽에 닿으면 게임 오버")
+	tap(ar.BTN_X)
 	tap(ar.BTN_X)
 	check(main.top() == dk, "미니게임 닫기")
 	tap(dk.BTN_DONE)
