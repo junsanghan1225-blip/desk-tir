@@ -230,6 +230,9 @@ func down(x: float, y: float, right: bool) -> void:
 	if back:
 		back_down(x, y)
 		return
+	if zoom != null:
+		zoom_down(x, y)
+		return
 	if inside(x, y, BTN_PREV) or inside(x, y, BTN_NEXT):
 		var last: int = max(0, (all_ids().size() - 1) / PER)
 		page = max(0, page - 1) if inside(x, y, BTN_PREV) else min(last, page + 1)
@@ -333,6 +336,9 @@ func up(x: float, y: float) -> void:
 	if back:
 		back_up(x, y)
 		return
+	if zoom != null:
+		zoom_up()
+		return
 	if held == "":
 		return
 	var id := held
@@ -341,16 +347,6 @@ func up(x: float, y: float) -> void:
 	held = ""
 	moving = null
 	if mv != null and abs(x - origin.x) + abs(y - origin.y) < 6:   # 움직이지 않은 누름 = 선택
-		if mv.get("paired", true) == false:   # 동글 꽂은 무선 기기: 밑면 페어링 버튼 3초 꾹
-			if Time.get_ticks_msec() - press_t >= PAIR_MS:
-				mv["paired"] = true
-				toast = "삐빅! %s 연결 완료" % DB.ITEMS[mv["id"]]["name"]
-				sfx("plug")
-				m.shake(2.0)
-			else:
-				toast = "불이 파랗게 될 때까지 꾹 (3초)"
-				sfx("click")
-			return
 		var arm = mv if Rules.mount_of(mv["id"]) == "arm" else arm_of(mv) if armed(mv) and Rules.vesa_loose(arm_of(mv)) > 0 else null
 		if arm != null:   # 모니터 암 · 나사 덜 조인 모니터 → VESA 나사 다시 조이기
 			open_vesa(arm)
@@ -528,7 +524,8 @@ func draw_front() -> void:
 			if tilt > 0:
 				var pv := arm_target(p)
 				pv.y = H - pv.y
-				m.draw_set_transform(pv - pv.rotated(tilt), tilt)
+				var z := zoom_xf()
+				m.draw_set_transform(z[0] + (pv - pv.rotated(tilt)) * z[1], tilt, Vector2(z[1], z[1]))
 			if armed(p):   # 암에 달린 모니터는 받침대를 떼어 냄
 				draw_without_stand(p)
 			else:
@@ -537,10 +534,122 @@ func draw_front() -> void:
 			if SCREEN.has(p["id"]):
 				draw_screen(p)   # 앞에 놓인 소품이 화면을 가리도록 모니터 바로 다음에
 			if tilt > 0:
-				m.draw_set_transform(Vector2.ZERO)
+				m.draw_set_transform(zoom_xf()[0], 0, Vector2(zoom_xf()[1], zoom_xf()[1]))
 	for p in Game.placed:   # 페어링 불은 꾹 누르는 동안에도 보이게 맨 위에
 		draw_pair(p, Rules.rect_of(p))
 	draw_pc()
+
+
+## 꾹 눌러 확대: 책상 그 자리로 카메라가 다가감 → 확대한 진짜 물건 위에서 손조작 ----------
+const HOLD_MS := 500
+const BTN_ZOOM_OUT := [1060, 14, 1270, 70]
+var zoom = null      # 확대 중인 물건
+var zoom_k := 1.0
+var zoom_c := Vector2.ZERO   # 확대 중심 (게임 좌표)
+var pair_down := false
+
+
+func open_zoom(p: Dictionary) -> void:
+	held = ""
+	moving = null
+	selected = null
+	var r := Rules.rect_of(p)
+	if Rules.mount_of(p["id"]) == "arm" or armed(p):   # 모니터 암: 모니터 뒷면 나사
+		open_vesa(p if Rules.mount_of(p["id"]) == "arm" else arm_of(p))
+		return
+	zoom = p
+	zoom_k = clampf(minf(520.0 / maxf(1.0, r[2] - r[0]), 380.0 / maxf(1.0, r[3] - r[1])), 2.0, 6.0)
+	zoom_c = center(r)
+	sfx("click")
+	toast = ""
+
+
+## [화면 이동, 배율]: 게임 점 zoom_c가 화면 (640, 360)에 오게
+func zoom_xf() -> Array:
+	if zoom == null:
+		return [Vector2.ZERO, 1.0]
+	var cs := Vector2(zoom_c.x, H - zoom_c.y)
+	return [Vector2(640, 360) - cs * zoom_k, zoom_k]
+
+
+## 확대 화면에서 누른 곳 → 책상 위 실제 점 (게임 좌표)
+func zoom_world(x: float, y: float) -> Vector2:
+	var z := zoom_xf()
+	var w: Vector2 = (Vector2(x, H - y) - z[0]) / z[1]
+	return Vector2(w.x, H - w.y)
+
+
+## 무선 기기 페어링 버튼 자리 (그림 안 비율: 마우스는 패드가 아니라 마우스 몸통 아래쪽)
+const PAIR_AT := {"mouse_gaming": Vector2(0.5, 0.36)}
+
+
+func pair_button(p: Dictionary) -> Vector2:
+	var r := Rules.rect_of(p)
+	var f: Vector2 = PAIR_AT.get(p["id"], Vector2(0.5, 0.5))
+	return Vector2(r[0] + (r[2] - r[0]) * f.x, r[1] + (r[3] - r[1]) * f.y)
+
+
+func zoom_down(x: float, y: float) -> void:
+	if inside(x, y, BTN_ZOOM_OUT):
+		zoom = null
+		sfx("click")
+		return
+	if DB.ITEMS[zoom["id"]].get("dongle", false) and zoom_world(x, y).distance_to(pair_button(zoom)) * zoom_k < 40:
+		press_t = Time.get_ticks_msec()
+		pair_down = true
+
+
+func zoom_up() -> void:
+	if not pair_down:
+		return
+	pair_down = false
+	var p: Dictionary = zoom
+	if cable_of(p) == null:
+		toast = "동글부터 PC 뒷면 USB에 꽂아요 (PC를 눌러 뒷면)"
+		sfx("error")
+	elif Time.get_ticks_msec() - press_t >= PAIR_MS:
+		p["paired"] = true
+		toast = "삐빅! %s 연결 완료" % DB.ITEMS[p["id"]]["name"]
+		sfx("plug")
+		m.shake(2.0)
+	else:
+		toast = "불이 파랗게 될 때까지 꾹 (3초)"
+		sfx("click")
+
+
+func draw_zoom() -> void:
+	var z := zoom_xf()
+	m.draw_set_transform(z[0], 0, Vector2(z[1], z[1]))
+	draw_front()
+	var p: Dictionary = zoom
+	if DB.ITEMS[p["id"]].get("dongle", false):   # 밑면 페어링 버튼 + 불
+		var b := pair_button(p)
+		var s := 1.0 / zoom_k
+		circle(b.x, b.y, 9 * s, Color8(30, 30, 40))
+		circle(b.x, b.y, 6 * s, Color8(200, 200, 214))
+		var t := Time.get_ticks_msec()
+		var led := b + Vector2(-18 * s, 0)
+		if p.get("paired", true) == true and cable_of(p) != null:
+			circle(led.x, led.y, 4 * s, Color8(120, 255, 160))
+		elif pair_down:
+			if t / 120 % 2:
+				circle(led.x, led.y, 4 * s, CYAN)
+		elif t / 500 % 2:
+			circle(led.x, led.y, 4 * s, Color8(255, 80, 80))
+	m.draw_set_transform(Vector2.ZERO)
+	if pair_down:   # 진행 고리는 화면 크기로
+		var b := pair_button(p)
+		var sp: Vector2 = z[0] + Vector2(b.x, H - b.y) * z[1]
+		var f := minf(1.0, (Time.get_ticks_msec() - press_t) / float(PAIR_MS))
+		m.draw_arc(sp, 30, -PI / 2, -PI / 2 + f * TAU, 32, CYAN if f >= 1.0 else GOLD, 5)
+	box([0, 0, 1280, 84], Color(0.05, 0.04, 0.1, 0.85))
+	var nm: String = DB.ITEMS[p["id"]]["name"]
+	var hint := ""
+	if DB.ITEMS[p["id"]].get("dongle", false):
+		hint = "밑면 버튼을 불이 파래질 때까지 3초 꾹" if p.get("paired", true) == false or cable_of(p) == null else "연결됨"
+	text(20, 58, nm, 26, PINK)
+	text(20, 24, toast if toast != "" else hint, 22, INK)
+	button(BTN_ZOOM_OUT, "◀ 돌아가기", VIOLET)
 
 
 ## 무선 기기 페어링 ----------
@@ -548,19 +657,12 @@ const PAIR_MS := 3000
 var press_t := 0
 
 
-## 동글은 꽂았는데 아직 페어링 안 한 기기 위에 깜빡이는 불 (꾹 누르는 중엔 파랗게 빨리 + 진행 고리)
+## 동글은 꽂았는데 아직 페어링 안 한 기기 위에 깜빡이는 빨간 불
 func draw_pair(p: Dictionary, r: Array) -> void:
-	if p.get("paired", true) != false or top_view:
+	if p.get("paired", true) != false or top_view or zoom != null:
 		return
-	var c := Vector2(r[2] - 6, r[3] + 10)
-	var t := Time.get_ticks_msec()
-	if is_same(moving, p) and m.held_down:
-		var f := minf(1.0, (t - press_t) / float(PAIR_MS))
-		if t / 120 % 2:
-			circle(c.x, c.y, 6, CYAN)
-		m.draw_arc(Vector2(c.x, H - c.y), 12, -PI / 2, -PI / 2 + f * TAU, 32, CYAN if f >= 1.0 else GOLD, 3)
-	elif t / 500 % 2:
-		circle(c.x, c.y, 6, Color8(255, 80, 80))
+	if Time.get_ticks_msec() / 500 % 2:   # 꾹 눌러 확대 → 밑면 버튼 꾹
+		circle(r[2] - 6, r[3] + 10, 6, Color8(255, 80, 80))
 
 
 ## 모니터 암 ----------
@@ -836,6 +938,12 @@ func draw() -> void:
 	if back and not capturing:
 		draw_back()
 		return
+	if zoom != null and not capturing:
+		draw_zoom()
+		return
+	if moving != null and held != "" and m.held_down and not top_view and m.mouse.distance_to(origin) < 6 and Time.get_ticks_msec() - press_t > HOLD_MS:
+		open_zoom(moving)   # 꾹 = 그 물건으로 다가가 확대
+		return
 	draw_room()
 	if capturing:
 		return
@@ -1045,7 +1153,7 @@ func back_up(x: float, y: float) -> void:
 	toast = "딸깍! %s 연결" % DB.ITEMS[p["id"]]["name"]
 	if DB.ITEMS[p["id"]].get("dongle", false):   # 무선: 동글만 꽂아선 안 됨 → 책상에서 기기 버튼 꾹
 		p["paired"] = false
-		toast = "동글 꽂음 → 책상에서 %s을(를) 3초 꾹 눌러 연결" % DB.ITEMS[p["id"]]["name"]
+		toast = "동글 꽂음 → 책상에서 %s을(를) 꾹 눌러 확대 → 밑면 버튼 3초" % DB.ITEMS[p["id"]]["name"]
 	sfx("plug")
 	m.shake(2.0)
 

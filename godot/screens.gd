@@ -1961,7 +1961,7 @@ class Vesa extends Mode:
 	const BACK := [400, 150, 880, 570]   # 모니터 뒷면
 	const MID := Vector2(640, 360)
 	const TURNS := 3.0   # 나사 하나 = 세 바퀴
-	const BTN_CLOSE := [520, 84, 760, 136]
+	const BTN_CLOSE := [520, 26, 760, 78]
 	var arm: Dictionary = {}
 	var stand := [1.0, 1.0, 1.0, 1.0]   # 받침대 나사 (1 = 박힘)
 	var active := -1
@@ -2017,15 +2017,29 @@ class Vesa extends Mode:
 			spin(active, wrapf(a - last, -PI, PI))
 			last = a
 		dim()
-		panel([360, 60, 920, 680], true)
-		text(390, 640, "모니터 뒷면 (VESA)", 33, PINK)
-		text(390, 600, "받침대 나사를 시계 반대로 빙글빙글 풀기" if stand_on() else "암 판 나사를 시계 방향으로 빙글빙글 조이기", 22, INK)
-		box(BACK, Color8(40, 38, 52))
-		outline(BACK, Color8(90, 90, 110), 2)
+		text(390, 150, "모니터 뒷면 (VESA)", 33, PINK)
+		text(390, 108, "받침대 나사를 시계 반대로 빙글빙글 풀기" if stand_on() else "암 판 나사를 시계 방향으로 빙글빙글 조이기", 22, INK)
+		var host = arm.get("host")
+		if host != null:   # 실제 그 모니터를 뒤로 돌린 모습: 화면 부분만, 좌우 반전 + 어둡게
+			var t := DB.tex(DB.skin(m.modes["desk"].art(host)))
+			var f: Array = m.modes["desk"].SCREEN.get(host["id"], [0, 0, 1, 1, 1, 1])
+			var k: float = (f[3] + 8.0) / f[5]
+			var w := 600.0
+			var h := w * t.get_height() * k / t.get_width()
+			var r := [MID.x - w / 2, MID.y - h / 2, MID.x + w / 2, MID.y + h / 2]
+			m.draw_set_transform(Vector2(2 * MID.x, 0), 0, Vector2(-1, 1))
+			m.draw_texture_rect_region(t, _rect(r), Rect2(0, 0, t.get_width(), t.get_height() * k), Color(0.3, 0.29, 0.36))
+			m.draw_set_transform(Vector2.ZERO)
+			box(grow(r, -14), Color8(44, 42, 54))   # 뒷면은 화면 대신 무광 플라스틱
+			for q in 6:   # 통풍구
+				box([r[0] + 40, r[3] - 40 - q * 12, r[0] + 140, r[3] - 34 - q * 12], Color8(30, 28, 38))
+				box([r[2] - 140, r[3] - 40 - q * 12, r[2] - 40, r[3] - 34 - q * 12], Color8(30, 28, 38))
+		else:
+			box(BACK, Color8(40, 38, 52))
 		var plate := [MID.x - 120, MID.y - 120, MID.x + 120, MID.y + 120]
 		if stand_on():
 			box(plate, Color8(120, 120, 134))                              # 받침대 목
-			box([MID.x - 40, BACK[1], MID.x + 40, plate[1]], Color8(120, 120, 134))
+			box([MID.x - 40, 196, MID.x + 40, plate[1]], Color8(120, 120, 134))   # 받침대 목 (모니터 아래로)
 		else:
 			box(plate, Color8(70, 66, 96))                                 # 암 판
 			box([MID.x - 16, plate[3], MID.x + 16, BACK[3]], Color8(70, 66, 96))

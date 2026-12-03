@@ -457,17 +457,22 @@ func run() -> void:
 	check(not desk.back)
 	var ms: Dictionary = Game.placed.filter(func(p): return p["id"] == "mouse_gaming")[0]   # 무선 마우스: 동글 꽂은 뒤 마우스 버튼 3초 꾹
 	check(ms.get("paired", true) == false, "동글만 꽂으면 아직 페어링 안 됨")
-	tap(Rules.rect_of(ms))
+	desk.open_zoom(ms)                         # 꾹 = 확대 (실제 누름은 HOLD_MS 후 draw에서)
+	check(desk.zoom == ms, "꾹 눌러 확대")
+	var pb: Vector2 = desk.pair_button(ms)
+	var z: Array = desk.zoom_xf()
+	var ps: Vector2 = z[0] + Vector2(pb.x, 720 - pb.y) * z[1]
+	desk.down(ps.x, 720 - ps.y, false)
+	desk.up(ps.x, 720 - ps.y)
 	check(ms["paired"] == false and "꾹" in desk.toast, "짧게 누르면 안 됨: " + desk.toast)
-	var mc := Rules.rect_of(ms)
-	desk.down((mc[0] + mc[2]) / 2.0, (mc[1] + mc[3]) / 2.0, false)
+	desk.down(ps.x, 720 - ps.y, false)
 	desk.press_t -= 2000
-	main.held_down = true
 	await shot("7e2_pairing")
 	desk.press_t -= 1000
-	main.held_down = false
-	desk.up((mc[0] + mc[2]) / 2.0, (mc[1] + mc[3]) / 2.0)
+	desk.up(ps.x, 720 - ps.y)
 	check(ms["paired"] == true, "3초 꾹 → 페어링: " + desk.toast)
+	tap(desk.BTN_ZOOM_OUT)
+	check(desk.zoom == null, "확대에서 돌아가기")
 	tap(desk.BTN_POWER)
 	check(Game.power and desk.dp_linked(Game.placed[0]), "전원: " + desk.toast)
 	Game.power_t -= 1000
