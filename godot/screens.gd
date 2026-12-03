@@ -725,7 +725,7 @@ class Pause extends Mode:
 				if end >= MEMO[1] + 10:
 					break
 			dry = false
-			panel([MEMO[0], maxf(MEMO[1], end - 28), MEMO[2], MEMO[3]], true)
+			panel([MEMO[0], maxf(MEMO[1], end - 40), MEMO[2], MEMO[3]], true)   # 마지막 줄 아래 여백
 			text(MEMO[0] + 30, MEMO[3] - 38, clip(req["customer"], MEMO[2] - MEMO[0] - 60, 30), 30, PINK)
 			memo(req)
 		frame("ui_panel", BAR_R)   # 하단 가로 바
