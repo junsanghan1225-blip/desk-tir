@@ -1681,12 +1681,15 @@ class Ending extends Mode:
 		box([0, 0, 1280, H], BG)
 		var ok := Game.goal_met()
 		text(80, 660, "가게를 지켰어요!" if ok else "가게 문을 닫았어요…", 44, GREEN if ok else PINK)
-		text(80, 610, ("임대료를 내고도 %d만 원이 남았어요. 의뢰소는 내일도 문을 열어요." % (Game.money - Game.goal())) if ok else ("%d만 원이 모자랐어요. 건물주가 열쇠를 가져갔어요." % (Game.goal() - Game.money)), 22, INK)
+		text(80, 610, (("건물주가 서재 책상을 보고 웃었어요. 임대료를 내고도 %d만 원이 남았어요." if Game.history.get("건물주", 0) == 3 else "임대료를 내고도 %d만 원이 남았어요. 의뢰소는 내일도 문을 열어요.") % (Game.money - Game.goal())) if ok else ("%d만 원이 모자랐어요. 건물주가 열쇠를 가져갔어요." % (Game.goal() - Game.money)), 22, INK)
 		text(80, 560, "그 뒤 손님들은…", 22, GOLD)
 		var names := Game.history.keys()
 		var shown := mini(names.size(), int((Time.get_ticks_msec() - t0) / 400.0))   # 한 줄씩 떠오름
+		var lift := maxi(0, shown - 11) * 40   # 손님이 많으면 위로 밀려 올라감 (11줄까지 보임)
 		for i in shown:
-			var y := 510 - i * 40
+			var y := 510 - i * 40 + lift
+			if y > 510:
+				continue
 			var good: bool = Game.history[names[i]] >= 2
 			text(80, y, names[i], 22, CYAN if good else QUIET)
 			text(380, y, Game.epilogue(names[i]), 22, INK if good else DIM)

@@ -266,6 +266,17 @@ func _initialize() -> void:
 			b.plug("front")
 			b.plug("cpu8"),
 		"세무사 사무실 실장님": func(b: PCBuild): b.faults.erase("cmos_battery")}
+	var fix_any := func(b: PCBuild):   # 반쯤 빠진 건 꾹 · 빠진 선은 꽂고 · 굳은 구리스는 쿨러 떼고 다시 바름 · 나머지는 고친 셈
+		b.wobbly = ""
+		if b.faults.has("paste_dry"):
+			var cool: String = b.parts["COOLER"]
+			b.remove("COOLER")
+			b.apply_paste()
+			b.place(cool)
+			b.screws["COOLER"].fill(true)
+		for c in b.cable_targets():
+			b.plug(c)
+		b.faults.clear()
 	var hidden_seen := 0
 	for i in DB.REQUESTS.size():
 		var q: Dictionary = DB.REQUESTS[i]
@@ -275,7 +286,7 @@ func _initialize() -> void:
 		Game.order_index = Game.todays_requests().find(q)
 		Game.reset_order()
 		ok(Game.spent() == 0 and Rules.score(q, [], Game.pc, [])["stars"] == 0 and Game.difficulty(q) >= 1, "수리 전엔 증상: " + q["customer"])
-		fixes[q["customer"]].call(Game.pc)
+		fixes.get(q["customer"] if q["day"] <= 5 else "", fix_any).call(Game.pc)   # 6일차부터는 고장 종류대로 고침
 		var rs := Rules.score(q, [], Game.pc, [])
 		ok(rs["stars"] == 3 and Game.spent() <= q["budget"], "수리 후 %s %s 비용 %d" % [q["customer"], rs, Game.spent()])
 		if Game.hidden != "" and Game.pc.faults.has(Game.hidden):   # 숨은 고장: 놓치면 -1, 고치고 손님이 받아 주면 +수리비
@@ -285,7 +296,7 @@ func _initialize() -> void:
 			ok(Game.hidden_bill()[1] == Game.HIDDEN_POOL[Game.hidden], "숨은 고장 추가 수리비")
 			hidden_seen += 1
 	ok(hidden_seen >= 1, "숨은 고장이 나오는 수리 의뢰가 하나 이상")
-	var old: Dictionary = Game.pc.remove("RAM", 0)[0]   # 손님 헌 RAM은 상태째로 나옴 → 중고 창고에 남아 다음에 씀
+	var old: Dictionary = Game.pc.remove("RAM", Game.pc.ram.map(func(r): return r != "").find(true))[0]   # 손님 헌 RAM은 상태째로 나옴 → 중고 창고에 남아 다음에 씀
 	ok(old["id"] in ["ram1", "ram2"] and old["paid"] == 0 and old["cond"] < 100, "손님 헌 부품 %s" % [old])
 
 	# --- 중고 · 노후화 ---
