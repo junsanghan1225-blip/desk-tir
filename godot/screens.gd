@@ -2061,7 +2061,7 @@ class FPanel extends Mode:
 	## 틀려도 꽂힘 → 전원 안 켜짐 · LED 안 들어옴으로 나타남. LED 선은 눌러서 +/- 뒤집기
 	const SLOTS := [[440, 450, 560, 486], [580, 450, 700, 486], [440, 394, 560, 430], [580, 394, 700, 430]]
 	const SILK := ["PLED+  -", "PWR SW", "HDD+  -", "RESET"]
-	const BTN_DONE := [520, 84, 760, 136]
+	const BTN_DONE := [920, 84, 1160, 136]   # 늘어진 선 끝(왼쪽)과 안 겹치게 오른쪽
 	var flip := {}        # 아직 안 꽂은 LED 선의 +/- 방향
 	var grab := ""
 	var g0 := Vector2.ZERO
