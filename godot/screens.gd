@@ -5,6 +5,8 @@ class Title extends Mode:
 	const BTN_CONTINUE := [124, 300, 524, 352]
 	const BTN_NEW := [124, 230, 524, 282]
 	const BTN_ALBUM := [544, 300, 704, 352]
+	const BTN_PRIVACY := [124, 40, 424, 88]
+	const PRIVACY_URL := "https://junsanghan1225-blip.github.io/desk-tir/privacy"   # docs/privacy.md (GitHub Pages)
 	var saved := {}
 	var message := ""
 
@@ -15,6 +17,8 @@ class Title extends Mode:
 		if inside(x, y, BTN_ALBUM):
 			sfx("click")
 			m.push("album")
+		elif inside(x, y, BTN_PRIVACY):
+			OS.shell_open(PRIVACY_URL + ("-en" if I18n.lang == "en" else ""))
 		elif not saved.is_empty() and inside(x, y, BTN_CONTINUE):
 			m.go(Game.load_save())
 		elif inside(x, y, BTN_CONTINUE if saved.is_empty() else BTN_NEW):
@@ -32,6 +36,7 @@ class Title extends Mode:
 			button(BTN_CONTINUE, "이어하기  ·  %d일차 · 가게 돈 %d만" % [saved["day"], saved["money"]], PINK)
 			button(BTN_NEW, "새 게임 (저장 기록이 지워져요)", VIOLET)
 		button(BTN_ALBUM, "앨범", CYAN)
+		button(BTN_PRIVACY, "개인정보처리방침", VIOLET)
 		box([BTN_ALBUM[2] + 14, BTN_ALBUM[1], BTN_ALBUM[2] + 34 + text_w("진행은 자동으로 저장돼요", 22), BTN_ALBUM[3]], Color(0.04, 0.02, 0.1, 0.6))   # 창밖 불빛 위에서도 읽히게 버튼과 같은 높이의 은은한 바탕
 		text(BTN_ALBUM[2] + 24, 324, "진행은 자동으로 저장돼요", 22, Color8(200, 192, 240))   # 버튼 줄 오른쪽 끝에 같은 높이로 (조명 빛 위는 글자가 안 읽혀서)
 		if message != "":
