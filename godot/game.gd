@@ -175,9 +175,11 @@ static func twist_text(req: Dictionary) -> String:
 static func lines(req = null) -> Array:
 	if req == null:
 		req = request()
-	if req.has("lines"):
-		return req["lines"]
-	return req["lines_good"] if history.get(req["customer"], 0) >= 2 else req["lines_bad"]
+	var ls: Array = req["lines"] if req.has("lines") else req["lines_good"] if history.get(req["customer"], 0) >= 2 else req["lines_bad"]
+	for a in DB.STORY.get("asides", []):   # 단골이 지나가듯 흘리는 삼촌 이야기 한 줄 (설명 화면 없이)
+		if a["day"] == req.get("day") and a["customer"] == req["customer"]:
+			return ls + [a["line"]]
+	return ls
 
 
 static func today() -> Dictionary:
