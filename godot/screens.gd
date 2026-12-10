@@ -1588,6 +1588,7 @@ class Peddler extends Mode:
 	const BTN_BUY := [380, 40, 620, 100]
 	const BTN_NO := [660, 40, 900, 100]
 	const BOX := Vector2(640, 360)
+	const FACE_W := [380.0, 170.0]   # 앞 · 뒤 폭, 옆 폭
 	var v := {}
 	var angle := 0.0   # 상자 돌린 각도 (도)
 	var grab_x := -1.0
@@ -1628,29 +1629,76 @@ class Peddler extends Mode:
 		dim()
 		put("face_kim_happy", [40, 500, 240, 700])
 		dialog("중고 장사 김사장", v["lines"], "", [260, 540, 1240, 700])
-		var k := angle / 90.0
-		var face := posmod(roundi(k), 4)
-		var w := absf(cos((k - roundi(k)) * PI)) * 190.0   # 옆으로 돌수록 좁아짐
-		var r := [BOX.x - w, BOX.y - 130, BOX.x + w, BOX.y + 130]
-		box(r, Color8(40, 44, 60) if face % 2 == 0 else Color8(30, 32, 44))
-		outline(r, Color8(120, 124, 150), 2)
-		if w > 140:
-			match face:
-				0:   # 앞: 큼직한 700W + 특가 스티커
-					text(BOX.x - 120, BOX.y - 20, "700W", 60, GOLD)
-					circle(BOX.x + 130, BOX.y + 90, 36, PINK)
-					text(BOX.x + 102, BOX.y + 80, "특가!", 22, INK)
-				2:   # 뒤: 라벨 (인증 마크 자리 비어 있음 · 작은 글씨 실정격)
-					text(BOX.x - 160, BOX.y + 80, "MEGA POWER  PX-700", 22, INK)
-					outline([BOX.x - 160, BOX.y - 40, BOX.x - 60, BOX.y + 40], DIM, 1)
-					text(BOX.x - 150, BOX.y - 6, "인증", 22, DIM)
-					text(BOX.x - 40, BOX.y + 10, "AC 220V", 22, QUIET)
-					text(BOX.x - 160, BOX.y - 100, "+12V 정격 35A (420W)", 22, QUIET)
-				_:   # 옆
-					text(BOX.x - 120, BOX.y - 10, "MEGA POWER", 33, QUIET)
+		var k := angle / 90.0   # 돌리는 중엔 두 면이 같이 보임 (앞면이 줄면 옆면이 늘어남)
+		var fa := posmod(floori(k), 4)
+		var fb := (fa + 1) % 4
+		var f := k - floorf(k)
+		var wa: float = FACE_W[fa % 2] * cos(f * PI / 2)
+		var wb: float = FACE_W[fb % 2] * sin(f * PI / 2)
+		var x0: float = BOX.x - (wa + wb) / 2
+		draw_ellipse(Vector2(BOX.x, BOX.y - 136), (wa + wb) / 2 + 30, 14, Color(0, 0, 0, 0.35))   # 바닥 그림자
+		poly([Vector2(x0, BOX.y + 130), Vector2(x0 + wa + wb, BOX.y + 130), Vector2(x0 + wa + wb - 16, BOX.y + 152), Vector2(x0 + 16, BOX.y + 152)], Color8(196, 160, 112))   # 윗면 (골판지)
+		draw_box([x0, BOX.y - 130, x0 + wa, BOX.y + 130], fa, wa > FACE_W[fa % 2] * 0.85)
+		draw_box([x0 + wa, BOX.y - 130, x0 + wa + wb, BOX.y + 130], fb, wb > FACE_W[fb % 2] * 0.85)
 		text_c([BOX.x - 300, BOX.y - 190, BOX.x + 300, BOX.y - 150], toast if toast != "" else "상자를 옆으로 밀어 돌려 보기", 22, PINK if toast != "" else QUIET)
 		button(BTN_BUY, "살게요 (%d만)" % v["price"], GOLD)
 		button(BTN_NO, "됐어요", CYAN)
+
+
+	## 싸구려 파워 상자 (코드 그림): 골판지 테두리 · 윗면 · 그림자, 면마다 앞(700W) · 옆(줄무늬) · 뒤(라벨)
+	func draw_box(r: Array, face: int, show: bool) -> void:
+		var x0: float = r[0]
+		var x1: float = r[2]
+		if x1 - x0 < 1:
+			return
+		var dark := Color8(26, 24, 30)
+		var red := Color8(206, 44, 52)
+		var cx: float = (x0 + x1) / 2
+		var gold := Color8(250, 204, 60)
+		match face:
+			0:
+				box(r, dark)
+				poly([Vector2(x0, r[1]), Vector2(x0 + (x1 - x0) * 0.55, r[1]), Vector2(x0 + (x1 - x0) * 0.35, r[1] + 70), Vector2(x0, r[1] + 70)], red)   # 아래 빨간 띠
+				bolt(Vector2(x0 + (x1 - x0) * 0.84, BOX.y - 40), 0.8 * (x1 - x0) / FACE_W[0], gold)
+			2:
+				box(r, Color8(200, 168, 120))   # 뒤: 맨 골판지 + 흰 라벨 스티커
+				box([cx - (x1 - x0) * 0.45, BOX.y - 110, cx + (x1 - x0) * 0.45, BOX.y + 110], Color8(244, 242, 236))
+			_:
+				box(r, red)
+				for i in 3:   # 옆: 검은 줄무늬
+					box([x0, r[1] + 40 + i * 70, x1, r[1] + 64 + i * 70], dark)
+				bolt(Vector2((x0 + x1) / 2, BOX.y + 40), 0.6 * (x1 - x0) / FACE_W[1], gold)
+		outline(r, Color8(12, 10, 14), 3)
+		box([x0 + 3, r[3] - 8, x1 - 3, r[3] - 3], Color(1, 1, 1, 0.12))   # 윗변 광택
+		if not show:   # 돌아가는 중엔 글씨 없이
+			return
+		match face:
+			0:
+				text(cx - 150, BOX.y + 90, "MEGA POWER", 22, red)
+				text(cx - 150, BOX.y - 20, "700W", 66, gold)
+				circle(cx + 120, BOX.y + 80, 38, Color8(240, 70, 120))   # 특가 스티커
+				circle(cx + 120, BOX.y + 80, 32, Color8(255, 110, 150))
+				text(cx + 93, BOX.y + 70, "특가!", 22, Color.WHITE)
+			2:
+				var lb := [cx - (x1 - x0) * 0.45, BOX.y - 110, cx + (x1 - x0) * 0.45, BOX.y + 110]
+				outline(lb, Color8(160, 156, 150), 1)
+				var ink := Color8(40, 38, 46)
+				text(lb[0] + 14, lb[3] - 36, "MEGA POWER  PX-700", 22, ink)
+				text(lb[0] + 14, lb[3] - 70, "AC 220V  50/60Hz", 22, ink)
+				for i in 4:   # 인증 마크 자리 (비어 있음)
+					var q := [lb[0] + 14, lb[1] + 62, lb[0] + 94, lb[1] + 122]
+					line(Vector2(q[0] + i * 20, q[1]), Vector2(q[0] + i * 20 + 10, q[1]), Color8(150, 146, 140), 2)
+					line(Vector2(q[0] + i * 20, q[3]), Vector2(q[0] + i * 20 + 10, q[3]), Color8(150, 146, 140), 2)
+				line(Vector2(lb[0] + 14, lb[1] + 62), Vector2(lb[0] + 14, lb[1] + 122), Color8(150, 146, 140), 2)
+				line(Vector2(lb[0] + 94, lb[1] + 62), Vector2(lb[0] + 94, lb[1] + 122), Color8(150, 146, 140), 2)
+				for i in 22:   # 바코드
+					box([lb[0] + 130 + i * 8, lb[1] + 62, lb[0] + 130 + i * 8 + (2 + (i * 7) % 4), lb[1] + 122], ink)
+				text(lb[0] + 14, lb[1] + 20, "+12V 정격 35A (420W)", 22, Color8(110, 106, 112))   # 작은 글씨: 진짜 힘
+			_:
+				text(x0 + 30, BOX.y - 110, "700W", 33, gold)
+
+	func bolt(c: Vector2, k: float, col: Color) -> void:   # 번개 무늬
+		poly([c + Vector2(10, 60) * k, c + Vector2(-26, -4) * k, c + Vector2(-2, -4) * k, c + Vector2(-14, -60) * k, c + Vector2(26, 8) * k, c + Vector2(2, 8) * k], col)
 
 
 class Dex extends Mode:
