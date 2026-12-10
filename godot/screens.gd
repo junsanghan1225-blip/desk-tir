@@ -53,6 +53,9 @@ class News extends Mode:
 		if Game.day == 1 and Game.order_index == 0:   # 첫날 아침: 삼촌 전화로 전체 흐름 안내 (튜토리얼)
 			m.push("uncle")
 			return
+		if DB.STORY.get("kim_visits", {}).has(str(Game.day)) and Game.order_index == 0 and not Game.stats.has("kim%d" % Game.day):   # 6 · 8일차 아침: 김사장 방문 판매 (늘 뻥파워)
+			m.push("peddler")
+			return
 		m.go("request")
 
 	func draw() -> void:
@@ -1578,6 +1581,76 @@ class Uncle extends Mode:
 			text(r[0] + 30, y, ln, 24, INK)
 			y -= 34
 		text_c([r[0], r[1] + 10, r[2], r[1] + 50], "누르면 계속  %d / %d" % [mini(i, lines.size() - 1) + 1, lines.size()], 22, QUIET)
+
+
+class Peddler extends Mode:
+	## 아침 방문 판매: 김사장이 '특가 파워'를 권함. 상자를 손가락으로 돌려 뒷면 라벨을 봐야 가짜인 걸 앎
+	const BTN_BUY := [380, 40, 620, 100]
+	const BTN_NO := [660, 40, 900, 100]
+	const BOX := Vector2(640, 360)
+	var v := {}
+	var angle := 0.0   # 상자 돌린 각도 (도)
+	var grab_x := -1.0
+	var toast := ""
+
+	func enter() -> void:
+		v = DB.STORY["kim_visits"][str(Game.day)]
+		angle = 0.0
+		grab_x = -1.0
+		toast = ""
+		sfx("door")
+
+	func down(x: float, y: float, _right: bool) -> void:
+		if inside(x, y, BTN_BUY):
+			if Game.money < v["price"]:
+				toast = "가게 돈이 모자라요"
+				return
+			Game.money -= v["price"]
+			Game.stock["psu8"] = Game.stock.get("psu8", 0) + v["n"]
+			sfx("buy")
+			done()
+		elif inside(x, y, BTN_NO):
+			done()
+		else:
+			grab_x = x
+
+	func up(_x: float, _y: float) -> void:
+		grab_x = -1.0
+
+	func done() -> void:
+		Game.stats["kim%d" % Game.day] = 1
+		m.go("request")
+
+	func draw() -> void:
+		if grab_x >= 0:   # 끄는 만큼 상자가 돌아감
+			angle += (m.mouse.x - grab_x) * 0.6
+			grab_x = m.mouse.x
+		dim()
+		put("face_kim_happy", [40, 500, 240, 700])
+		dialog("중고 장사 김사장", v["lines"], "", [260, 540, 1240, 700])
+		var k := angle / 90.0
+		var face := posmod(roundi(k), 4)
+		var w := absf(cos((k - roundi(k)) * PI)) * 190.0   # 옆으로 돌수록 좁아짐
+		var r := [BOX.x - w, BOX.y - 130, BOX.x + w, BOX.y + 130]
+		box(r, Color8(40, 44, 60) if face % 2 == 0 else Color8(30, 32, 44))
+		outline(r, Color8(120, 124, 150), 2)
+		if w > 140:
+			match face:
+				0:   # 앞: 큼직한 700W + 특가 스티커
+					text(BOX.x - 120, BOX.y - 20, "700W", 60, GOLD)
+					circle(BOX.x + 130, BOX.y + 90, 36, PINK)
+					text(BOX.x + 102, BOX.y + 80, "특가!", 22, INK)
+				2:   # 뒤: 라벨 (인증 마크 자리 비어 있음 · 작은 글씨 실정격)
+					text(BOX.x - 160, BOX.y + 80, "MEGA POWER  PX-700", 22, INK)
+					outline([BOX.x - 160, BOX.y - 40, BOX.x - 60, BOX.y + 40], DIM, 1)
+					text(BOX.x - 150, BOX.y - 6, "인증", 22, DIM)
+					text(BOX.x - 40, BOX.y + 10, "AC 220V", 22, QUIET)
+					text(BOX.x - 160, BOX.y - 100, "+12V 정격 35A (420W)", 22, QUIET)
+				_:   # 옆
+					text(BOX.x - 120, BOX.y - 10, "MEGA POWER", 33, QUIET)
+		text_c([BOX.x - 300, BOX.y - 190, BOX.x + 300, BOX.y - 150], toast if toast != "" else "상자를 옆으로 밀어 돌려 보기", 22, PINK if toast != "" else QUIET)
+		button(BTN_BUY, "살게요 (%d만)" % v["price"], GOLD)
+		button(BTN_NO, "됐어요", CYAN)
 
 
 class Dex extends Mode:

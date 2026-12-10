@@ -654,7 +654,7 @@ func run() -> void:
 	on("news")
 	check(Game.day == 2)
 	if shots:                                  # 납품 사진 → 앨범
-		check(FileAccess.file_exists(Main.PHOTOS + "/day1_1.png"), "납품 사진")
+		check(Array(DirAccess.get_files_at(Main.PHOTOS)).any(func(f): return f.begins_with("day1_")), "납품 사진")   # 첫 손님은 따로 검사하니 둘째 손님(day1_2) 사진
 		main.go("title")
 		tap(main.modes["title"].BTN_ALBUM)
 		on("album")
@@ -834,6 +834,23 @@ func run() -> void:
 	Game.pc.parts["GPU"] = "gpu6"               # 450W 카드 + 400W 파워 → 과부하 막대
 	check(Game.pc.overloaded(), "과부하 %d/%d" % [Game.pc.watt(), Game.pc.capacity()])
 	await shot("8w_power_over")
+	Game.day = 6                               # 6일차 아침: 김사장 방문 판매 → 상자 돌려 뒷면 라벨 → 사면 창고에 특가 파워
+	Game.order_index = 0
+	Game.stats.erase("kim6")
+	main.go("news")
+	tap([0, 0, 100, 100])
+	on("peddler")
+	var pd = main.modes["peddler"]
+	pd.down(500, 360, false)
+	main.mouse = Vector2(800, 360)
+	pd.draw()
+	pd.up(800, 360)
+	check(posmod(roundi(pd.angle / 90.0), 4) == 2, "상자 돌려 뒷면: %s" % pd.angle)
+	await shot("2c_kim_label")
+	var psu0: int = Game.stock.get("psu8", 0)
+	tap(pd.BTN_BUY)
+	check(Game.stock.get("psu8", 0) == psu0 + 2 and Game.stats.has("kim6"), "김사장 특가 파워 2개")
+	on("request")
 	Game.day = 1                               # 첫 손님(본체만): '켜졌다!' 뒤 BIOS · 번인 없이 바로 손님 앞으로
 	Game.order_index = 0
 	Game.reset_order()
