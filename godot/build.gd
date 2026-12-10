@@ -673,6 +673,9 @@ func next_step() -> Array:
 			n = ["긴 그래픽카드: 지지대를 꾹 눌러 카드 밑까지" if pc.has("BRACE") else "긴 그래픽카드: 지지대로 받치기", brace_rect(), "" if pc.has("BRACE") else "BRACE"]
 		elif not pc.loose().is_empty():
 			n = ["나사 조이기: " + TYPE_NAMES[pc.loose()[0]], zone(pc.loose()[0]), "driver"]
+		elif not messy().is_empty() and not Game.repairing():   # 선 정리 (안 해도 켜지지만 바람길이 막힘)
+			var p: Vector2 = cable_pts(messy()[0])[1]
+			n = ["선 정리: 늘어진 선을 잡아 끌어요", [p.x - 22, p.y - 22, p.x + 22, p.y + 22], ""]
 		else:
 			n = ["전원을 눌러 확인!", BTN_POST, ""]
 	if n[2] in TYPE_NAMES and not inv_all().any(func(k): return DB.PARTS[pid_of(k)]["type"] == n[2]):
@@ -1051,6 +1054,13 @@ func snag(c: String) -> String:
 	return ""
 
 
+## 선 정리 길잡이: 파워에서 옆으로 → 소켓 아래에서 위로 (ㄱ자, 팬 · 다른 선과 안 겹침)
+func tidy_path(c: String) -> Array:
+	var a := cable_start(c)
+	var b := center(socket_rect(c))
+	return [a, Vector2(b.x, a.y), b]
+
+
 func messy_mid(c: String) -> Vector2:   # 축 처진 선의 가장 낮은 곳 (잡는 곳)
 	var a := cable_start(c)
 	var b := center(socket_rect(c))
@@ -1232,6 +1242,12 @@ func draw_drag() -> void:
 	var y := m.mouse.y
 	if held[0] == "tie":   # 잡은 꺾인 점이 손가락을 따라옴 (선은 draw_cables가 그림)
 		Game.pc.routes[held[1]][held[2]] = clamp_case(m.mouse)
+		var tp := tidy_path(held[1])   # 흐린 점선 길잡이: 맞추는 건 손으로
+		for i in tp.size() - 1:
+			var n := int(tp[i].distance_to(tp[i + 1]) / 16.0)
+			for k in n:
+				if k % 2 == 0:
+					line(tp[i].lerp(tp[i + 1], float(k) / n), tp[i].lerp(tp[i + 1], float(k + 1) / n), Color(INK, 0.35), 3)
 		for f in fan_rects():
 			outline(f, Color(PINK, 0.6), 2)
 		return

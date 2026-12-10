@@ -307,6 +307,7 @@ func run() -> void:
 	check(not Game.pc.loose().is_empty(), "다시 끼우면 나사 풀린 채: %s" % [Game.pc.screws])
 	await screw_all(b)
 	check(not b.messy().is_empty() and not Game.pc.tidy(), "꽂은 선은 처음엔 엉켜 있음")
+	check("선 정리" in b.next_step()[0], "엉킨 선이 있으면 안내는 선 정리: " + b.next_step()[0])
 	await shot("8l_cable_messy")
 	var c0: String = b.messy()[0]              # 선 정리: 선 아무 데나 잡아 끌면 그 자리가 꺾임
 	var p0: Vector2 = b.messy_mid(c0)
@@ -321,7 +322,11 @@ func run() -> void:
 			continue
 		var p: Vector2 = b.cable_pts(c)[1]
 		b.down(p.x, p.y, false)
-		main.mouse = Vector2(b.center(b.socket_rect(c)).x, b.cable_start(c).y)
+		main.mouse = b.tidy_path(c)[1]          # 흐린 길잡이 꺾인 곳에 놓으면 정리
+		if c == "24pin":
+			main.mouse = (p + b.tidy_path(c)[1]) / 2   # 끄는 중: 흐린 점선 길이 보임
+			await shot("8l3_cable_guide")
+			main.mouse = b.tidy_path(c)[1]
 		b.draw_drag()
 		b.up(main.mouse.x, main.mouse.y)
 	check(Game.pc.tidy() and "선 정리 끝" in b.toast, "선 정리: %s %s %s" % [b.messy(), Game.pc.snarl, b.toast])
