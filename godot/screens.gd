@@ -1938,7 +1938,7 @@ class FanPlug extends Mode:
 			Game.pc.fan_wired[k] = j
 			done_t = Time.get_ticks_msec()
 			msg = "딸깍! %s 팬 선을 SYS_FAN%d에" % [PCBuild.FAN_SLOTS[int(k.right(1))], j + 1]
-			m.modes["build"].toast = msg
+			m.modes["build"].toast = "%s 팬이 돌아요 · 앞은 안으로, 위·뒤는 밖으로 (팬 눌러 뒤집기)" % PCBuild.FAN_SLOTS[int(k.right(1))]   # 화살표가 뜨는 때에 바람 규칙만 (맞는지는 플레이어가 판단)
 			sfx("plug")
 			m.shake(2.0)
 
