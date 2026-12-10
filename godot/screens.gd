@@ -50,6 +50,9 @@ class News extends Mode:
 		Game.start_day()
 
 	func down(_x: float, _y: float, _right: bool) -> void:
+		if Game.day == 1 and Game.order_index == 0:   # 첫날 아침: 삼촌 전화로 전체 흐름 안내 (튜토리얼)
+			m.push("uncle")
+			return
 		m.go("request")
 
 	func draw() -> void:
@@ -1539,6 +1542,42 @@ class Call extends Mode:
 		var note: String = ("추가 수리비 +%d만 (정산 때)" % Game.HIDDEN_POOL[Game.hidden] if Game.hidden_state == "yes" else "추가 수리비는 못 받지만, 손님 PC는 좋아졌어요") if mine else after[req["call"]]
 		text(r[0] + 260, y - 10, note, 22, GOLD)
 		text_c([r[0], r[1] + 10, r[2], r[1] + 50], "누르면 계속", 22, QUIET)
+
+
+class Uncle extends Mode:
+	## 첫날 아침 삼촌 전화: 한 줄씩 눌러 넘기고, 다 들으면 첫 손님
+	var i := 0
+	var t0 := 0
+
+	func _init() -> void:
+		overlay = true
+
+	func enter() -> void:
+		i = 0
+		t0 = Time.get_ticks_msec()
+		sfx("door")
+
+	func down(_x: float, _y: float, _right: bool) -> void:
+		if Time.get_ticks_msec() - t0 < 400:   # 실수로 넘기지 않게
+			return
+		t0 = Time.get_ticks_msec()
+		i += 1
+		if i >= DB.STORY["uncle_call"].size():
+			m.go("request")
+
+	func draw() -> void:
+		dim()
+		var lines: Array = DB.STORY["uncle_call"]
+		var r := [240, 170, 1040, 560]
+		panel(r, true)
+		var shake := sin(Time.get_ticks_msec() / 40.0) * 3.0 if i == 0 and Time.get_ticks_msec() - t0 < 700 else 0.0   # 전화벨 흔들림
+		chip(r[0] + 30 + shake, r[3] - 40, "따르릉! 삼촌 전화", PINK)
+		text(r[0] + 30, r[3] - 100, "삼촌", 22, CYAN)
+		var y: float = r[3] - 150
+		for ln in wrap_text("\"%s\"" % lines[mini(i, lines.size() - 1)], r[2] - r[0] - 60, 24):
+			text(r[0] + 30, y, ln, 24, INK)
+			y -= 34
+		text_c([r[0], r[1] + 10, r[2], r[1] + 50], "누르면 계속  %d / %d" % [mini(i, lines.size() - 1) + 1, lines.size()], 22, QUIET)
 
 
 class Dex extends Mode:

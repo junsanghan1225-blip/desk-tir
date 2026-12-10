@@ -139,6 +139,12 @@ func run() -> void:
 	on("news")
 	await shot("2_news")
 	tap([0, 0, 100, 100])
+	on("uncle")                                # 첫날 아침: 삼촌 전화 (튜토리얼)
+	main.modes["uncle"].t0 -= 1000
+	await shot("2b_uncle_call")
+	for k in DB.STORY["uncle_call"].size():
+		main.modes["uncle"].t0 -= 1000
+		tap([0, 0, 100, 100])
 	on("request")
 	Game.order_index = 1                       # 첫 손님(본체만 · BIOS · 번인 없음)은 아래 '첫 손님' 검사에서 따로
 	main.modes["request"].t0 -= 300
