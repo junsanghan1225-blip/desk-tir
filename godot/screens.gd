@@ -370,8 +370,8 @@ class DayEnd extends Mode:
 
 	func down(x: float, y: float, _right: bool) -> void:
 		if inside(x, y, BTN_NEXT):
-			if Game.day >= Game.last_day():   # 마지막 날: 엔딩
-				m.go("ending")
+			if Game.day >= Game.last_day():   # 마지막 날: 김사장 증거 장면 → 엔딩 (가게를 못 지켜도 삼촌 이야기는 매듭)
+				m.go("showdown")
 			else:
 				Game.day += 1
 				Game.pay_shelf_fee()
@@ -1699,6 +1699,115 @@ class Peddler extends Mode:
 
 	func bolt(c: Vector2, k: float, col: Color) -> void:   # 번개 무늬
 		poly([c + Vector2(10, 60) * k, c + Vector2(-26, -4) * k, c + Vector2(-2, -4) * k, c + Vector2(-14, -60) * k, c + Vector2(26, 8) * k, c + Vector2(2, 8) * k], col)
+
+
+class Showdown extends Mode:
+	## 마지막 날 밤: 경찰 앞에서 김사장 가게 PC의 부하를 손으로 끌어 올림 → 420W 넘으면 자기 뻥파워가 펑 → 엔딩
+	const LOAD_BAR := [1000, 180, 1060, 560]   # 부하 막대 (아래 0% → 위 100%)
+	const PC_R := [420, 220, 560, 480]
+	const SCREEN := [600, 300, 920, 500]
+	const BOOM_W := 420.0
+	var sd := {}
+	var phase := 0   # 0 들어가며 대화 · 1 부하 올리기 · 2 터진 뒤 · 3 대화
+	var li := 0
+	var amt := 0.0
+	var grabbing := false
+	var boom_t := 0
+	var crackled := false
+	var t0 := 0
+
+	func enter() -> void:
+		sd = DB.STORY["showdown"]
+		phase = 0
+		li = 0
+		amt = 0.0
+		grabbing = false
+		crackled = false
+		boom_t = 0
+		t0 = Time.get_ticks_msec()
+
+	func watt() -> float:
+		return 140.0 + amt * 340.0   # 대기 140W → 끝까지 480W
+
+	func down(x: float, y: float, _right: bool) -> void:
+		if Time.get_ticks_msec() - t0 < 400:
+			return
+		t0 = Time.get_ticks_msec()
+		match phase:
+			0:
+				li += 1
+				if li >= sd["intro"].size():
+					phase = 1
+			1:
+				grabbing = inside(x, y, grow(LOAD_BAR, 30))
+			2:
+				if Time.get_ticks_msec() - boom_t > 1500:
+					phase = 3
+					li = 0
+			3:
+				li += 1
+				if li >= sd["after"].size():
+					m.go("ending")
+
+	func up(_x: float, _y: float) -> void:
+		grabbing = false
+
+	func draw() -> void:
+		box([0, 0, 1280, H], Color8(14, 12, 20))
+		var now := Time.get_ticks_msec()
+		if phase == 1 and grabbing:   # 손가락 높이 = 부하
+			amt = maxf(amt, clampf((m.mouse.y - LOAD_BAR[1]) / (LOAD_BAR[3] - LOAD_BAR[1]), 0.0, 1.0))   # 한번 올린 부하는 안 내려감
+			if watt() >= 400 and not crackled:
+				crackled = true
+				sfx("error")
+			if watt() >= BOOM_W:
+				phase = 2
+				boom_t = now
+				sfx("boot_fail")
+				m.shake(12.0, 500)
+		var boomed := phase >= 2
+		box([0, 0, 1280, 200], Color8(30, 26, 34))   # 가게 진열대 바닥
+		for i in 6:   # 뒤 선반의 중고 부품 상자들
+			box([80 + i * 190, 560, 220 + i * 190, 640], Color8(52 + i * 6, 44, 40))
+			outline([80 + i * 190, 560, 220 + i * 190, 640], Color8(90, 80, 70), 1)
+		var jit := Vector2(randf_range(-3, 3), randf_range(-3, 3)) if phase == 1 and watt() >= 400 else Vector2.ZERO   # 지지직: 떨림
+		draw_tower([PC_R[0] + jit.x, PC_R[1] + jit.y, PC_R[2] + jit.x, PC_R[3] + jit.y], not boomed)
+		box(SCREEN, Color8(8, 8, 12))
+		outline(SCREEN, Color8(90, 90, 104), 3)
+		if not boomed:
+			var bars := int(amt * 10)
+			text(SCREEN[0] + 20, SCREEN[3] - 40, "부하 테스트", 22, GREEN)
+			for i in bars:
+				box([SCREEN[0] + 20 + i * 28, SCREEN[1] + 30, SCREEN[0] + 42 + i * 28, SCREEN[1] + 100], GREEN if i < 7 else GOLD if i < 9 else PINK)
+		if phase >= 1:
+			box(LOAD_BAR, Color8(40, 38, 50))
+			var top: float = LOAD_BAR[1] + (LOAD_BAR[3] - LOAD_BAR[1]) * amt
+			box([LOAD_BAR[0], LOAD_BAR[1], LOAD_BAR[2], top], PINK if watt() >= 400 else GOLD)
+			outline(LOAD_BAR, Color8(140, 136, 160), 2)
+			box([LOAD_BAR[0] - 10, top - 8, LOAD_BAR[2] + 10, top + 8], INK)   # 손잡이
+			text(LOAD_BAR[0] - 60, LOAD_BAR[3] + 30, "부하 올리기", 22, GOLD)
+			text(1080, 470, "파워 표시 700W", 22, QUIET)
+			text(1080, 430, "지금 %dW" % roundi(watt()), 22, PINK if watt() >= 400 else INK)
+			if phase == 1 and watt() >= 400:
+				text(1080, 390, "지지직…", 22, PINK)
+			if phase == 1 and amt < 0.05:
+				text(LOAD_BAR[0] - 220, LOAD_BAR[1] - 40, "손가락으로 끌어 올려요", 22, QUIET)
+		if boomed:   # 펑: 번쩍 → 연기가 피어오름
+			var dt := (now - boom_t) / 1000.0
+			if dt < 0.25:
+				box([0, 0, 1280, H], Color(1, 1, 0.9, 1.0 - dt * 4))
+			for i in 7:
+				var k := fmod(dt * 0.5 + i * 0.14, 1.0)
+				var cx: float = PC_R[0] + 40 + sin(i * 2.3 + dt) * 30
+				circle(cx, PC_R[1] + 40 + k * 260, 18 + k * 40, Color(0.45, 0.45, 0.5, 0.5 * (1.0 - k)))
+			if dt < 1.2:
+				text(PC_R[0] - 10, PC_R[3] + 40, "펑!", 44, PINK)
+		var lines: Array = sd["intro"] if phase == 0 else sd["after"] if phase == 3 else []
+		if phase == 0 and li == 0:
+			text_c([0, 640, 1280, 700], sd["caption"], 22, QUIET)
+		if not lines.is_empty():
+			var ln: Array = lines[mini(li, lines.size() - 1)]
+			dialog(ln[0], [ln[1]], "누르면 다음 ▼", [60, 14, 1220, 180])
 
 
 class Dex extends Mode:

@@ -851,6 +851,27 @@ func run() -> void:
 	tap(pd.BTN_BUY)
 	check(Game.stock.get("psu8", 0) == psu0 + 2 and Game.stats.has("kim6"), "김사장 특가 파워 2개")
 	on("request")
+	main.go("showdown")                        # 마지막 날 밤: 김사장 가게 PC 부하를 손으로 올리면 420W에서 펑 → 엔딩
+	var sh = main.modes["showdown"]
+	for k in DB.STORY["showdown"]["intro"].size():
+		sh.t0 -= 1000
+		tap([0, 0, 100, 100])
+	check(sh.phase == 1, "증거 장면: 부하 올리기")
+	sh.t0 -= 1000
+	sh.down(sh.LOAD_BAR[0] + 30, sh.LOAD_BAR[1] + 10, false)
+	main.mouse = Vector2(sh.LOAD_BAR[0] + 30, sh.LOAD_BAR[1] + 260)
+	sh.draw()
+	await shot("10x_showdown_crackle")
+	main.mouse = Vector2(sh.LOAD_BAR[0] + 30, sh.LOAD_BAR[3])
+	sh.draw()
+	sh.up(0, 0)
+	check(sh.phase == 2, "420W 넘으면 펑: %dW" % sh.watt())
+	await shot("10y_showdown_boom")
+	sh.boom_t -= 2000
+	for k in DB.STORY["showdown"]["after"].size() + 1:
+		sh.t0 -= 1000
+		tap([0, 0, 100, 100])
+	on("ending")
 	Game.day = 1                               # 첫 손님(본체만): '켜졌다!' 뒤 BIOS · 번인 없이 바로 손님 앞으로
 	Game.order_index = 0
 	Game.reset_order()
