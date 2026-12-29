@@ -244,6 +244,7 @@ func tidy() -> void:
 		var left: Array = bd.messy()
 		if left.is_empty():
 			break
+		left.sort_custom(func(x, y): return not Game.pc.ties.has(x) and Game.pc.ties.has(y))   # 안 만진 선부터
 		for k in [1.0, 0.7, 0.4]:   # 한가운데가 부품(지지대)에 가리면 다른 곳을 잡음
 			var p: Vector2 = bd.cable_pts(left[0])[0].lerp(bd.cable_pts(left[0])[1], k)
 			bd.down(p.x, p.y, false)

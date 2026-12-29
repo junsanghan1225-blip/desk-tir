@@ -833,7 +833,7 @@ func run() -> void:
 	Game.pc.smoke = 100.0
 	var fire_m := Game.money
 	Game.settle({"stars": 3})
-	check(Game.bill.any(func(b): return "불" in b[0] and b[1] == -Game.pc_value() and b[1] < 0), "연기 100%%면 불 → PC값 배상 %s" % [Game.bill])
+	check(Game.bill.any(func(b): return "불" in b[0] and b[1] == -Game.fire_cost() and b[1] < 0), "연기 100%%면 불 → PC값 배상 %s" % [Game.bill])
 	Game.pc.smoke = 0.0
 	Game.pc.parts["GPU"] = "gpu6"               # 450W 카드 + 400W 파워 → 과부하 막대
 	check(Game.pc.overloaded(), "과부하 %d/%d" % [Game.pc.watt(), Game.pc.capacity()])

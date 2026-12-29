@@ -472,7 +472,7 @@ static func pay_base() -> int:
 	return repair_fee(request()) + spent() if request().has("repair") else request()["budget"]
 
 
-## 수리 중 연기가 남은 채 납품: 연기 %만큼 (과부하면 +50) 확률로 손님 집에서 불 → 손님 PC 부품값 전부 배상
+## 수리 중 연기가 남은 채 납품: 연기 %만큼 (과부하면 +50) 확률로 손님 집에서 불 → 손님 PC 부품값 배상 (최대 FIRE_MAX)
 static func fire_chance() -> float:
 	if not request().has("repair"):
 		return 0.0
@@ -486,6 +486,12 @@ static func pc_value() -> int:
 	return v
 
 
+## 한 번의 불로 다음 의뢰까지 못 하게 되지 않도록 상한 (사용자 결정 12-29)
+const FIRE_MAX := 100
+static func fire_cost() -> int:
+	return mini(pc_value(), FIRE_MAX)
+
+
 static func settle(result: Dictionary) -> Array:
 	var fire := randf() * 100.0 < fire_chance()
 	if fire:
@@ -497,7 +503,7 @@ static func settle(result: Dictionary) -> Array:
 	if fire:
 		sat = -budget
 	var pay: int = max(0, budget + sat)
-	var fire_v := -pc_value() if fire else 0
+	var fire_v := -fire_cost() if fire else 0
 	money += fire_v
 	var tip: int = 0 if dead else result["stars"] * budget * TIP_RATE[level() - 1] / 100
 	streak = streak + 1 if result["stars"] == 3 else 0   # 계속할 이유: 연속 만점이면 팁이 불어남
@@ -513,7 +519,7 @@ static func settle(result: Dictionary) -> Array:
 		stock[last_gift] = stock.get(last_gift, 0) + 1
 	bill = [["손님 예산", budget], ["안 켜지는 PC (0%)" if dead else "만족도 별 %d개 (%d%%)" % [result["stars"], rate], sat],
 		["팁", tip], ["연속 만점 %d번째 (팁 보너스)" % streak, combo], ["명탐정 보너스 (힌트 없이 수리)", sleuth], ["점검 시간 (무료 %d곳 넘게 열어 봄)" % FREE_LOOKS, -look_fee],
-		[BURN.get(burn, "번인 테스트"), burn_v], ["긴 그래픽카드 처짐 → 며칠 뒤 A/S 출장", sag_v], hid, ["손님 집에서 불! PC값 전부 배상", fire_v], ["물건 값", -spent()]]
+		[BURN.get(burn, "번인 테스트"), burn_v], ["긴 그래픽카드 처짐 → 며칠 뒤 A/S 출장", sag_v], hid, ["손님 집에서 불! PC값 배상 (최대 100만)", fire_v], ["물건 값", -spent()]]
 	if ship_paid > 0:
 		bill.append(["나눠 산 배송비 (%d번)" % (checkouts - 1), -ship_paid])
 	stars_total += result["stars"]
