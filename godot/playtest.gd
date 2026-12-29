@@ -244,8 +244,12 @@ func tidy() -> void:
 		var left: Array = bd.messy()
 		if left.is_empty():
 			break
-		var p: Vector2 = bd.cable_pts(left[0])[1]
-		bd.down(p.x, p.y, false)
+		for k in [1.0, 0.7, 0.4]:   # 한가운데가 부품(지지대)에 가리면 다른 곳을 잡음
+			var p: Vector2 = bd.cable_pts(left[0])[0].lerp(bd.cable_pts(left[0])[1], k)
+			bd.down(p.x, p.y, false)
+			if bd.held.size() > 1 and bd.held[0] == "tie":
+				break
+			bd.held = []
 		var c: String = bd.held[1] if bd.held.size() > 1 and bd.held[0] == "tie" else left[0]   # 겹친 곳에선 다른 선이 잡힐 수도: 잡힌 선부터
 		main.mouse = bd.tidy_path(c)[1]
 		bd.up(main.mouse.x, main.mouse.y)

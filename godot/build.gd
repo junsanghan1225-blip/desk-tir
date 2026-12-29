@@ -1069,7 +1069,7 @@ func snag_of(pts: Array, others: Array) -> String:
 var guides := {}   # 상태 → 꺾는 점 (끄는 동안 매 프레임 다시 찾지 않게)
 func tidy_path(c: String) -> Array:
 	var a := cable_start(c)
-	var b := center(socket_rect(c))
+	var b: Vector2 = center(socket_rect(c)) + out_dir(c) * lift(c)   # 실제 선 끝(cable_pts)과 같은 자리
 	var others := []
 	for o in PSU_CABLES:
 		if o == c or not Game.pc.cables.has(o):
