@@ -69,5 +69,20 @@
   {"id": "fan3", "type": "FAN", "name": "RGB 케이스 팬", "price": 3, "perf": 0, "noise": 2, "tags": ["gamer"], "desc": "무지개 빛 120mm 팬. 게이머 손님 분위기에 딱.", "godot": true},
   {"id": "gpu10", "type": "GPU", "name": "보급 상위 GPU 8GB", "price": 65, "perf": 5, "watt": 150, "dp": 3, "length": 240, "pcie": 1, "fps": 135, "vram": 8, "enc": true, "look": "gpu2", "tags": [], "desc": "슬림 GPU와 중급 GPU 사이. 1080p 게임은 넉넉하지만 그래픽 메모리가 8GB예요.", "godot": true},
   {"id": "lcd1", "type": "LCD", "name": "케이스 미니 LCD", "price": 5, "perf": 0, "tags": [], "desc": "케이스 안에 다는 작은 화면. 보드 USB 단자에 선을 꽂으면 켜지고, 온도와 고른 그림이 번갈아 떠요.", "godot": true},
-  {"id": "brace1", "type": "BRACE", "name": "그래픽카드 지지대", "price": 1, "perf": 0, "tags": ["minimal"], "desc": "긴 그래픽카드(300mm 이상)가 처지지 않게 받치는 기둥. 누르고 있으면 올라가요, 카드 밑에 딱 닿을 때 떼기.", "godot": true}
+  {"id": "brace1", "type": "BRACE", "name": "그래픽카드 지지대", "price": 1, "perf": 0, "tags": ["minimal"], "desc": "긴 그래픽카드(300mm 이상)가 처지지 않게 받치는 기둥. 누르고 있으면 올라가요, 카드 밑에 딱 닿을 때 떼기.", "godot": true},
+  {"id": "gpu11", "type": "GPU", "name": "핑크 GPU", "price": 135, "perf": 7, "watt": 225, "dp": 2, "length": 270, "pcie": 1, "fps": 168, "vram": 12, "enc": true, "desc": "분홍 덮개에 하얀 팬. 속은 믿음직한 중급 카드.", "godot": true},
+  {"id": "gpu12", "type": "GPU", "name": "레트로 GPU", "price": 70, "perf": 5, "watt": 150, "dp": 3, "length": 250, "pcie": 1, "fps": 138, "vram": 8, "enc": true, "desc": "베이지색에 나무 무늬. 1080p 게임에 넉넉해요.", "godot": true},
+  {"id": "gpu13", "type": "GPU", "name": "수랭 GPU", "price": 480, "perf": 15, "watt": 430, "dp": 3, "length": 310, "pcie": 2, "line": "premium", "fps": 340, "vram": 24, "enc": true, "desc": "물로 식히는 최고급 카드. 플래그십보다 짧고 조금 더 빨라요.", "godot": true},
+  {"id": "ram8", "type": "RAM", "name": "화이트 RAM 16GB", "price": 34, "perf": 2, "gb": 16, "mhz": 3600, "desc": "16GB 한 장, 하얀 방열판. 화이트 조립에 어울려요.", "godot": true},
+  {"id": "ram9", "type": "RAM", "name": "골드 RAM 32GB", "price": 78, "perf": 3, "line": "premium", "gb": 32, "mhz": 7200, "desc": "32GB 한 장, 금빛 방열판. 가장 빠른 램이에요.", "godot": true},
+  {"id": "cool8", "type": "COOLER", "name": "화이트 360mm 수랭 쿨러", "price": 18, "tdp": 340, "height": 50, "noise": 8, "line": "premium", "look": "cool3", "desc": "하얀 라디에이터에 팬 세 개. 어떤 CPU도 시원해요.", "godot": true},
+  {"id": "cool9", "type": "COOLER", "name": "우드 타워 쿨러", "price": 7, "tdp": 190, "height": 155, "noise": 4, "desc": "나무 뚜껑을 덮은 조용한 타워 쿨러. 높이 155mm.", "godot": true},
+  {"id": "cool10", "type": "COOLER", "name": "고양이 귀 쿨러", "price": 6, "tdp": 180, "height": 150, "noise": 6, "desc": "고양이 귀가 달린 분홍 타워 쿨러. 높이 150mm.", "godot": true},
+  {"id": "mb10", "type": "MB", "name": "미니 보드 LGA", "price": 22, "socket": "LGA", "size": "mATX", "ram_slots": 2, "usb": 6, "vrm": 200, "wifi": true, "desc": "작아도 Wi-Fi와 튼튼한 전원부를 갖춘 보드. 작은 케이스에 고급 CPU를 넣을 때.", "godot": true},
+  {"id": "mb11", "type": "MB", "name": "핑크 보드 LGA", "price": 35, "socket": "LGA", "size": "ATX", "ram_slots": 4, "usb": 6, "vrm": 240, "wifi": true, "desc": "LGA 소켓 · ATX · 분홍 방열판.", "godot": true},
+  {"id": "psu9", "type": "PSU", "name": "미니 파워 600W 골드", "price": 10, "capacity": 600, "pcie": 1, "grade": "골드", "desc": "600W. 손바닥만 한 고효율 파워. 전원선 1개.", "godot": true},
+  {"id": "case9", "type": "CASE", "name": "고양이 귀 케이스", "price": 16, "tags": ["cozy", "gamer"], "mb_max": "ATX", "gpu_max": 330, "cooler_max": 160, "airflow": 2, "desc": "분홍 몸체에 고양이 귀. 책상 위 주인공이 돼요.", "godot": true},
+  {"id": "case10", "type": "CASE", "name": "손잡이 미니 케이스", "price": 10, "tags": ["minimal", "cozy"], "mb_max": "mATX", "gpu_max": 280, "cooler_max": 120, "airflow": 2, "desc": "가죽 손잡이로 들고 다니는 알루미늄 케이스. 높은 쿨러는 안 들어가요.", "godot": true},
+  {"id": "case11", "type": "CASE", "name": "레트로 타워 케이스", "price": 11, "tags": ["cozy", "focus"], "mb_max": "ATX", "gpu_max": 300, "cooler_max": 160, "airflow": 1, "desc": "90년대 컴퓨터를 닮은 베이지색 타워. 바람은 잘 안 통해요.", "godot": true},
+  {"id": "case12", "type": "CASE", "name": "파노라마 유리 케이스", "price": 18, "tags": ["gamer", "minimal"], "mb_max": "ATX", "gpu_max": 400, "cooler_max": 175, "line": "gamer", "airflow": 3, "desc": "앞과 옆이 이어진 유리에 하얀 틀. 큰 부품도 넉넉히 들어가요.", "godot": true}
 ]

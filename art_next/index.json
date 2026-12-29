@@ -28,21 +28,6 @@
   "cable_white": "set of thick white sleeved PC power extension cables neatly fixed with small combs",
   "cable_pink": "set of thick pink and white sleeved PC power extension cables neatly fixed with small combs",
   "ledstrip": "coiled flexible LED light strip glowing in rainbow colors with a small plug",
-  "m2sink": "small finned aluminum heatsink cover with a pink thermal pad under it",
-  "gpu11": "cute pastel pink graphics card with two white fans, white metal bracket, gold connector",
-  "gpu12": "retro beige graphics card with two brown fans and a wood grain strip on the shroud, metal bracket, gold connector",
-  "gpu13": "huge liquid cooled graphics card with a flat black metal body, clear acrylic window and two hoses",
-  "ram8": "white memory stick with a white metal heat spreader and a soft pastel light bar on top, gold contacts",
-  "ram9": "luxury memory stick with a polished gold metal heat spreader and gold contacts",
-  "cool8": "white liquid CPU cooler, white radiator with three white fans connected by two white tubes to a round pump head",
-  "cool9": "tower CPU cooler with silver fins, a warm wooden top plate and one beige fan",
-  "cool10": "cute pink tower CPU cooler with a white fan and two small cat ears on the top plate",
-  "mb10": "tiny square mini ITX motherboard, black circuit board, two memory slots, one expansion slot",
-  "mb11": "pastel pink and white ATX motherboard, white circuit board with pink heatsinks, four memory slots",
-  "psu9": "very small compact SFX power supply box, black metal, small fan grille on top",
-  "case9": "cute pastel pink mid tower PC case with a glass side panel and two small cat ears on top",
-  "case10": "tiny mini PC case in silver aluminum with a brown leather carry handle on top",
-  "case11": "retro beige 1990s desktop tower PC case with a floppy drive slot and a big square power button",
-  "case12": "panoramic glass PC case with curved glass front corner, white frame, softly lit interior"
+  "m2sink": "small finned aluminum heatsink cover with a pink thermal pad under it"
  }
 }
