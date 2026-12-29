@@ -13,7 +13,10 @@ def load_json(name):
         return json.load(f)
 
 
-ITEMS = {it['id']: it for it in load_json('items.json')}
+ITEMS = {it['id']: it for it in load_json('items.json') if not it.get('godot')}   # 확장 소품은 Godot 판에만
+for _it in ITEMS.values():
+    if _it['cat'] == 'toy':   # '취미' 칸은 Godot 판에만
+        _it['cat'] = 'decor'
 PARTS = {p['id']: p for p in load_json('parts.json') if not p.get('godot')}   # 확장 부품은 Godot 판에만
 REQUESTS = [r for r in load_json('requests.json') if 'repair' not in r]   # 수리 의뢰는 Godot 판에만
 UPGRADES = {u['id']: u for u in load_json('upgrades.json')}

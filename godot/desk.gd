@@ -32,14 +32,19 @@ var page := 0
 var fail_t := -100000   # 전원이 안 켜졌을 때 LED 깜빡임
 # 소품 기믹: 놓인 소품을 누르면 반응. 조명은 껐다 켜기(p["off"], 저장됨), 나머지는 잠깐 효과
 const LIGHTS := ["lamp_warm", "lamp_cool", "monitor_bar", "mood_lamp", "moon_lamp", "salt_lamp", "candle", "rgb_cube",
+	"jellyfish", "lantern", "lava_lamp", "mushroom_lamp", "paper_lamp",
 	"wall_light", "neon_sign", "neon_heart", "neon_gg", "rgb_bar", "hex_light"]
 const GLOW := {"lamp_warm": Color8(255, 200, 120), "lamp_cool": Color8(190, 225, 255), "moon_lamp": Color8(255, 236, 180),
-	"salt_lamp": Color8(255, 150, 90), "candle": Color8(255, 180, 90), "mood_lamp": Color8(200, 140, 255)}   # 켜진 탁상 조명 주변 빛
+	"salt_lamp": Color8(255, 150, 90), "candle": Color8(255, 180, 90), "mood_lamp": Color8(200, 140, 255),
+	"jellyfish": Color8(120, 190, 255), "lantern": Color8(255, 190, 100), "lava_lamp": Color8(220, 110, 240), "mushroom_lamp": Color8(255, 225, 170), "paper_lamp": Color8(255, 226, 180)}   # 켜진 탁상 조명 주변 빛
 const FX := {
 	"speaker": "notes", "speaker_bt": "notes", "soundbar": "notes", "turntable": "notes", "headphones": "notes", "headset": "notes",
 	"mug": "steam", "tumbler": "steam", "humidifier": "steam", "diffuser": "steam",
 	"lucky_cat": "coin", "globe": "wobble", "rubik": "wobble", "figure": "wobble", "block_ship": "wobble",
-	"desk_fan": "wobble", "gamepad": "wobble", "desk_clock": "time", "wall_clock": "time", "calendar": "date"}
+	"desk_fan": "wobble", "gamepad": "wobble", "desk_clock": "time", "wall_clock": "time", "calendar": "date",
+	"radio": "notes", "synth": "notes", "musicbox": "notes", "ramen": "steam", "moka": "steam", "coffee_dripper": "steam", "teapot": "steam",
+	"newton": "wobble", "metronome": "wobble", "hourglass": "wobble", "snowglobe": "wobble", "duck": "wobble", "dino": "wobble", "train": "wobble",
+	"toy_robot": "wobble", "toy_car": "wobble", "umbrella_fan": "wobble", "bear_plush": "wobble", "cat_plush": "wobble", "capybara": "wobble", "astronaut": "wobble"}
 const FX_SEC := 1.4
 var back := false       # PC 뒷면 (책상 기기 선 꽂기 · 파워 스위치 · 수리 모니터 선)
 var bheld := []         # 뒷면에서 잡은 것: ["dev", 기기] · ["switch", y] · ["monitor", y]
@@ -65,7 +70,7 @@ func art(p: Dictionary) -> String:
 
 ## 위에서 본 그림 (top_<id>). 아직 없으면 ""
 func top_art(name: String) -> String:
-	return "top_" + name if ResourceLoader.exists("res://resource/top_%s.png" % name) else ""
+	return "top_" + name if DB._has("top_" + name) or DB._has("pixellab/top_" + name) else ""
 
 
 func all_ids() -> Array:

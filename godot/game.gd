@@ -795,7 +795,7 @@ static func delete_save() -> void:
 		DirAccess.remove_absolute(SAVE_PATH)
 
 
-const CAT_LABEL := {"screen": "화면", "input": "키보드 · 마우스", "light": "조명", "audio": "오디오", "decor": "소품", "wall": "벽 장식"}
+const CAT_LABEL := {"screen": "화면", "input": "키보드 · 마우스", "light": "조명", "audio": "오디오", "decor": "소품", "toy": "취미", "wall": "벽 장식"}
 
 
 static func _name(i: String) -> String:

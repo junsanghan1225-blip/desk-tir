@@ -481,6 +481,9 @@ func _initialize() -> void:
 			ok(DB._has("pixellab/" + DB.inb(id)), "조립 그림: " + DB.inb(id))
 	for id in DB.ITEMS:   # 모든 소품이 새 화풍 (쇼핑 아이콘 = 책상 배치 그림)
 		ok(DB.skin(id) != id, "새 화풍 그림 없음: " + id)
+		if DB.ITEMS[id].get("godot", false):   # 2차 소품 40개: 실제 크기 그림 + 위에서 본 그림
+			ok(DB._has(id) and DB._has("pixellab/top_" + id), "소품 크기 · 위에서 본 그림: " + id)
+			ok(absf(DB.size_of(id).x - Rules.foot_of(id).x) <= 2, "정면 폭 = 책상 폭: " + id)
 	ok(DB.skin("mug__c1") == "pixellab/mug__c1" and DB.skin("top_mug") == "pixellab/top_mug" and DB.skin("inb_gpu3") == "pixellab/inb_gpu3", "색 · 위에서 본 그림 · 조립 그림도 PixelLab")
 
 	# --- 수리 점검비: 정면 빼고 2곳까지 무료, 그다음 화면마다 1만 ---
