@@ -16,6 +16,11 @@ func _initialize() -> void:
 	ok(I18n.t("구독자 1만 스트리머") == "10K-sub streamer", "구독자 수는 돈이 아님: " + I18n.t("구독자 1만 스트리머"))
 	ok(I18n.t("예산 50만").contains("₩500K"), "예산은 돈: " + I18n.t("예산 50만"))
 	I18n.lang = "ko"
+	var rooms: Dictionary = load("res://godot/desk.gd").ROOMS
+	for r in DB.REQUESTS:   # 책상을 꾸미는 손님은 모두 자기 방이 있음
+		ok(r.get("type", "full") != "full" or r.has("repair") or rooms.has(r["face"]), "손님 방 없음: " + r["customer"])
+	for k in rooms:
+		ok(DB._has("pixellab/room_" + rooms[k]), "방 그림 없음: " + rooms[k])
 	for r in DB.REQUESTS:   # 손님마다 얼굴 · 움직임 그림이 다 있는지
 		for n in ["guest_%s_neutral", "guest_%s_happy", "guest_%s_sad", "guest_%s_blink", "guest_%s_talk", "face_%s_neutral", "face_%s_happy", "face_%s_sad"]:
 			ok(DB._has("pixellab/" + n % r["face"]), "손님 그림 없음: " + n % r["face"])

@@ -510,11 +510,25 @@ func by_depth() -> Array:
 	return desk
 
 
+## 손님 얼굴 → 방 (resource/pixellab/room_*.png, 책상 위 벽만). 소품이 묻히지 않게 밤처럼 어둡게 맞춰 둔 그림
+const ROOMS := {
+	"student": "studio", "senior": "studio", "office": "homeoffice", "grad": "plant", "dev": "devcave", "writer": "library",
+	"grandma": "hanok", "grandduo": "hanok", "streamer": "streaming", "prostar": "streaming", "progamer": "esports", "prodebut": "esports",
+	"designer": "designer", "webtoon": "designer", "dorm": "dorm", "cafe": "cafe", "sales": "corp", "professor": "cottage",
+	"granddaughter": "plant", "tax": "taxoffice", "asmr": "asmr", "couple": "nursery", "ceo": "startup", "space_kid": "space",
+	"cafe2": "cafe2", "video4k": "photostudio", "landlord": "penthouse",
+}
+const ROOM_WALL := [270, 216, 1280, 650]   # room_bg_clean에서 책상 위쪽
+
+
 func draw_front() -> void:
 	if Game.mine:
 		draw_my_room()
 	else:
 		spr("room_bg_clean", 775, 325)   # 창밖 도시는 소품과 겹쳐 어수선해서 뺌 (2026-12-01)
+		var room: String = ROOMS.get(Game.request()["face"], "") if Game.order_index < Game.todays_requests().size() else ""
+		if room != "":
+			m.draw_texture_rect(DB.tex("pixellab/room_" + room), _rect(ROOM_WALL), false)
 	for p in Game.placed.filter(func(p): return p["layer"] == "wall") + by_depth():
 		if not lifted(p):
 			if Rules.mount_of(p["id"]) == "arm":
