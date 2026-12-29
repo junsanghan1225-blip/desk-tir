@@ -727,7 +727,7 @@ func draw_board() -> void:
 		outline(b, DIM)
 		text(b[0] + 110, (b[1] + b[3]) / 2.0, "메인보드 자리", 18, DIM)
 		return
-	put("inb_" + DB.look(pc.parts["MB"]), b)
+	put(DB.inb(pc.parts["MB"]), b)
 	var l := lever_rect()   # 소켓 레버: 열리면 위로 선다
 	if pc.lever_open:
 		box([l[0] + 5, l[3], l[2] - 5, l[3] + 56], Color8(216, 216, 224))
@@ -740,18 +740,18 @@ func draw_board() -> void:
 func draw_parts() -> void:
 	var pc := Game.pc
 	if pc.has("CPU"):
-		put("inb_cpu", cpu_rect())
+		put(DB.inb(pc.parts["CPU"]), cpu_rect())
 		if pc.paste and not pc.has("COOLER"):
 			put("inb_paste", cpu_rect())
 	if pc.has("SSD"):
-		put("inb_ssd", shifted(ssd_rect(), Vector2(0, lift("SSD"))))
+		put(DB.inb(pc.parts["SSD"]), shifted(ssd_rect(), Vector2(0, lift("SSD"))))
 	if pc.has("COOLER"):
-		put("inb_" + DB.look(pc.parts["COOLER"]), cooler_rect())
+		put(DB.inb(pc.parts["COOLER"]), cooler_rect())
 	for i in 4:
 		if pc.ram[i] != "":
 			var k := "RAM%d" % i
 			var up := lift(k)
-			put("inb_" + DB.look(pc.ram[i]), shifted(ram_rect(i), Vector2(0, up)))
+			put(DB.inb(pc.ram[i]), shifted(ram_rect(i), Vector2(0, up)))
 			var rr := ram_rect(i)   # 양 끝 흰 걸쇠: 들떠 있으면 바깥으로 벌어짐, 끝까지 들어가면 딸깍 닫힘
 			var open := up > 3.0
 			for e in [[rr[1] - 2, -1.0], [rr[3] + 2, 1.0]]:
@@ -762,8 +762,10 @@ func draw_parts() -> void:
 		text(PSU_BAY[0] + 60, 140, "파워 자리", 16, DIM)
 		return
 	var psu: Dictionary = pc.spec("PSU")
-	put("inb_psu_white" if pc.parts["PSU"] == "psu5" else "inb_psu", PSU_BAY)
-	text(PSU_BAY[0] + 150, PSU_BAY[1] + 18, "%dW" % psu["capacity"], 13)
+	put(DB.inb(pc.parts["PSU"]), PSU_BAY)
+	var w := text_w("%dW" % psu["capacity"], 13)
+	box([PSU_BAY[2] - 12 - w, PSU_BAY[1] + 5, PSU_BAY[2] - 2, PSU_BAY[1] + 31], Color(0.05, 0.04, 0.1, 0.8))   # 밝은 파워에서도 읽히게
+	text(PSU_BAY[2] - 6 - w, PSU_BAY[1] + 18, "%dW" % psu["capacity"], 13)
 	for c in PSU_CABLES:
 		if c.begins_with("pcie") and int(c.right(1)) >= psu["pcie"]:
 			continue
@@ -803,7 +805,7 @@ func draw_gpu() -> void:
 	if not pc.has("GPU"):
 		return
 	draw_brace()
-	put("inb_" + DB.look(pc.parts["GPU"]), shifted(gpu_rect(), Vector2(0, lift("GPU") + gpu_sag())))
+	put(DB.inb(pc.parts["GPU"]), shifted(gpu_rect(), Vector2(0, lift("GPU") + gpu_sag())))
 	for i in pc.spec("GPU")["pcie"]:
 		box(socket_rect("pcie%d" % i), Color8(20, 20, 28))
 		outline(socket_rect("pcie%d" % i), Color8(90, 90, 100))
@@ -933,7 +935,7 @@ func draw_fans() -> void:
 			continue
 		var rgb: bool = pc.parts[k] == "fan3"
 		if i == 0:
-			put("zoom_fan", r)
+			put(DB.px(pc.parts[k]), r)
 		else:   # 위 · 뒤는 옆에서 본 얇은 팬
 			box(r, Color8(36, 34, 46))
 			outline(r, Color8(90, 90, 104))

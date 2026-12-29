@@ -335,13 +335,13 @@ func draw_front() -> void:
 		b.draw_inside()
 		if pc.has("COOLER"):
 			var cc: Vector2 = b.center(b.cooler_rect())
-			if running and not faults().has("cpu_fan"):
+			if running and not faults().has("cpu_fan") and pc.parts["COOLER"] != "cool5":   # 팬리스는 돌 팬이 없음
 				fan_blades(cc, 52, spin * 1.2, 0.5)
 			if dusty:
 				dust_on(cc, 52)
 		if pc.has("GPU"):
 			var gr: Array = b.gpu_rect()
-			for q in [0.3, 0.7]:
+			for q in ([0.62] if pc.parts["GPU"] in ["gpu4", "gpu7"] else [0.3, 0.7]):   # 팬 하나짜리 카드
 				var gc := Vector2(gr[0] + (gr[2] - gr[0]) * q, (gr[1] + gr[3]) / 2.0)
 				if running and not faults().has("gpu_power"):
 					fan_blades(gc, 24, spin, 0.5)

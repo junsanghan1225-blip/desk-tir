@@ -467,9 +467,11 @@ func _initialize() -> void:
 	Game.delete_save()
 
 	# --- PixelLab 아이콘 대응표: 모든 id가 실제 물건이고 그림이 있으면 그걸 씀 ---
-	for id in DB.PX:
-		ok(DB.ITEMS.has(id) or DB.PARTS.has(id), "PX 대응표 id: " + id)
-	ok(DB.px("gpu9") == "pixellab/gpu3" and DB.px("cpu3") == "pixellab/cpu" and DB.px("psu5") == "pixellab/psu_white" and DB.px("case4") == "pixellab/case4", "부품 아이콘: id · 닮은 부품 · 종류 공통")
+	for id in DB.PARTS:   # 부품마다 자기 그림 (빌려 쓰지 않음) · 조립 화면 그림도 있음
+		if DB.PARTS[id]["type"] not in ["BRACE", "LCD"]:
+			ok(DB.px(id) == "pixellab/" + id, "부품 아이콘: %s → %s" % [id, DB.px(id)])
+		if DB.PARTS[id]["type"] not in ["CASE", "FAN", "BRACE", "LCD"]:
+			ok(DB._has("pixellab/" + DB.inb(id)), "조립 그림: " + DB.inb(id))
 	for id in DB.ITEMS:   # 모든 소품이 새 화풍 (쇼핑 아이콘 = 책상 배치 그림)
 		ok(DB.skin(id) != id, "새 화풍 그림 없음: " + id)
 	ok(DB.skin("mug__c1") == "pixellab/mug__c1" and DB.skin("top_mug") == "pixellab/top_mug" and DB.skin("inb_gpu3") == "pixellab/inb_gpu3", "색 · 위에서 본 그림 · 조립 그림도 PixelLab")

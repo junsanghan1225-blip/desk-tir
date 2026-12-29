@@ -48,17 +48,25 @@ static func spec(id: String) -> Dictionary:
 
 
 ## 부품 아이콘용 PixelLab 그림 이름 (resource/pixellab/). 부품 id → 닮은 부품(look) → 종류 공통 순으로 찾음.
-const PX := {"ssd4": "ssd_sata", "psu5": "psu_white"}
 const PX_TYPE := {"CPU": "cpu", "SSD": "ssd", "PSU": "psu", "FAN": "zoom_fan", "BRACE": "brace", "LCD": "lcd_cozy"}   # 종류 전체가 한 그림
 
 
 ## 부품 아이콘: PixelLab 그림 → 같은 화풍으로 바꾼 그림(styled/) → "" (기존 그림)
 static func px(id: String) -> String:
 	var t: String = PARTS[id]["type"] if PARTS.has(id) else ""
-	for c in [id, look(id), PX.get(id, ""), PX_TYPE.get(t, "")]:
+	for c in [id, look(id), PX_TYPE.get(t, "")]:
 		if c != "" and _has("pixellab/" + c):
 			return "pixellab/" + c
 	return "styled/" + id if _has("styled/" + id) else ""
+
+
+## 조립 화면(보드 위) 그림: 부품 id → 닮은 부품 → 종류 공통. 쇼핑 아이콘과 같은 제품으로 보이게
+const INB_TYPE := {"CPU": "cpu", "SSD": "ssd", "PSU": "psu"}
+static func inb(id: String) -> String:
+	for c in [id, look(id)]:
+		if _has("pixellab/inb_" + c):
+			return "inb_" + c
+	return "inb_" + INB_TYPE.get(PARTS[id]["type"], look(id))
 
 
 static var _skin := {}

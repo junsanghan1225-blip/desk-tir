@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://chkp5mhjrmv5a"
-path="res://.godot/imported/inb_psu_white.png-022e5bd28ec3b3418fd73805a837c2ef.ctex"
+uid="uid://dlmfjkvuuftx2"
+path="res://.godot/imported/inb_ssd3.png-8b41eea101a9ca43ff95f9e61ca0fe2d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://resource/pixellab/inb_psu_white.png"
-dest_files=["res://.godot/imported/inb_psu_white.png-022e5bd28ec3b3418fd73805a837c2ef.ctex"]
+source_file="res://resource/pixellab/inb_ssd3.png"
+dest_files=["res://.godot/imported/inb_ssd3.png-8b41eea101a9ca43ff95f9e61ca0fe2d.ctex"]
 
 [params]
 
