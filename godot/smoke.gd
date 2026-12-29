@@ -337,6 +337,26 @@ func run() -> void:
 		b.up(main.mouse.x, main.mouse.y)
 	check(Game.pc.tidy() and "선 정리 끝" in b.toast, "선 정리: %s %s %s" % [b.messy(), Game.pc.snarl, b.toast])
 	await shot("8m_cable_tidy")
+	var mine := Game.pc
+	for mb in ["mb1", "mb4"]:                  # 어떤 그래픽카드든 길잡이 점선대로 놓으면 정리됨
+		for gpu in DB.PARTS.keys().filter(func(i): return DB.PARTS[i]["type"] == "GPU"):
+			Game.pc = PCBuild.full({"case": "case4", "mb": mb, "cpu": "cpu9", "gpu": gpu, "psu": "psu4"})
+			for guard in 6:
+				var left: Array = b.messy().filter(func(q): return not Game.pc.ties.has(q))
+				if left.is_empty():
+					break
+				for k in [0.7, 0.5, 0.85, 1.0]:        # 가운데가 아니어도 잡히는 곳이면 됨
+					var p: Vector2 = b.cable_pts(left[0])[0].lerp(b.cable_pts(left[0])[1], k)
+					b.down(p.x, p.y, false)
+					if b.held.size() > 1 and b.held[0] == "tie":
+						break
+					b.held = []
+				if b.held.is_empty():
+					break
+				main.mouse = b.tidy_path(b.held[1])[1]
+				b.up(main.mouse.x, main.mouse.y)
+			check(Game.pc.tidy(), "길잡이대로 선 정리: %s %s %s" % [mb, gpu, b.messy()])
+	Game.pc = mine
 	check("전원" in b.next_step()[0], "다 조립하면 안내는 전원: " + b.next_step()[0])
 	tap(b.BTN_POST)
 	var wob: String = Game.pc.wobbly
