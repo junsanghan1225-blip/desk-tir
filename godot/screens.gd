@@ -94,6 +94,7 @@ class Request extends Mode:
 	var phase := 0   # 0 들어오는 중 · 1 말풍선 · 2 주문 메모 (수락 대기)
 	var li := 0
 	var t0 := 0
+	var said := 0   # 지금 대사가 뜬 시각 (입 움직임)
 	var thumped := false
 
 	func enter() -> void:
@@ -113,9 +114,11 @@ class Request extends Mode:
 	func down(x: float, y: float, _right: bool) -> void:
 		if phase == 0:   # 누르면 걸어오기 건너뜀
 			phase = 1
+			said = Time.get_ticks_msec()
 			return
 		if phase == 1:
 			li += 1
+			said = Time.get_ticks_msec()
 			sfx("click")
 			if li >= Game.lines().size():
 				phase = 2
@@ -123,6 +126,7 @@ class Request extends Mode:
 		if inside(x, y, BTN_AGAIN):   # 말 다시 듣기
 			phase = 1
 			li = 0
+			said = Time.get_ticks_msec()
 			sfx("click")
 			return
 		if not inside(x, y, BTN_ACCEPT):   # 수락을 눌러야 넘어감
@@ -148,10 +152,11 @@ class Request extends Mode:
 		var k := clampf(t() / WALK, 0.0, 1.0) if phase == 0 else 1.0
 		if phase == 0 and k >= 1.0:
 			phase = 1
+			said = Time.get_ticks_msec()
 		var x := STAND_X if phase < 2 else 380.0   # 메모를 볼 땐 옆으로 비켜 섬
 		draw_shop()
 		var walking := k < 1.0
-		draw_guest("face_%s_%s" % [req["face"], mood()], x, -24.0 * (1.0 - k), k)   # 스르륵 떠오르며 나타남
+		draw_guest("face_%s_%s" % [req["face"], mood()], x, -24.0 * (1.0 - k), k, phase == 1 and li < Game.lines().size() and is_talking(Game.lines()[li], said))   # 스르륵 떠오르며 나타남
 		if brings_pc():
 			if not walking and not thumped:   # 카운터에 털썩
 				thumped = true
@@ -2536,7 +2541,7 @@ class Handover extends Mode:
 		var req := Game.request()
 		var k := clampf(t() / 0.7, 0.0, 1.0) if not placed else 1.0
 		draw_shop()
-		draw_guest("face_%s_%s" % [req["face"], "happy" if placed else "neutral"], STAND_X, -24.0 * (1.0 - k), k)
+		draw_guest("face_%s_%s" % [req["face"], "happy" if placed else "neutral"], STAND_X, -24.0 * (1.0 - k), k, k >= 1.0 and is_talking("제 PC 다 됐나요?", t0 + 700))
 		draw_counter()
 		if placed:
 			draw_shadow(ON_COUNTER)

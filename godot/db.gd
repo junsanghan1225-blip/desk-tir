@@ -17,6 +17,8 @@ static func _static_init() -> void:
 	for p in _load("parts"):
 		PARTS[p["id"]] = p
 	REQUESTS = _load("requests")
+	for r in REQUESTS:   # 손님마다 자기 얼굴 ("face"는 그림이 없는 pico2d 버전이 씀)
+		r["face"] = r.get("art", r["face"])
 	for u in _load("upgrades"):
 		UPGRADES[u["id"]] = u
 	for d in _load("days"):

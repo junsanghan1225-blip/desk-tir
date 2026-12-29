@@ -73,6 +73,8 @@ static func t(s: String) -> String:
 		key += s.substr(at, mt.get_start() - at) + "{%d}" % nums.size()
 		nums.append(won(mt.get_string(1), mt.get_string(2)) if mt.get_string(2) != "" else mt.get_string())
 		at = mt.get_end()
+		if s.left(mt.get_start()).ends_with("구독자 ") or s.substr(at).strip_edges().begins_with("명"):   # 구독자 1만은 돈이 아님
+			nums[-1] = nums[-1].replace("₩", "")
 	key += s.substr(at)
 	var out := find(key)
 	if out == "":

@@ -158,9 +158,24 @@ func tones(face: String) -> Array:   # [옷 색, 피부 색] 초상화에서 뽑
 	return _tone[face]
 
 
-func draw_guest(face: String, x: float, bob := 0.0, alpha := 1.0) -> void:
+## 손님 움직임: 가끔 눈 깜빡 · 말할 땐 입 뻐끔 (평소 표정만 그림이 있음). ms = 지금 시각
+static func guest_frame(g: String, ms: int, talking: bool) -> String:
+	if not g.ends_with("_neutral"):
+		return g
+	var c := ms % 6100   # 6.1초마다 두 번, 간격을 다르게 해서 기계 같지 않게
+	if c < 130 or (c > 3700 and c < 3830):
+		return g.replace("_neutral", "_blink")
+	return g.replace("_neutral", "_talk") if talking and ms % 260 < 130 else g
+
+
+func draw_guest(face: String, x: float, bob := 0.0, alpha := 1.0, talking := false) -> void:
 	var g := face.replace("face_", "guest_")   # PixelLab 상반신 그림이 있으면 그걸로 (얼굴 아이콘도 같은 그림에서 잘라 씀)
 	if DB._has("pixellab/" + g):
+		var ms := Time.get_ticks_msec()
+		var f := guest_frame(g, ms, talking)
+		if DB._has("pixellab/" + f):
+			g = f
+		bob += roundf(sin(ms / 3600.0 * TAU) * 2.0)   # 숨쉬기: 3.6초에 한 번 살짝 오르내림 (아래쪽은 카운터에 가려짐)
 		put(g, [x - 170, COUNTER_Y - 40 + bob, x + 170, COUNTER_Y + 380 + bob], Color(1, 1, 1, alpha))
 		return
 	var tn := tones(face)
@@ -187,6 +202,11 @@ func draw_guest(face: String, x: float, bob := 0.0, alpha := 1.0) -> void:
 
 func draw_circle_rim(c: Vector2, r: float, col: Color) -> void:
 	circle(c.x, c.y, r, col)
+
+
+## 말하는 시간: 글자 수만큼, 길어도 2.5초 (since = 대사가 뜬 시각 ms)
+static func is_talking(line: String, since: int) -> bool:
+	return Time.get_ticks_msec() - since < mini(300 + line.length() * 70, 2500)
 
 
 ## 아래 대화창: 이름표 + 대사 (비주얼 노벨식, 손님 가운데를 가리지 않게)

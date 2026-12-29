@@ -11,6 +11,18 @@ func ok(cond: bool, what: String) -> void:
 
 
 func _initialize() -> void:
+	I18n.init()
+	I18n.lang = "en"
+	ok(I18n.t("구독자 1만 스트리머") == "10K-sub streamer", "구독자 수는 돈이 아님: " + I18n.t("구독자 1만 스트리머"))
+	ok(I18n.t("예산 50만").contains("₩500K"), "예산은 돈: " + I18n.t("예산 50만"))
+	I18n.lang = "ko"
+	for r in DB.REQUESTS:   # 손님마다 얼굴 · 움직임 그림이 다 있는지
+		for n in ["guest_%s_neutral", "guest_%s_happy", "guest_%s_sad", "guest_%s_blink", "guest_%s_talk", "face_%s_neutral", "face_%s_happy", "face_%s_sad"]:
+			ok(DB._has("pixellab/" + n % r["face"]), "손님 그림 없음: " + n % r["face"])
+	ok(Mode.guest_frame("guest_dev_neutral", 50, true) == "guest_dev_blink", "눈 깜빡임")
+	ok(Mode.guest_frame("guest_dev_neutral", 520, true) == "guest_dev_talk", "말하는 입")
+	ok(Mode.guest_frame("guest_dev_neutral", 520, false) == "guest_dev_neutral", "말 안 하면 입 다묾")
+	ok(Mode.guest_frame("guest_dev_happy", 50, true) == "guest_dev_happy", "웃는 얼굴은 그대로")
 	Game.SAVE_PATH = "user://test_save.json"   # 실제 플레이 저장은 그대로 두기
 	# --- 조립 (pcbuild.py) ---
 	var b := PCBuild.new()
