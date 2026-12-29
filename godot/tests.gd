@@ -224,6 +224,7 @@ func _initialize() -> void:
 	var paid_now := Game.settle({"stars": 2})
 	ok(paid_now[0] == 100 and Game.money == before + paid_now[0] + paid_now[1] + Game.ACHV["first"][2] and Game.ledger[-1]["cost"] == 4, "정산")
 	ok(Game.settle({"stars": 0}) == [40, 0] and Game.settle({"stars": 1})[0] == 80, "실망하면 깎아서 냄 (별0 = 40%, 별1 = 80%)")
+	ok(Game.settle({"stars": 1, "boot": "메인보드가 없어요"}) == [0, 0], "안 켜지는 PC는 책상이 예뻐도 0원 · 팁 없음")
 	ok(Game.bill.any(func(b): return b[0] == "물건 값"), "정산 내역")
 	var up_req: Dictionary = DB.REQUESTS.filter(func(q): return q.has("upgrade"))[0]
 	var up_pc := PCBuild.full(up_req["upgrade"]["pc"])

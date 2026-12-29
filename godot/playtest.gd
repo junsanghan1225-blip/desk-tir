@@ -240,11 +240,13 @@ func plug_all() -> void:
 
 func tidy() -> void:
 	var bd = b()
-	for c in Game.pc.cables.keys():
-		if c == "front":
-			continue
-		var p: Vector2 = bd.cable_pts(c)[1]
+	for guard in 6:
+		var left: Array = bd.messy()
+		if left.is_empty():
+			break
+		var p: Vector2 = bd.cable_pts(left[0])[1]
 		bd.down(p.x, p.y, false)
+		var c: String = bd.held[1] if bd.held.size() > 1 and bd.held[0] == "tie" else left[0]   # 겹친 곳에선 다른 선이 잡힐 수도: 잡힌 선부터
 		main.mouse = bd.tidy_path(c)[1]
 		bd.up(main.mouse.x, main.mouse.y)
 		did("drag", 2.2)

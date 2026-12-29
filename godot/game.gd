@@ -456,7 +456,7 @@ static func skip_burn() -> void:
 	burn = "skip_as" if computer().unstable() or rng.randi() % 100 < SKIP_AS else "skip"
 
 
-## 납품 정산: 손님은 예산만큼 내고 별 1개당 팁. 별 0개면 0원. [대금, 팁]
+## 납품 정산: 손님은 예산만큼 내고 별 1개당 팁. 안 켜지는 PC는 0원. [대금, 팁]
 const PAY_RATE := [40, 80, 100, 100]   # 별 0~3개일 때 받는 비율(%). 별 0개 = 실망: 그래도 일부는 냄
 
 
@@ -491,13 +491,15 @@ static func settle(result: Dictionary) -> Array:
 	if fire:
 		result["stars"] = 0
 	var budget: int = pay_base()
-	var sat: int = roundi(budget * PAY_RATE[result["stars"]] / 100.0) - budget   # 실망하면 깎아서 냄
+	var dead: bool = result.get("boot", "ok") != "ok"
+	var rate: int = 0 if dead else PAY_RATE[result["stars"]]
+	var sat: int = roundi(budget * rate / 100.0) - budget   # 실망하면 깎아서 냄, 안 켜지면 한 푼도 안 냄
 	if fire:
 		sat = -budget
 	var pay: int = max(0, budget + sat)
 	var fire_v := -pc_value() if fire else 0
 	money += fire_v
-	var tip: int = result["stars"] * budget * TIP_RATE[level() - 1] / 100
+	var tip: int = 0 if dead else result["stars"] * budget * TIP_RATE[level() - 1] / 100
 	streak = streak + 1 if result["stars"] == 3 else 0   # 계속할 이유: 연속 만점이면 팁이 불어남
 	var combo: int = tip * mini(streak - 1, 3) / 2 if streak >= 2 else 0
 	var sleuth: int = 2 if request().has("repair") and result["stars"] > 0 and hints_used == 0 else 0
@@ -509,7 +511,7 @@ static func settle(result: Dictionary) -> Array:
 	last_gift = gift() if result["stars"] == 3 else ""
 	if last_gift != "":
 		stock[last_gift] = stock.get(last_gift, 0) + 1
-	bill = [["손님 예산", budget], ["만족도 별 %d개 (%d%%)" % [result["stars"], PAY_RATE[result["stars"]]], sat],
+	bill = [["손님 예산", budget], ["안 켜지는 PC (0%)" if dead else "만족도 별 %d개 (%d%%)" % [result["stars"], rate], sat],
 		["팁", tip], ["연속 만점 %d번째 (팁 보너스)" % streak, combo], ["명탐정 보너스 (힌트 없이 수리)", sleuth], ["점검 시간 (무료 %d곳 넘게 열어 봄)" % FREE_LOOKS, -look_fee],
 		[BURN.get(burn, "번인 테스트"), burn_v], ["긴 그래픽카드 처짐 → 며칠 뒤 A/S 출장", sag_v], hid, ["손님 집에서 불! PC값 전부 배상", fire_v], ["물건 값", -spent()]]
 	if ship_paid > 0:
