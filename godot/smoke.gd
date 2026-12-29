@@ -872,6 +872,15 @@ func run() -> void:
 		sh.t0 -= 1000
 		tap([0, 0, 100, 100])
 	on("ending")
+	var en = main.modes["ending"]              # 뒷이야기: 눌러서 한 명씩 → 건너뛰면 장면 모음
+	check(not Game.history.is_empty() and en.at == 0, "뒷이야기 첫 손님")
+	await shot("story_ending_scene")
+	en.t0 -= 1000
+	tap([0, 0, 100, 100])
+	check(en.at == mini(1, Game.history.size()), "눌러서 다음 손님")
+	if en.at < Game.history.size():
+		tap(en.BTN_SKIP)
+	check(en.at == Game.history.size(), "건너뛰면 마지막 화면")
 	Game.day = 1                               # 첫 손님(본체만): '켜졌다!' 뒤 BIOS · 번인 없이 바로 손님 앞으로
 	Game.order_index = 0
 	Game.reset_order()

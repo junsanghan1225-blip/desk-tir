@@ -368,6 +368,8 @@ func _initialize() -> void:
 	ok(not Game.goal_met(), "목표 미달")
 	for nm in DB.REQUESTS.map(func(q): return q["customer"]):
 		ok(DB.STORY["epilogue"].has(nm), "뒷이야기 있음: " + nm)
+	for q in DB.REQUESTS:
+		ok(DB._has("pixellab/ep_%s_good" % q["face"]) and DB._has("pixellab/ep_%s_bad" % q["face"]), "뒷이야기 그림: " + q["customer"])
 
 	# --- 내장 그래픽: 사무용은 그래픽카드 없이 ---
 	var office := PCBuild.full({"cpu": "cpu6", "mb": "mb2", "cooler": "cool1", "ram": ["ram2", "ram2"]})

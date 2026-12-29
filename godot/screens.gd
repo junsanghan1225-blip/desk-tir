@@ -1948,15 +1948,43 @@ class Dex extends Mode:
 
 
 class Ending extends Mode:
-	## 마지막 날 마감 뒤: 가게를 지켰는지 + 손님마다 그 뒤 이야기
+	## 마지막 날 마감 뒤: 손님마다 그 뒤 이야기를 한 장면씩 → 마지막에 가게를 지켰는지 + 장면 모음
+	const PIC := [256, 178, 1024, 610]   # 256x144 그림 3배
+	const BTN_SKIP := [972, 648, 1128, 704]   # 일시정지 · 소리 왼쪽
+	const SHOW_MS := 4500   # 안 눌러도 넘어가는 시간
 	var t0 := 0
+	var at := 0   # 지금 손님. names.size() = 마지막 화면
 
 	func enter() -> void:
+		at = 0
+		t0 = Time.get_ticks_msec()
+		if Game.history.is_empty():
+			finish()
+
+	func since() -> int:
+		return Time.get_ticks_msec() - t0
+
+	func finish() -> void:
+		at = Game.history.size()
 		t0 = Time.get_ticks_msec()
 		sfx("star" if Game.goal_met() else "sad")
 
-	func down(_x: float, _y: float, _right: bool) -> void:
-		if Time.get_ticks_msec() - t0 < 1500:
+	func next() -> void:
+		at += 1
+		t0 = Time.get_ticks_msec()
+		if at >= Game.history.size():
+			finish()
+
+	func down(x: float, y: float, _right: bool) -> void:
+		if at < Game.history.size():
+			if inside(x, y, BTN_SKIP):
+				sfx("click")
+				finish()
+			elif since() > 250:   # 두 번 눌려 한 명을 건너뛰지 않게
+				sfx("click")
+				next()
+			return
+		if since() < 1500:
 			return
 		m.modes["title"].message = "엔딩: %s · 단골 %d명 · 고장 도감 %d/%d" % ["가게를 지켰어요" if Game.goal_met() else "가게 문을 닫았어요", happy(), Game.faults_known(), PCBuild.FAULTS.size()]
 		Game.delete_save()
@@ -1965,22 +1993,52 @@ class Ending extends Mode:
 	func happy() -> int:
 		return Game.history.values().filter(func(s): return s >= 2).size()
 
+	static func picture(name: String) -> String:   # 손님 이름 → 뒷이야기 그림
+		for q in DB.REQUESTS:
+			if q["customer"] == name:
+				return "pixellab/ep_%s_%s" % [q["face"], "good" if Game.history.get(name, 0) >= 2 else "bad"]
+		return ""
+
 	func draw() -> void:
 		box([0, 0, 1280, H], BG)
-		var ok := Game.goal_met()
-		text(80, 660, "가게를 지켰어요!" if ok else "가게 문을 닫았어요…", 44, GREEN if ok else PINK)
-		text(80, 610, (("건물주가 서재 책상을 보고 웃었어요. 임대료를 내고도 %d만 원이 남았어요." if Game.history.get("건물주", 0) == 3 else "임대료를 내고도 %d만 원이 남았어요. 의뢰소는 내일도 문을 열어요.") % (Game.money - Game.goal())) if ok else ("%d만 원이 모자랐어요. 건물주가 열쇠를 가져갔어요." % (Game.goal() - Game.money)), 22, INK)
-		text(80, 560, "그 뒤 손님들은…", 22, GOLD)
+		if at < Game.history.size():
+			draw_guest_story()
+		else:
+			draw_last()
+
+	func draw_guest_story() -> void:
 		var names := Game.history.keys()
-		var shown := mini(names.size(), int((Time.get_ticks_msec() - t0) / 400.0))   # 한 줄씩 떠오름
-		var lift := maxi(0, shown - 11) * 40   # 손님이 많으면 위로 밀려 올라감 (11줄까지 보임)
-		for i in shown:
-			var y := 510 - i * 40 + lift
-			if y > 510:
-				continue
+		if since() > SHOW_MS:
+			next()
+			return
+		var who: String = names[at]
+		var good: bool = Game.history[who] >= 2
+		var k := clampf(since() / 350.0, 0.0, 1.0)
+		text(80, 672, "그 뒤 손님들은…", 22, GOLD)
+		text_c([PIC[0], 650, PIC[2], 694], "%d / %d" % [at + 1, names.size()], 22, QUIET)
+		button(BTN_SKIP, "건너뛰기", VIOLET)
+		box(grow(PIC, 6), CYAN if good else DIM)
+		box(PIC, Color.BLACK)
+		if picture(who) != "":
+			m.draw_texture_rect(DB.tex(picture(who)), _rect(PIC), false, Color(1, 1, 1, k))
+		text_c([80, 116, 1200, 156], who, 22, CYAN if good else QUIET)
+		var lines := wrap_text(Game.epilogue(who), 1080, 22)
+		for i in lines.size():
+			text_c([80, 72 - i * 34, 1200, 112 - i * 34], lines[i], 22, INK)
+
+	func draw_last() -> void:
+		var ok := Game.goal_met()
+		text(80, 672, "가게를 지켰어요!" if ok else "가게 문을 닫았어요…", 44, GREEN if ok else PINK)
+		text(80, 622, (("건물주가 서재 책상을 보고 웃었어요. 임대료를 내고도 %d만 원이 남았어요." if Game.history.get("건물주", 0) == 3 else "임대료를 내고도 %d만 원이 남았어요. 의뢰소는 내일도 문을 열어요.") % (Game.money - Game.goal())) if ok else ("%d만 원이 모자랐어요. 건물주가 열쇠를 가져갔어요." % (Game.goal() - Game.money)), 22, INK)
+		var names := Game.history.keys()
+		var cols := 8   # 42명 = 6줄까지 들어감
+		for i in mini(names.size(), int(since() / 40.0)):   # 장면 모음: 차르륵 (망한 장면은 어둡게)
+			var x := 80 + i % cols * 141
+			var y := 510 - i / cols * 85
 			var good: bool = Game.history[names[i]] >= 2
-			text(80, y, names[i], 22, CYAN if good else QUIET)
-			text(380, y, Game.epilogue(names[i]), 22, INK if good else DIM)
+			box([x - 2, y - 2, x + 130, y + 76], CYAN if good else DIM)
+			if picture(names[i]) != "":
+				m.draw_texture_rect(DB.tex(picture(names[i])), _rect([x, y, x + 128, y + 74]), false, Color.WHITE if good else Color(0.45, 0.45, 0.5))
 		text(80, 30, "단골 %d명  ·  고장 도감 %d/%d  ·  업적 %d/%d     화면을 눌러 타이틀로" % [happy(), Game.faults_known(), PCBuild.FAULTS.size(), Game.achv.size(), Game.ACHV.size()], 22, QUIET)
 
 
