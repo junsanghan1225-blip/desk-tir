@@ -360,7 +360,8 @@ func down(x: float, y: float, right: bool) -> void:
 		return
 	var hit := placed_at(x, y)
 	var grab := cable_at(Vector2(x, y))
-	if tool == "" and not grab.is_empty() and (hit.is_empty() or hit[0] in ["MB", "CASE"]):   # 선 정리: 선 아무 데나 잡아 끌면 그 자리가 꺾임 (부품 위에선 부품이 먼저)
+	var braced: bool = not hit.is_empty() and hit[0] == "BRACE" and pc.brace_ok() and not grab.is_empty() and grab[0] in messy()   # 다 맞춘 지지대 뒤에 가린 선: 정리할 게 남았으면 선 먼저
+	if tool == "" and not grab.is_empty() and (hit.is_empty() or hit[0] in ["MB", "CASE"] or braced):   # 선 정리: 선 아무 데나 잡아 끌면 그 자리가 꺾임 (부품 위에선 부품이 먼저)
 		var c: String = grab[0]
 		if not Game.pc.routes.has(c):
 			Game.pc.routes[c] = [messy_mid(c)]

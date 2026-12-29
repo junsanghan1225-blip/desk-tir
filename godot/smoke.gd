@@ -356,6 +356,15 @@ func run() -> void:
 				main.mouse = b.tidy_path(b.held[1])[1]
 				b.up(main.mouse.x, main.mouse.y)
 			check(Game.pc.tidy(), "길잡이대로 선 정리: %s %s %s" % [mb, gpu, b.messy()])
+	Game.pc = PCBuild.full({"case": "case7", "mb": "mb7", "cpu": "cpu10", "gpu": "gpu3", "psu": "psu7"})
+	Game.pc.place("brace1")                     # 다 맞춘 지지대에 가린 선도 잡힘
+	Game.pc.brace_h = (PCBuild.BRACE_OK[0] + PCBuild.BRACE_OK[1]) / 2.0
+	var hid: Vector2 = b.cable_pts("pcie1")[1]
+	check(Game.pc.has("BRACE") and b.placed_at(hid.x, hid.y) == ["BRACE", -1], "지지대가 선을 가림")
+	b.down(hid.x, hid.y, false)
+	check(b.held.size() > 1 and b.held[0] == "tie" and b.held[1] == "pcie1", "지지대 뒤 선 잡기: %s" % [b.held])
+	b.held = []
+	Game.pc.routes.clear()
 	Game.pc = mine
 	check("전원" in b.next_step()[0], "다 조립하면 안내는 전원: " + b.next_step()[0])
 	tap(b.BTN_POST)
