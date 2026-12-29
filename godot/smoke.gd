@@ -515,7 +515,7 @@ func run() -> void:
 	check(ms["paired"] == true, "3초 꾹 → 페어링: " + desk.toast)
 	tap(desk.BTN_ZOOM_OUT)
 	check(desk.zoom == null, "확대에서 돌아가기")
-	tap(desk.BTN_POWER)
+	tap(desk.btn_power())
 	check(Game.power and desk.dp_linked(Game.placed[0]), "전원: " + desk.toast)
 	Game.power_t -= 1000
 	await shot("7g_power_boot")

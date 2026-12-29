@@ -7,8 +7,8 @@ const ROW_H := 31
 const ROW_TOP := 600
 const ROOM := [270, 0, 1280, 650]
 const PC_RECT := [1166, 210, 1256, 394]   # 책상 오른쪽 PC (앞면이 보임. 옆모습은 조립 탭의 "완성 모습")
-const BTN_POWER := [1198, 388, 1222, 412]
-const CASE_BODY := {"case1": Color8(42, 35, 80), "case2": Color8(232, 230, 242), "case3": Color8(20, 16, 42), "case4": Color8(232, 230, 242), "case5": Color8(42, 35, 80)}
+const LED_AT := {"case9": 0.16, "case10": 0.36, "case11": 0.69}   # 전원 버튼 자리 (케이스 그림 위에서부터의 비율, 나머지는 맨 위 0.06)
+const CASE_BODY := {"case1": Color8(42, 35, 80), "case2": Color8(232, 230, 242), "case3": Color8(20, 16, 42), "case4": Color8(232, 230, 242), "case5": Color8(42, 35, 80), "case9": Color8(240, 160, 188), "case10": Color8(176, 182, 192), "case11": Color8(203, 192, 150), "case12": Color8(232, 230, 242)}
 ## 모니터 그림 속 화면 위치 [x1, y1, x2, y2, 그림 너비, 그림 높이] (위에서부터, 원래 그림 기준)
 const SCREEN := {"monitor_22": [6, 6, 184, 110, 190, 172], "monitor_144": [6, 6, 202, 120, 208, 182], "monitor_240": [6, 6, 210, 124, 216, 190], "monitor_qhd165": [6, 6, 228, 134, 234, 196], "monitor_4k": [6, 6, 270, 156, 276, 222], "monitor_oled": [6, 6, 228, 134, 234, 212], "monitor_pivot": [6, 6, 104, 196, 110, 258], "monitor_portable": [6, 6, 134, 84, 140, 114], "monitor": [6, 6, 202, 116, 208, 176], "monitor_27": [6, 6, 202, 116, 208, 176], "monitor_white": [6, 6, 202, 116, 208, 176], "monitor_curve": [10, 16, 308, 112, 318, 176]}
 const BTN_DONE := [1100, 10, 1270, 50]
@@ -250,7 +250,7 @@ func down(x: float, y: float, right: bool) -> void:
 	if inside(x, y, BTN_PHOTO):
 		take_photo()
 		return
-	if not top_view and inside(x, y, grow(BTN_POWER, 10)) and Game.pc.has("CASE"):
+	if not top_view and inside(x, y, grow(btn_power(), 10)) and Game.pc.has("CASE"):
 		press_power()
 		return
 	if inside(x, y, BTN_VIEW):
@@ -744,6 +744,16 @@ func draw_arm(a: Dictionary, target: Vector2) -> void:
 	box([target.x - 12, target.y - 12, target.x + 12, target.y + 12], c)   # 모니터 뒤 VESA 판
 
 
+## 책상 위 PC의 전원 버튼: 케이스마다 그림 키가 달라서 그려진 그림에 맞춤
+func btn_power() -> Array:
+	var r := PC_RECT
+	var cid: String = Game.pc.parts.get("CASE", "case1")
+	var t := DB.tex(DB.skin("front_" + cid)).get_size()
+	var h: float = t.y * minf((r[2] - r[0]) / t.x, (r[3] - r[1]) / t.y)
+	var y: float = r[1] + h * (1.0 - LED_AT.get(cid, 0.06))
+	return [1199, y - 12, 1223, y + 12]
+
+
 ## 조립한 PC: 유리 옆판 안에 조립 화면의 부품 배치를 그대로 줄여서 + 앞쪽 전원 버튼
 func draw_pc() -> void:
 	var pc := Game.pc
@@ -756,7 +766,7 @@ func draw_pc() -> void:
 	var cid: String = pc.parts["CASE"]
 	var t := Time.get_ticks_msec() / 1000.0
 	var on: bool = Game.power
-	put("front_" + cid if ResourceLoader.exists("res://resource/front_%s.png" % cid) else "front_case1", r)
+	put("front_" + cid if DB._has("pixellab/front_" + cid) else "front_case1", r)
 	if on and cid in ["case3", "case4", "case7"]:   # 앞판 너머로 비치는 RGB 팬
 		for i in 3:
 			var c := Vector2((r[0] + r[2]) / 2.0, r[3] - 70 - i * 45)
@@ -764,11 +774,11 @@ func draw_pc() -> void:
 	if on and cid == "case3":
 		box([r[0] + 10, r[1] + 54, r[2] - 10, r[3] - 44], Color.from_hsv(fmod(t * 0.08, 1.0), 0.7, 1.0, 0.08))
 	var failing: bool = Time.get_ticks_msec() - fail_t < 1500
-	var c2 := center(BTN_POWER)
+	var c2 := center(btn_power())
 	var led: Color = CYAN if on else (PINK if failing and int(t * 6) % 2 else (Color(GOLD, 0.5 + 0.5 * sin(t * 4)) if pc.boots() else Color8(70, 64, 96)))
 	m.draw_arc(Vector2(c2.x, H - c2.y), 6, 0, TAU, 16, led, 2)
 	if on:
-		box([r[0] + 67, r[3] - 31, r[0] + 87, r[3] - 28], CYAN if fmod(t * 7, 2.0) < 1 else Color8(30, 60, 70))   # HDD 불빛
+		box([c2.x + 14, c2.y - 2, c2.x + 30, c2.y + 1], CYAN if fmod(t * 7, 2.0) < 1 else Color8(30, 60, 70))   # HDD 불빛
 
 
 ## 옆모습 (조립 탭 "완성 모습"): 케이스 그림의 유리창 너머로 실제 조립한 부품 + 파워 덮개 + 앞 팬. r = 196:210 비율
@@ -788,7 +798,7 @@ func draw_side(r: Array, on: bool) -> void:
 		b.draw_board()
 		b.draw_inside()
 	m.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if cid in ["case3", "case4", "case7"]:
+	if cid in ["case3", "case4", "case7", "case12"]:
 		for i in 3:   # 앞쪽 흡기 팬
 			var c := Vector2(g[2] - 12 * sc, g[3] - 34 * sc - i * 40 * sc)
 			circle(c.x, c.y, 15 * sc, Color8(20, 16, 34))
@@ -798,7 +808,7 @@ func draw_side(r: Array, on: bool) -> void:
 					var a2 := t * 12.0 + q * TAU / 4
 					line(c, c + Vector2(cos(a2), sin(a2)) * 10 * sc, Color(0.6, 0.6, 0.75, 0.6), 3 * sc)
 	var shroud := [g[0], g[1], g[2], g[1] + sh]   # 파워 덮개
-	box(shroud, Color8(214, 212, 228) if cid in ["case2", "case4"] else Color8(26, 22, 44))
+	box(shroud, Color8(214, 212, 228) if cid in ["case2", "case4", "case9", "case12"] else Color8(26, 22, 44))
 	box([shroud[0], shroud[3] - 3 * sc, shroud[2], shroud[3]], Color.from_hsv(fmod(t * 0.1, 1.0), 0.7, 1.0, 0.9) if on and cid in ["case3", "case7"] else Color8(60, 54, 90))
 	if on:
 		box(g, Color.from_hsv(fmod(t * 0.08, 1.0), 0.6, 1.0, 0.08))
@@ -808,7 +818,7 @@ func draw_side(r: Array, on: bool) -> void:
 		var lr := [lx - 3 * sc, g[1] + sh + 6 * sc, lx + lw + 3 * sc, g[1] + sh + 6 * sc + lw * 9 / 16.0 + 6 * sc]
 		box(lr, Color8(20, 18, 26))
 		b.lcd_face([lr[0] + 3 * sc, lr[1] + 3 * sc, lr[2] - 3 * sc, lr[3] - 3 * sc], on)
-	put("side_" + cid if ResourceLoader.exists("res://resource/side_%s.png" % cid) else "side_case1", r)
+	put("side_" + cid if DB._has("pixellab/side_" + cid) else "side_case1", r)
 	poly([Vector2(g[0] + 8 * sc, g[3] - 6 * sc), Vector2(g[0] + 30 * sc, g[3] - 6 * sc), Vector2(g[0] + 80 * sc, g[1] + 6 * sc), Vector2(g[0] + 58 * sc, g[1] + 6 * sc)], Color(1, 1, 1, 0.06))   # 유리 반사
 	var pb := Vector2(r[0] + 175 * sc, r[3] - 23 * sc)
 	m.draw_arc(Vector2(pb.x, H - pb.y), 6 * sc, 0, TAU, 16, CYAN if on else Color8(70, 64, 96), 2 * sc)

@@ -315,7 +315,7 @@ func run() -> void:
 	tap(b.tab_rect(1))                         # 책상에서 PC 전원 → 선은 알아서 꽂히고 모니터가 켜짐
 	on("desk")
 	check(not Game.power)
-	tap(desk.BTN_POWER)
+	tap(desk.btn_power())
 	check(Game.power and desk.dp_linked(Game.placed[0]), "전원: " + desk.toast)
 	Game.power_t -= 1000
 	await shot("7g_power_boot")

@@ -479,6 +479,11 @@ func _initialize() -> void:
 			ok(DB.px(id) == "pixellab/" + id, "부품 아이콘: %s → %s" % [id, DB.px(id)])
 		if DB.PARTS[id]["type"] not in ["CASE", "FAN", "BRACE", "LCD"]:
 			ok(DB._has("pixellab/" + DB.inb(id)), "조립 그림: " + DB.inb(id))
+	for k in range(1, 13):   # 케이스마다 책상 정면 · 조립 옆모습 그림
+		ok(DB._has("pixellab/front_case%d" % k) and DB._has("pixellab/side_case%d" % k), "케이스 그림 case%d" % k)
+	var tiny := PCBuild.new()
+	tiny.place("case10")
+	ok(PCBuild.full({"case": "case10", "mb": "mb10", "cooler": "cool1", "gpu": "gpu11", "ram": ["ram8", "ram8"], "psu": "psu9"}).boots() and "안 들어가요" in tiny.check("mb11"), "3차 부품: 손잡이 미니 케이스 조립 · ATX는 안 들어감")
 	for id in DB.ITEMS:   # 모든 소품이 새 화풍 (쇼핑 아이콘 = 책상 배치 그림)
 		ok(DB.skin(id) != id, "새 화풍 그림 없음: " + id)
 		if DB.ITEMS[id].get("godot", false):   # 2차 소품 40개: 실제 크기 그림 + 위에서 본 그림

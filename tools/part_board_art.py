@@ -61,3 +61,30 @@ d = ImageDraw.Draw(im)
 for x in range(body[0] + 2, body[2] - 2, 6):
     d.rectangle([x, body[1] + 2, x + 3, body[3] - 3], fill="#d98a52")
 im.save(R + "inb_ssd5.png")
+
+# --- 3차 부품 15개 중 안 뽑은 것 ---
+def whiten(src, dst, box, light):   # 금색 방열판 칸만 하얗게
+    im = Image.open(R + src).convert("RGBA")
+    im.paste(tint(im.crop(box), "#8f93a6", light), box[:2])
+    im.save(R + dst)
+
+
+whiten("ram9.png", "ram8.png", (26, 23, 230, 48), "#ffffff")   # 뽑은 화이트 램은 기판이 투명하게 뚫려서 골드 램 모양을 씀
+im = Image.open(R + "inb_ram9.png").convert("RGBA")
+gold = im.load()
+grey = tint(im, "#8f93a6", "#ffffff").load()
+for y in range(im.height):
+    for x in range(im.width):
+        r, g, b, a = gold[x, y]
+        if a and g > b + 25 and r > g and x < im.width * 0.62:
+            gold[x, y] = grey[x, y]
+im.save(R + "inb_ram8.png")
+tint(Image.open(R + "inb_cool3.png").convert("RGBA"), "#6d7488", "#ffffff").save(R + "inb_cool8.png")
+tint(Image.open(R + "inb_mb2.png").convert("RGBA"), "#07070b", "#c9ccd6").save(R + "inb_mb10.png")
+im = Image.open(R + "inb_mb5.png").convert("RGBA")   # 핑크 보드: 하얀 보드의 방열판 · 램 슬롯 · 칩셋만 분홍
+for b in [(0, 0, 157, 36), (0, 36, 24, 104), (182, 18, 202, 174), (228, 18, 248, 174), (270, 186, 325, 234)]:
+    im.paste(tint(im.crop(b), "#c95f88", "#ffd3e0"), b[:2])
+im.save(R + "inb_mb11.png")
+for k, dark, light in [("9", "#8a3a5e", "#ffb3cb"), ("10", "#4d525c", "#c6cbd4"), ("11", "#6a6044", "#d9cfa8")]:   # 케이스 옆모습
+    tint(Image.open(R + "side_case2.png").convert("RGBA"), dark, light).save(R + "side_case%s.png" % k)
+Image.open(R + "side_case4.png").save(R + "side_case12.png")
