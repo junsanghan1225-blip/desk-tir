@@ -424,6 +424,7 @@ func run() -> void:
 	Game.order_index = Game.todays_requests().find(Game.todays_requests().filter(func(q): return q.has("twist"))[0])
 	Game.checkouts = 1
 	check(not Game.call_due(), "특이 조건 의뢰엔 전화 없음 (신경 쓸 거리 하나만)")
+	Game.luck = 0
 	Game.day = 5
 	for i in Game.todays_requests().size():   # 전화가 오는 손님
 		Game.order_index = i

@@ -150,6 +150,7 @@ func run() -> void:
 		main.modes["uncle"].t0 -= 1000
 		tap([0, 0, 100, 100])
 	on("request")
+	Game.luck = 0                              # 전화 · 숨은 고장이 늘 같은 판으로 검사
 	Game.order_index = 1                       # 첫 손님(본체만 · BIOS · 번인 없음)은 아래 '첫 손님' 검사에서 따로
 	main.modes["request"].t0 -= 300
 	await shot("3_0_counter_walk")

@@ -24,6 +24,7 @@ const SKILL_AT := 3
 ## 숨은 고장: 수리 PC에 손님이 말 안 한 고장이 하나 더 있을 때가 있다. 고치면 손님에게 전화로 추가 수리비를 청함 (받아 줄 수도, 거절할 수도)
 const HIDDEN_CHANCE := 50
 const HIDDEN_POOL := {"dust": 2, "bloat": 2}   # 고장 -> 추가 수리비(만). 둘 다 켜지긴 해서 증상(열 · 소음 · 느림)으로만 눈치챔
+static var luck := 0           # 새 게임마다 다른 수: 전화 · 숨은 고장이 판마다 다른 손님에게 (이어하기는 같은 수라 그대로)
 static var hidden := ""        # 이번 수리의 숨은 고장 ("" = 없음)
 static var hidden_state := ""  # "" 아직 · "due" 고침(전화 대기) · "yes" 받아 줌 · "no" 거절
 static var stats := {}         # 업적용 누적 기록
@@ -73,6 +74,7 @@ const SHIP_FEE := 2         # 한 주문에서 두 번째 결제부터 붙는 �
 
 
 static func new_game() -> void:
+	luck = randi() % 1000000
 	money = START_MONEY
 	day = 1
 	stock = {}
@@ -135,7 +137,7 @@ static func call_due() -> bool:
 	if order_mod.has("call") or checkouts < 1 or order_index >= todays_requests().size() or request().has("repair") or request().has("twist") or request().get("type") in ["pc", "upgrade"]:   # 한 주문엔 신경 쓸 거리 하나만
 		return false
 	var rng := RandomNumberGenerator.new()
-	rng.seed = day * 1009 + order_index * 31 + 7   # 같은 날 같은 손님이면 늘 같음 (다시 해도 공평)
+	rng.seed = luck * 100003 + day * 1009 + order_index * 31 + 7   # 한 판 안에선 같은 날 같은 손님이면 늘 같음 (이어하기로 못 바꿈)
 	return rng.randi() % 100 < CALL_CHANCE[mini(day, CALL_CHANCE.size() - 1)]
 
 
@@ -143,7 +145,7 @@ static func call_due() -> bool:
 static func take_call() -> String:
 	var req := request()
 	var rng := RandomNumberGenerator.new()
-	rng.seed = day * 7717 + order_index
+	rng.seed = luck * 100003 + day * 7717 + order_index
 	var k: String = ["budget", "extra"][rng.randi() % 2]
 	if k == "extra":
 		var have := []
@@ -223,7 +225,7 @@ static func repair_pc() -> PCBuild:
 	b.live = not b.faults.has("psu_switch")   # 손님 PC는 꽂힌 채로 옴
 	if request().has("repair"):
 		var rng := RandomNumberGenerator.new()
-		rng.seed = day * 523 + order_index * 17   # 같은 손님이면 늘 같음
+		rng.seed = luck * 100003 + day * 523 + order_index * 17   # 한 판 안에선 같은 손님이면 늘 같음
 		var pool := HIDDEN_POOL.keys().filter(func(f): return not b.faults.has(f))
 		if rng.randi() % 100 < HIDDEN_CHANCE and not pool.is_empty():
 			hidden = pool[rng.randi() % pool.size()]
@@ -234,7 +236,7 @@ static func repair_pc() -> PCBuild:
 ## 숨은 고장을 고친 뒤 손님에게 거는 전화: 받아 주면 추가 수리비. 손님 말을 돌려줌
 static func take_upsell() -> String:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = day * 131 + order_index * 7
+	rng.seed = luck * 100003 + day * 131 + order_index * 7
 	hidden_state = "yes" if rng.randi() % 100 < 70 else "no"
 	return DB.say(request(), "up_" + hidden_state)
 
@@ -746,7 +748,7 @@ static func save(mode: String) -> void:
 		order = pack().merged({"cart": cart, "mod": order_mod})
 	var d := {"mode": mode, "money": money, "day": day, "stock": stock, "upgrades": upgrades.keys(), "stars_total": stars_total,
 		"history": history, "streak": streak, "ledger": ledger, "order_index": oi, "order": order, "used": used, "bought": bought, "dex": dex, "skill": skill, "hidden_state": hidden_state, "stats": stats, "achv": achv, "visits": visits,
-		"shelf": shelf, "my_desk": my_desk}
+		"shelf": shelf, "my_desk": my_desk, "luck": luck}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(d))
@@ -772,6 +774,7 @@ static func load_save() -> String:
 	for u in d["upgrades"]:
 		upgrades[u] = true
 	stars_total = d["stars_total"]
+	luck = d.get("luck", 0)
 	history = d["history"]
 	streak = d.get("streak", 0)
 	ledger = d["ledger"]

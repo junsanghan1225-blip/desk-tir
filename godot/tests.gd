@@ -523,6 +523,28 @@ func _initialize() -> void:
 
 	# --- 손님 전화 (돌발): 첫날은 없고, 둘째 날부터 가끔. 전화 내용이 의뢰에 반영되고 다음 손님 땐 사라짐 ---
 	Game.new_game()
+	var plans := {}   # 판마다 다른 손님에게 전화 · 숨은 고장, 같은 판에선 늘 같음
+	for l in [1, 1, 2, 3, 4, 5]:
+		Game.luck = l
+		var plan := []
+		for d in [2, 3, 4, 5]:
+			Game.day = d
+			for i in Game.todays_requests().size():
+				Game.order_index = i
+				Game.reset_order()
+				Game.checkouts = 1
+				plan.append([Game.call_due(), Game.hidden])
+		ok(not plans.has(l) or plans[l] == plan, "같은 판은 전화 · 숨은 고장이 그대로")
+		plans[l] = plan
+	ok(plans.values().any(func(x): return x != plans[1]), "판마다 전화 · 숨은 고장이 달라짐")
+	Game.luck = 77
+	Game.save("day_end")
+	Game.luck = 0
+	Game.load_save()
+	ok(Game.luck == 77, "이어하기는 같은 판")
+	Game.delete_save()
+	Game.new_game()
+	Game.luck = 0
 	var calls := 0
 	for d in [1, 2, 3, 4, 5]:
 		Game.day = d
