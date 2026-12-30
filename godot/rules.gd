@@ -361,19 +361,9 @@ const WIRE_PEN_MONITOR := 10
 # ---------- 채점 ----------
 ## 손님 만족도: 테마 25 + 필수/금지 25 + PC 성능 20 + 시너지 15 + 배선 15. 예산은 점수가 아니라 가게 마진.
 const MAX := {"테마 일치": 25, "필수 · 금지": 25, "PC 성능": 20, "조합 시너지": 15, "배선": 15, "증상 해결": 50, "성능": 50}
-const LINES := {
-	"테마 일치": "음… 제가 말한 분위기랑은 좀 달라요.",
-	"필수 · 금지": "부탁드린 게 빠졌거나, 싫다는 게 들어갔어요.",
-	"PC 성능": "켜지긴 하는데 좀 느리네요…",
-	"조합 시너지": "하나하나는 좋은데, 어울림이 아쉬워요.",
-	"배선": "선이 너무 엉켜 있어요… 정리 좀 해 주세요.",
-	"증상 해결": "어… 아직 그대로인데요?",
-	"성능": "고쳐지긴 했는데 좀 아쉬워요.",
-	"조립 마감": "나사가 덜 조여졌는지 덜컹거려요…",
-	"모니터": "모니터가 PC 성능을 못 따라가요. 화면이 아쉬워요.",
-	"배치": "물건은 좋은데… 쓰기 불편하게 놓였어요.",
-	"목표 달성": "바꿨는데도 아직 버벅여요…",
-}
+## 아쉬운 채점 항목 → 손님이 하는 말 (DB.say)
+const LINES := {"테마 일치": "r_theme", "필수 · 금지": "r_need", "PC 성능": "r_perf", "조합 시너지": "r_combo", "배선": "r_wire", "증상 해결": "r_symptom", "성능": "r_part",
+	"조립 마감": "r_finish", "모니터": "r_monitor", "배치": "r_layout", "목표 달성": "r_goal"}
 
 
 ## 특이 조건 (둘째 날부터 몇몇 의뢰에): 놓는 방식 자체를 바꾸게 만드는 퍼즐 같은 요청
@@ -501,15 +491,15 @@ static func score(req: Dictionary, placed: Array, pc: PCBuild, cables: Array) ->
 		var rp := {"증상 해결": 50.0 if b["ok"] and pc.faults.is_empty() and pc.picture() else 0.0, "성능": pc_s * 2.5}
 		if hid_had:
 			pc.faults[Game.hidden] = true
-		return _total(rp, {"증상 해결": 50, "성능": 50}, [], boot, 0)
+		return _total(req, rp, {"증상 해결": 50, "성능": 50}, [], boot, 0)
 	if req.has("upgrade"):   # 업그레이드: 목표만 넘기면 만점 (사용자 결정 12-30). 덜 쓴 만큼은 가게 이익으로 남음
 		var ub := Bench.run(Bench.parts_of(pc), req["use"]) if boot == "ok" else {"ok": false}
-		return _total({"목표 달성": 100.0 if ub["ok"] else pc_s * 2.0}, {"목표 달성": 100}, [], boot, 0)
+		return _total(req, {"목표 달성": 100.0 if ub["ok"] else pc_s * 2.0}, {"목표 달성": 100}, [], boot, 0)
 	if req.get("type") == "pc":   # PC 조립만 (본체만): 성능 + 조립 마감(나사)만 본다
 		var fin1 := 1.0 if pc.loose().is_empty() and pc.has("CASE") else 0.0
-		var pr := _total({"PC 성능": pc_s / 20.0 * 70.0, "조립 마감": fin1 * 30.0}, {"PC 성능": 70, "조립 마감": 30}, [], boot, 0)
+		var pr := _total(req, {"PC 성능": pc_s / 20.0 * 70.0, "조립 마감": fin1 * 30.0}, {"PC 성능": 70, "조립 마감": 30}, [], boot, 0)
 		if used_bad and boot == "ok":
-			pr["line"] = "새 제품만 부탁드렸는데… 중고 부품이 들어갔네요."
+			pr["line"] = DB.say(req, "r_used")
 		return pr
 	# PC + 데스크 의뢰: PC도 맞추고 책상도 꾸밈 (성능 · 분위기 · 소품 · 모니터 · 배선)
 	var fin := 1.0 if pc.loose().is_empty() and pc.has("CASE") else 0.0   # 나사를 다 조였는지
@@ -519,23 +509,23 @@ static func score(req: Dictionary, placed: Array, pc: PCBuild, cables: Array) ->
 	var pp := {}
 	for k in w:
 		pp[k] = fr[k] * w[k]
-	var res := _total(pp, w, syn, boot, wire[1])
+	var res := _total(req, pp, w, syn, boot, wire[1])
 	if wire[0] < 0:   # 선을 안 꽂고 납품: 총점에서 깎음
 		res["total"] = maxi(0, res["total"] + int(wire[0]))
 		res["stars"] = 3 if res["total"] >= 90 else 2 if res["total"] >= 75 else 1 if res["total"] >= 60 else 0
 		res["wire_pen"] = int(wire[0])
 	if used_bad and boot == "ok":
-		res["line"] = "새 제품만 부탁드렸는데… 중고 부품이 들어갔네요."
+		res["line"] = DB.say(req, "r_used")
 	return res
 
 
-static func _total(parts: Dictionary, mx: Dictionary, syn: Array, boot: String, unplugged: int) -> Dictionary:
+static func _total(req: Dictionary, parts: Dictionary, mx: Dictionary, syn: Array, boot: String, unplugged: int) -> Dictionary:
 	var total := 0.0
 	for k in parts:
 		total += parts[k]
 	var t := int(round(total))
 	return {"parts": parts, "max": mx, "total": t, "stars": 3 if t >= 90 else 2 if t >= 75 else 1 if t >= 60 else 0,
-		"synergies": syn, "boot": boot, "line": _reaction(parts, mx, boot, unplugged)}
+		"synergies": syn, "boot": boot, "line": _reaction(req, parts, mx, boot, unplugged)}
 
 
 ## 의뢰 종류: repair(고장 수리) · pc(PC 조립만) · upgrade(업그레이드) · full(PC 조립 + 데스크테리어)
@@ -574,13 +564,13 @@ static func screen_fit(placed: Array, use: Dictionary) -> float:
 	return f
 
 
-static func _reaction(parts: Dictionary, mx: Dictionary, boot: String, unplugged: int) -> String:
+static func _reaction(req: Dictionary, parts: Dictionary, mx: Dictionary, boot: String, unplugged: int) -> String:
 	if boot != "ok":
-		return "PC가 안 켜져요… (%s)" % boot
+		return DB.say(req, "r_dead") % boot
 	if unplugged > 0:
-		return "기기 %d개가 안 켜져요. 케이블이 안 꽂혀 있어요!" % unplugged
+		return DB.say(req, "r_unplug") % unplugged
 	var worst: String = parts.keys()[0]
 	for k in parts:
 		if parts[k] / mx[k] < parts[worst] / mx[worst]:
 			worst = k
-	return "상상한 그대로예요! 단골 할게요." if parts[worst] / mx[worst] >= 0.8 else LINES[worst]
+	return DB.say(req, ("fixed" if req.has("repair") else "best") if parts[worst] / mx[worst] >= 0.8 else LINES[worst])

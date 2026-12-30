@@ -8,6 +8,7 @@ static var REQUESTS := []
 static var UPGRADES := {}
 static var DAYS := {}
 static var STORY := {}   # 큰 목표 · 시작 이야기 · 손님별 뒷이야기 (Godot 판)
+static var VOICES := {}  # 손님 말투: say = 상황별 대사(말투마다), who = 손님별 말투 · 찾으러 올 때(ask) · 마음에 들 때(best)
 static var _tex := {}
 
 
@@ -24,6 +25,17 @@ static func _static_init() -> void:
 	for d in _load("days"):
 		DAYS[d["day"]] = d
 	STORY = _load("story")
+	VOICES = _load("voices")
+
+
+## 손님이 상황(key)에 하는 말. 말투가 없거나 그 말투에 없는 상황이면 기본 말투
+static func say(req: Dictionary, key: String) -> String:
+	var who: Dictionary = VOICES["who"].get(req.get("customer", ""), {})
+	if key in ["ask", "best"] and who.has(key):   # 손님마다 다른 말. 다시 왔을 땐 다음 말 (수리로 온 날은 안 셈)
+		var before := REQUESTS.filter(func(r): return r["customer"] == req["customer"] and r["day"] < req.get("day", 0) and r["day"] > 0 and not r.has("repair")).size()
+		return who[key][mini(before, who[key].size() - 1)]
+	var s: Dictionary = VOICES["say"]["game_good" if key == "best" else "put" if key == "ask" else key]
+	return s.get(who.get("voice", "base"), s["base"])
 
 
 static func _load(name: String):

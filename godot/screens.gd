@@ -1039,7 +1039,7 @@ class Trial extends Mode:
 		var tt := t()
 		var key: String = ["테마 일치", "배치"][stage]
 		var f: float = sc["parts"][key] / sc["max"][key]
-		var rx: Array = (["happy", "분위기 좋네요! 여기서 일하고 싶어요."] if f >= 0.8 else ["neutral", "음… 분위기가 조금 아쉬워요."] if f >= 0.5 else ["sad", "제가 말한 분위기랑 많이 달라요…"]) if stage == 0 			else (["happy", "손 닿는 데 딱딱 놓였네요. 쓰기 편하겠어요."] if f >= 0.8 else ["neutral", "몇 개는 쓰기 좀 불편하게 놓였네요."] if f >= 0.5 else ["sad", "이렇게 놓으면 쓰기 불편하겠어요…"])
+		var rx: Array = (["happy", DB.say(req, "view_good")] if f >= 0.8 else ["neutral", DB.say(req, "view_mid")] if f >= 0.5 else ["sad", DB.say(req, "view_bad")]) if stage == 0 			else (["happy", DB.say(req, "top_good")] if f >= 0.8 else ["neutral", DB.say(req, "top_mid")] if f >= 0.5 else ["sad", DB.say(req, "top_bad")])
 		var r2 := [380, 110, 1240, 610]
 		box([0, 0, 1280, 720], BG)
 		text(40, 670, "%s 님이 책상을 %s 보는 중" % [req["customer"], ["앞에서", "위에서"][stage]], 33, PINK)
@@ -1064,24 +1064,25 @@ class Trial extends Mode:
 			text_c([380, 50, 1240, 100], "누르면 " + ["탑뷰 보기", "전원 켜기"][stage], 22, QUIET)
 
 	func reaction() -> Array:   # [기분, 한마디]
+		var req := Game.request()
 		if not boot or r.get("shutdown", false):
-			return ["sad", "어… 화면이 안 나와요?"]
+			return ["sad", DB.say(req, "no_screen")]
 		var bad: bool = r.get("ram_low", false) and r["kind"] == "game"
 		if r["kind"] == "game" and hz > 0 and hz < r["target"] and r["ratio"] >= 1.0:
-			return ["neutral", "PC는 빠르다는데… 모니터가 %dHz라 부드럽진 않네요." % hz]
+			return ["neutral", DB.say(req, "hz_low") % hz]
 		if r["kind"] == "game" and r.get("low1", 9999) < r["target"] * 0.5 and r["ratio"] >= 1.0:
-			return ["neutral", "평균은 빠른데… 가끔 뚝뚝 끊겨요."]
+			return ["neutral", DB.say(req, "dips")]
 		if r["ratio"] >= 1.0 and not r["ok"] and not bad:   # 성능은 되는데 소음 기준을 넘음
-			return ["neutral", "빠른데… 좀 시끄럽네요."]
+			return ["neutral", DB.say(req, "loud_fast")]
 		match r["kind"]:
 			"game":
-				if r["ok"] and not bad: return ["happy", "와, 엄청 부드러워요!"] if r["ratio"] >= 1.3 else ["happy", "딱 원하던 느낌이에요."]
-				return ["sad", "자꾸 멈칫해요…"] if bad else ["neutral" if r["ratio"] >= 0.75 else "sad", "음… 좀 버벅이네요."]
+				if r["ok"] and not bad: return ["happy", DB.say(req, "game_great")] if r["ratio"] >= 1.3 else ["happy", DB.say(req, "game_good")]
+				return ["sad", DB.say(req, "game_ram")] if bad else ["neutral" if r["ratio"] >= 0.75 else "sad", DB.say(req, "game_lag")]
 			"render", "code":
-				return ["happy", "벌써 끝났어요?"] if r["ok"] else ["neutral", "기다리는 게 좀 길어요…"]
+				return ["happy", DB.say(req, "work_fast")] if r["ok"] else ["neutral", DB.say(req, "work_slow")]
 		if not r["ok"]:
-			return ["neutral", "좀 시끄럽네요…"]
-		return ["happy", "조용하고 좋네요."]
+			return ["neutral", DB.say(req, "loud")]
+		return ["happy", DB.say(req, "quiet")]
 
 	## 부팅 화면: 삐 → 로고 → 바탕화면
 	func draw_boot(sc: Array, tt: float) -> void:
@@ -1543,6 +1544,11 @@ class Call extends Mode:
 		put("face_%s_neutral" % req["face"], [r[0] + 30, r[1] + 60, r[0] + 230, r[1] + 260])
 		text(r[0] + 260, r[3] - 100, req["customer"], 22, CYAN)
 		var y: float = r[3] - 150
+		if mine:   # 내가 먼저 전하는 말
+			for ln in wrap_text({"dust": "속에 먼지가 꽉 차 있어서 싹 털었어요", "bloat": "몰래 돌던 이상한 프로그램도 지웠어요"}[Game.hidden], r[2] - r[0] - 300, 22):
+				text(r[0] + 260, y, ln, 22, QUIET)
+				y -= 32
+			y -= 8
 		for ln in wrap_text("\"%s\"" % said, r[2] - r[0] - 300, 24):
 			text(r[0] + 260, y, ln, 24, INK)
 			y -= 34
@@ -2599,14 +2605,14 @@ class Handover extends Mode:
 		var req := Game.request()
 		var k := clampf(t() / 0.7, 0.0, 1.0) if not placed else 1.0
 		draw_shop()
-		draw_guest("face_%s_%s" % [req["face"], "happy" if placed else "neutral"], STAND_X, -24.0 * (1.0 - k), k, k >= 1.0 and is_talking("제 PC 다 됐나요?", t0 + 700))
+		draw_guest("face_%s_%s" % [req["face"], "happy" if placed else "neutral"], STAND_X, -24.0 * (1.0 - k), k, k >= 1.0 and is_talking(DB.say(req, "ask"), t0 + 700))
 		draw_counter()
 		if placed:
 			draw_shadow(ON_COUNTER)
 			draw_tower(ON_COUNTER, true, Game.computer().parts.get("CASE", ""))
 			draw_light()
 			text(40, 680, "%s 님이 찾으러 왔어요" % req["customer"], 22, CYAN)
-			talk(req["customer"], ["오, 다 됐어요? 여기서 한번 켜 볼게요!"], "누르면 켜 보기 ▶")
+			talk(req["customer"], [DB.say(req, "put")], "누르면 켜 보기 ▶")
 			return
 		if dragging:
 			var p := m.mouse
@@ -2617,4 +2623,4 @@ class Handover extends Mode:
 		draw_light()
 		text(40, 680, "%s 님이 찾으러 왔어요" % req["customer"], 22, CYAN)
 		if k >= 1.0:
-			talk(req["customer"], ["제 PC 다 됐나요?"], "오른쪽 PC를 끌어 카운터에 ▶", BUBBLE_L)
+			talk(req["customer"], [DB.say(req, "ask")], "오른쪽 PC를 끌어 카운터에 ▶", BUBBLE_L)

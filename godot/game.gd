@@ -155,10 +155,10 @@ static func take_call() -> String:
 		else:
 			var id: String = pool[rng.randi() % pool.size()]
 			order_mod = {"call": k, "required": req["required"] + [{"any": [id], "count": 1, "named": true}]}
-			return "아 참, %s도 하나 놓아 주실 수 있어요? 예산은 그대로라 죄송해요!" % _name(id)
+			return DB.say(req, "call_item") % _name(id)
 	var cut: int = maxi(5, roundi(req["budget"] * 0.08 / 5.0) * 5)
 	order_mod = {"call": "budget", "budget": req["budget"] - cut}
-	return "죄송해요, 갑자기 돈 들 데가 생겨서… 예산을 %d만 줄여도 될까요?" % cut
+	return DB.say(req, "call_cut") % cut
 
 
 ## 특이 조건 한 줄 (책상에서 맞추면 ✓)
@@ -236,10 +236,7 @@ static func take_upsell() -> String:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = day * 131 + order_index * 7
 	hidden_state = "yes" if rng.randi() % 100 < 70 else "no"
-	var what: String = {"dust": "속에 먼지가 꽉 차 있어서 싹 털었어요", "bloat": "몰래 돌던 이상한 프로그램도 지웠어요"}[hidden]
-	if hidden_state == "yes":
-		return "%s? 어쩐지 시끄럽더라니! 그만큼 더 드릴게요." % what
-	return "%s? 음… 그건 부탁 안 했는데요. 추가 비용은 좀 곤란해요." % what
+	return DB.say(request(), "up_" + hidden_state)
 
 
 ## 숨은 고장 정산 줄 [이름, 금액]: 받아 줌 +수리비 · 놓침 -1(나중에 A/S) · 거절 · 없음은 0
@@ -786,6 +783,10 @@ static func load_save() -> String:
 	stats = d.get("stats", {})
 	achv = d.get("achv", {})
 	visits = d.get("visits", {})
+	for h in [history, visits]:   # 이름이 바뀐 손님 (옛 저장)
+		if h.has("카페 2호점 낸 사장님"):
+			h["2호점 준비하는 카페 사장님"] = h["카페 2호점 낸 사장님"]
+			h.erase("카페 2호점 낸 사장님")
 	shelf = d.get("shelf", [])
 	my_desk = d.get("my_desk", {})
 	mine = false

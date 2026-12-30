@@ -187,7 +187,7 @@ func _initialize() -> void:
 	ok("독서 콤보" in syn and "균형 조명" in syn and syn.size() == 2, "시너지 %s" % [syn])
 	var r := Rules.score(dev, placed, good, wired)
 	ok(Rules.kind_of(dev) == "full" and r["parts"]["PC 성능"] == 28.5 and r["parts"]["모니터"] == 10 and not r["parts"].has("배선") and r["stars"] >= 2, "PC + 데스크 의뢰 채점 (기본 쿨러라 빌드가 목표보다 조금 느림) %s" % [r])
-	ok("케이블" in Rules.score(dev, placed, good, [])["line"], "선 안 꽂음")
+	ok("선" in Rules.score(dev, placed, good, [])["line"], "선 안 꽂음")
 	Rules.place_slot(placed, "lamp_cool", "desk", 6)
 	var bad := Rules.score(dev, placed, PCBuild.full({"psu": "psu1"}), wired)
 	ok(bad["parts"]["PC 성능"] == 0 and bad["parts"]["필수 · 금지"] == 7.5 and "VGA" in bad["line"], "금지 소품 · 부팅 실패")
@@ -265,7 +265,7 @@ func _initialize() -> void:
 	Game.burn = ""
 	Game.history["자취 1년차 대학생"] = 3
 	var regular: Dictionary = DB.REQUESTS.filter(func(q): return q.get("returns", false) and q["customer"] == "자취 1년차 대학생")[0]
-	ok("학점" in Game.lines(regular)[0], "단골 대사")
+	ok("과제" in Game.lines(regular)[0], "단골 대사")
 
 	# --- 수리 의뢰: 고장 난 채로 와서, 원인을 고치면 별 3개 ---
 	var fixes := {"재택근무 회사원": func(b: PCBuild): b.faults.erase("monitor_mb"),
@@ -459,7 +459,27 @@ func _initialize() -> void:
 	var newonly: Dictionary = DB.REQUESTS.filter(func(q): return q.get("used", "") == "new")[0]
 	var upc := PCBuild.full()
 	upc.used["RAM1"] = {"id": "ram2", "cond": 90, "paid": 3, "known": true}
-	ok("새 제품만" in Rules.score(newonly, [], upc, [])["line"], "새 제품만 손님에게 중고")
+	ok("새 제품" in Rules.score(newonly, [], upc, [])["line"], "새 제품만 손님에게 중고")
+
+	# --- 손님 말투 ---
+	for q in DB.REQUESTS:
+		ok(DB.VOICES["who"].has(q["customer"]), "말투 없는 손님: " + q["customer"])
+	var lord := {"customer": "건물주", "day": 10}
+	ok(DB.say(lord, "loud") == "귀에 거슬리는군." and DB.say({}, "loud") == "소리가 좀 신경 쓰이네요.", "말투별 대사 · 이름 없는 손님은 기본")
+	ok(DB.say({"customer": "새내기 스트리머", "day": 5}, "ask") != DB.say({"customer": "새내기 스트리머", "day": 3}, "ask"), "다시 온 손님은 다른 말")
+	I18n.lang = "en"
+	var said := []
+	for k in DB.VOICES["say"]:
+		said += DB.VOICES["say"][k].values().map(func(s): return s % ("쿠키 병" if "%s" in s else 20) if "%" in s else s)
+	for w in DB.VOICES["who"].values():
+		said += w["ask"] + w["best"]
+	for q in DB.REQUESTS:
+		said += q.get("lines", []) + q.get("lines_good", []) + q.get("lines_bad", []) + [q["customer"]]
+	for d in DB.DAYS.values():
+		said += [d["news"], d["hint"]]
+	for s in said:
+		ok(I18n._ko.search(I18n.t(s)) == null and not "{" in I18n.t(s), "영어 없는 대사: %s → %s" % [s, I18n.t(s)])
+	I18n.lang = "ko"
 
 	# --- 저장 ---
 	Game.pc = PCBuild.full()
