@@ -669,7 +669,7 @@ func run() -> void:
 	check(Game.load_save() == "news")
 	for n in ["door", "click", "cart", "buy", "pick", "place", "lever", "paste", "plug", "boot_ok"]:   # 그 순간에 실제 소리 파일을 불러와 틀었는지
 		check(main.sounds.get(n) != null, "소리 " + n)
-	Game.day = 3                               # 셋째 날: 특이 조건 있는 의뢰 / 다섯째 날: 결제 뒤 책상에 가면 손님 전화
+	Game.day = 4                               # 넷째 날: 특이 조건 · 해금 필요한 의뢰 / 다섯째 날: 결제 뒤 책상에 가면 손님 전화
 	Game.order_index = Game.todays_requests().find(Game.todays_requests().filter(func(q): return q.has("twist"))[0])
 	main.go("request")
 	intake()
