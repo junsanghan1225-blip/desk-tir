@@ -231,7 +231,7 @@ func _initialize() -> void:
 	var up0 := Rules.score(up_req, [], up_pc, [])
 	up_pc.remove("GPU"); up_pc.place("gpu4"); up_pc.plug("pcie0"); up_pc.screws["GPU"].fill(true)
 	var up1 := Rules.score(up_req, [], up_pc, [])
-	ok(Rules.kind_of(up_req) == "upgrade" and up0["parts"]["아낀 돈"] == 0 and up1["parts"]["목표 달성"] == 60, "업그레이드: 병목 그래픽카드만 바꾸면 목표 달성 %s → %s" % [up0["parts"], up1["parts"]])
+	ok(Rules.kind_of(up_req) == "upgrade" and up0["stars"] == 0 and up1["stars"] == 3, "업그레이드: 병목 그래픽카드만 바꾸면 별 3개 %s → %s" % [up0["parts"], up1["parts"]])
 	var pc_req: Dictionary = DB.REQUESTS.filter(func(q): return q.get("type") == "pc")[0]
 	var pr := Rules.score(pc_req, [], PCBuild.full(), [])
 	ok(Rules.kind_of(pc_req) == "pc" and pr["parts"].keys() == ["PC 성능", "조립 마감"] and pr["parts"]["조립 마감"] == 30 and pr["total"] > 50, "PC 조립만 의뢰: 성능 + 조립 마감만 채점 %s" % [pr])

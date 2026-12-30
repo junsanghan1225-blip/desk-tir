@@ -373,7 +373,6 @@ const LINES := {
 	"모니터": "모니터가 PC 성능을 못 따라가요. 화면이 아쉬워요.",
 	"배치": "물건은 좋은데… 쓰기 불편하게 놓였어요.",
 	"목표 달성": "바꿨는데도 아직 버벅여요…",
-	"아낀 돈": "좋아지긴 했는데… 생각보다 돈이 많이 들었네요.",
 }
 
 
@@ -503,10 +502,9 @@ static func score(req: Dictionary, placed: Array, pc: PCBuild, cables: Array) ->
 		if hid_had:
 			pc.faults[Game.hidden] = true
 		return _total(rp, {"증상 해결": 50, "성능": 50}, [], boot, 0)
-	if req.has("upgrade"):   # 업그레이드: 목표 달성 60 + 아낀 돈 40 (목표를 넘겨야 아낀 돈도 인정) → 다 갈아엎기보다 딱 필요한 것만
+	if req.has("upgrade"):   # 업그레이드: 목표만 넘기면 만점 (사용자 결정 12-30). 덜 쓴 만큼은 가게 이익으로 남음
 		var ub := Bench.run(Bench.parts_of(pc), req["use"]) if boot == "ok" else {"ok": false}
-		var save: float = clampf(1.0 - float(Game.spent()) / req["budget"], 0.0, 1.0) if ub["ok"] else 0.0
-		return _total({"목표 달성": 60.0 if ub["ok"] else pc_s * 2.0, "아낀 돈": 40.0 * save}, {"목표 달성": 60, "아낀 돈": 40}, [], boot, 0)
+		return _total({"목표 달성": 100.0 if ub["ok"] else pc_s * 2.0}, {"목표 달성": 100}, [], boot, 0)
 	if req.get("type") == "pc":   # PC 조립만 (본체만): 성능 + 조립 마감(나사)만 본다
 		var fin1 := 1.0 if pc.loose().is_empty() and pc.has("CASE") else 0.0
 		var pr := _total({"PC 성능": pc_s / 20.0 * 70.0, "조립 마감": fin1 * 30.0}, {"PC 성능": 70, "조립 마감": 30}, [], boot, 0)
