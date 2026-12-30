@@ -411,7 +411,7 @@ func run() -> void:
 	check(Game.load_save() == "news")
 	for n in ["door", "click", "cart", "buy", "pick", "place", "lever", "paste", "plug", "boot_ok"]:   # 그 순간에 실제 소리 파일을 불러와 틀었는지
 		check(main.sounds.get(n) != null, "소리 " + n)
-	Game.day = 3                               # 셋째 날: 특이 조건 있는 의뢰 / 다섯째 날: 결제 뒤 책상에 가면 손님 전화
+	Game.day = 4                               # 넷째 날: 특이 조건 · 해금 필요한 의뢰 / 다섯째 날: 결제 뒤 책상에 가면 손님 전화
 	Game.order_index = Game.todays_requests().find(Game.todays_requests().filter(func(q): return q.has("twist"))[0])
 	main.go("request")
 	intake()
@@ -424,6 +424,7 @@ func run() -> void:
 	Game.order_index = Game.todays_requests().find(Game.todays_requests().filter(func(q): return q.has("twist"))[0])
 	Game.checkouts = 1
 	check(not Game.call_due(), "특이 조건 의뢰엔 전화 없음 (신경 쓸 거리 하나만)")
+	Game.luck = 0
 	Game.day = 5
 	for i in Game.todays_requests().size():   # 전화가 오는 손님
 		Game.order_index = i
@@ -572,7 +573,7 @@ func run() -> void:
 	Game.pc.smoke = 100.0
 	var fire_m := Game.money
 	Game.settle({"stars": 3})
-	check(Game.bill.any(func(b): return "불" in b[0] and b[1] == -Game.pc_value() and b[1] < 0), "연기 100%%면 불 → PC값 배상 %s" % [Game.bill])
+	check(Game.bill.any(func(b): return "불" in b[0] and b[1] == -Game.fire_cost() and b[1] < 0), "연기 100%%면 불 → PC값 배상 %s" % [Game.bill])
 	Game.pc.smoke = 0.0
 	Game.pc.parts["GPU"] = "gpu6"               # 450W 카드 + 400W 파워 → 과부하 막대
 	check(Game.pc.overloaded(), "과부하 %d/%d" % [Game.pc.watt(), Game.pc.capacity()])

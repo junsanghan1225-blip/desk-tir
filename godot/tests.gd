@@ -224,13 +224,14 @@ func _initialize() -> void:
 	var paid_now := Game.settle({"stars": 2})
 	ok(paid_now[0] == 100 and Game.money == before + paid_now[0] + paid_now[1] + Game.ACHV["first"][2] and Game.ledger[-1]["cost"] == 4, "정산")
 	ok(Game.settle({"stars": 0}) == [40, 0] and Game.settle({"stars": 1})[0] == 80, "실망하면 깎아서 냄 (별0 = 40%, 별1 = 80%)")
+	ok(Game.settle({"stars": 1, "boot": "메인보드가 없어요"}) == [0, 0], "안 켜지는 PC는 책상이 예뻐도 0원 · 팁 없음")
 	ok(Game.bill.any(func(b): return b[0] == "물건 값"), "정산 내역")
 	var up_req: Dictionary = DB.REQUESTS.filter(func(q): return q.has("upgrade"))[0]
 	var up_pc := PCBuild.full(up_req["upgrade"]["pc"])
 	var up0 := Rules.score(up_req, [], up_pc, [])
 	up_pc.remove("GPU"); up_pc.place("gpu4"); up_pc.plug("pcie0"); up_pc.screws["GPU"].fill(true)
 	var up1 := Rules.score(up_req, [], up_pc, [])
-	ok(Rules.kind_of(up_req) == "upgrade" and up0["parts"]["아낀 돈"] == 0 and up1["parts"]["목표 달성"] == 60, "업그레이드: 병목 그래픽카드만 바꾸면 목표 달성 %s → %s" % [up0["parts"], up1["parts"]])
+	ok(Rules.kind_of(up_req) == "upgrade" and up0["stars"] == 0 and up1["stars"] == 3, "업그레이드: 병목 그래픽카드만 바꾸면 별 3개 %s → %s" % [up0["parts"], up1["parts"]])
 	var pc_req: Dictionary = DB.REQUESTS.filter(func(q): return q.get("type") == "pc")[0]
 	var pr := Rules.score(pc_req, [], PCBuild.full(), [])
 	ok(Rules.kind_of(pc_req) == "pc" and pr["parts"].keys() == ["PC 성능", "조립 마감"] and pr["parts"]["조립 마감"] == 30 and pr["total"] > 50, "PC 조립만 의뢰: 성능 + 조립 마감만 채점 %s" % [pr])
@@ -522,6 +523,28 @@ func _initialize() -> void:
 
 	# --- 손님 전화 (돌발): 첫날은 없고, 둘째 날부터 가끔. 전화 내용이 의뢰에 반영되고 다음 손님 땐 사라짐 ---
 	Game.new_game()
+	var plans := {}   # 판마다 다른 손님에게 전화 · 숨은 고장, 같은 판에선 늘 같음
+	for l in [1, 1, 2, 3, 4, 5]:
+		Game.luck = l
+		var plan := []
+		for d in [2, 3, 4, 5]:
+			Game.day = d
+			for i in Game.todays_requests().size():
+				Game.order_index = i
+				Game.reset_order()
+				Game.checkouts = 1
+				plan.append([Game.call_due(), Game.hidden])
+		ok(not plans.has(l) or plans[l] == plan, "같은 판은 전화 · 숨은 고장이 그대로")
+		plans[l] = plan
+	ok(plans.values().any(func(x): return x != plans[1]), "판마다 전화 · 숨은 고장이 달라짐")
+	Game.luck = 77
+	Game.save("day_end")
+	Game.luck = 0
+	Game.load_save()
+	ok(Game.luck == 77, "이어하기는 같은 판")
+	Game.delete_save()
+	Game.new_game()
+	Game.luck = 0
 	var calls := 0
 	for d in [1, 2, 3, 4, 5]:
 		Game.day = d

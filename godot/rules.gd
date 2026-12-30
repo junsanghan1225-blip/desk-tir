@@ -363,7 +363,7 @@ const WIRE_PEN_MONITOR := 10
 const MAX := {"테마 일치": 25, "필수 · 금지": 25, "PC 성능": 20, "조합 시너지": 15, "배선": 15, "증상 해결": 50, "성능": 50}
 ## 아쉬운 채점 항목 → 손님이 하는 말 (DB.say)
 const LINES := {"테마 일치": "r_theme", "필수 · 금지": "r_need", "PC 성능": "r_perf", "조합 시너지": "r_combo", "배선": "r_wire", "증상 해결": "r_symptom", "성능": "r_part",
-	"조립 마감": "r_finish", "모니터": "r_monitor", "배치": "r_layout", "목표 달성": "r_goal", "아낀 돈": "r_cost"}
+	"조립 마감": "r_finish", "모니터": "r_monitor", "배치": "r_layout", "목표 달성": "r_goal"}
 
 
 ## 특이 조건 (둘째 날부터 몇몇 의뢰에): 놓는 방식 자체를 바꾸게 만드는 퍼즐 같은 요청
@@ -492,10 +492,9 @@ static func score(req: Dictionary, placed: Array, pc: PCBuild, cables: Array) ->
 		if hid_had:
 			pc.faults[Game.hidden] = true
 		return _total(req, rp, {"증상 해결": 50, "성능": 50}, [], boot, 0)
-	if req.has("upgrade"):   # 업그레이드: 목표 달성 60 + 아낀 돈 40 (목표를 넘겨야 아낀 돈도 인정) → 다 갈아엎기보다 딱 필요한 것만
+	if req.has("upgrade"):   # 업그레이드: 목표만 넘기면 만점 (사용자 결정 12-30). 덜 쓴 만큼은 가게 이익으로 남음
 		var ub := Bench.run(Bench.parts_of(pc), req["use"]) if boot == "ok" else {"ok": false}
-		var save: float = clampf(1.0 - float(Game.spent()) / req["budget"], 0.0, 1.0) if ub["ok"] else 0.0
-		return _total(req, {"목표 달성": 60.0 if ub["ok"] else pc_s * 2.0, "아낀 돈": 40.0 * save}, {"목표 달성": 60, "아낀 돈": 40}, [], boot, 0)
+		return _total(req, {"목표 달성": 100.0 if ub["ok"] else pc_s * 2.0}, {"목표 달성": 100}, [], boot, 0)
 	if req.get("type") == "pc":   # PC 조립만 (본체만): 성능 + 조립 마감(나사)만 본다
 		var fin1 := 1.0 if pc.loose().is_empty() and pc.has("CASE") else 0.0
 		var pr := _total(req, {"PC 성능": pc_s / 20.0 * 70.0, "조립 마감": fin1 * 30.0}, {"PC 성능": 70, "조립 마감": 30}, [], boot, 0)

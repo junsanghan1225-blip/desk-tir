@@ -146,6 +146,7 @@ func run() -> void:
 		main.modes["uncle"].t0 -= 1000
 		tap([0, 0, 100, 100])
 	on("request")
+	Game.luck = 0                              # 전화 · 숨은 고장이 늘 같은 판으로 검사
 	Game.order_index = 1                       # 첫 손님(본체만 · BIOS · 번인 없음)은 아래 '첫 손님' 검사에서 따로
 	main.modes["request"].t0 -= 300
 	await shot("3_0_counter_walk")
@@ -337,6 +338,35 @@ func run() -> void:
 		b.up(main.mouse.x, main.mouse.y)
 	check(Game.pc.tidy() and "선 정리 끝" in b.toast, "선 정리: %s %s %s" % [b.messy(), Game.pc.snarl, b.toast])
 	await shot("8m_cable_tidy")
+	var mine := Game.pc
+	for mb in ["mb1", "mb4"]:                  # 어떤 그래픽카드든 길잡이 점선대로 놓으면 정리됨
+		for gpu in DB.PARTS.keys().filter(func(i): return DB.PARTS[i]["type"] == "GPU"):
+			Game.pc = PCBuild.full({"case": "case4", "mb": mb, "cpu": "cpu9", "gpu": gpu, "psu": "psu4"})
+			for guard in 6:
+				var left: Array = b.messy().filter(func(q): return not Game.pc.ties.has(q))
+				if left.is_empty():
+					break
+				for k in [0.7, 0.5, 0.85, 1.0]:        # 가운데가 아니어도 잡히는 곳이면 됨
+					var p: Vector2 = b.cable_pts(left[0])[0].lerp(b.cable_pts(left[0])[1], k)
+					b.down(p.x, p.y, false)
+					if b.held.size() > 1 and b.held[0] == "tie":
+						break
+					b.held = []
+				if b.held.is_empty():
+					break
+				main.mouse = b.tidy_path(b.held[1])[1]
+				b.up(main.mouse.x, main.mouse.y)
+			check(Game.pc.tidy(), "길잡이대로 선 정리: %s %s %s" % [mb, gpu, b.messy()])
+	Game.pc = PCBuild.full({"case": "case7", "mb": "mb7", "cpu": "cpu10", "gpu": "gpu3", "psu": "psu7"})
+	Game.pc.place("brace1")                     # 다 맞춘 지지대에 가린 선도 잡힘
+	Game.pc.brace_h = (PCBuild.BRACE_OK[0] + PCBuild.BRACE_OK[1]) / 2.0
+	var hid: Vector2 = b.cable_pts("pcie1")[1]
+	check(Game.pc.has("BRACE") and b.placed_at(hid.x, hid.y) == ["BRACE", -1], "지지대가 선을 가림")
+	b.down(hid.x, hid.y, false)
+	check(b.held.size() > 1 and b.held[0] == "tie" and b.held[1] == "pcie1", "지지대 뒤 선 잡기: %s" % [b.held])
+	b.held = []
+	Game.pc.routes.clear()
+	Game.pc = mine
 	check("전원" in b.next_step()[0], "다 조립하면 안내는 전원: " + b.next_step()[0])
 	tap(b.BTN_POST)
 	var wob: String = Game.pc.wobbly
@@ -665,7 +695,7 @@ func run() -> void:
 	check(Game.load_save() == "news")
 	for n in ["door", "click", "cart", "buy", "pick", "place", "lever", "paste", "plug", "boot_ok"]:   # 그 순간에 실제 소리 파일을 불러와 틀었는지
 		check(main.sounds.get(n) != null, "소리 " + n)
-	Game.day = 3                               # 셋째 날: 특이 조건 있는 의뢰 / 다섯째 날: 결제 뒤 책상에 가면 손님 전화
+	Game.day = 4                               # 넷째 날: 특이 조건 · 해금 필요한 의뢰 / 다섯째 날: 결제 뒤 책상에 가면 손님 전화
 	Game.order_index = Game.todays_requests().find(Game.todays_requests().filter(func(q): return q.has("twist"))[0])
 	main.go("request")
 	intake()
@@ -829,7 +859,7 @@ func run() -> void:
 	Game.pc.smoke = 100.0
 	var fire_m := Game.money
 	Game.settle({"stars": 3})
-	check(Game.bill.any(func(b): return "불" in b[0] and b[1] == -Game.pc_value() and b[1] < 0), "연기 100%%면 불 → PC값 배상 %s" % [Game.bill])
+	check(Game.bill.any(func(b): return "불" in b[0] and b[1] == -Game.fire_cost() and b[1] < 0), "연기 100%%면 불 → PC값 배상 %s" % [Game.bill])
 	Game.pc.smoke = 0.0
 	Game.pc.parts["GPU"] = "gpu6"               # 450W 카드 + 400W 파워 → 과부하 막대
 	check(Game.pc.overloaded(), "과부하 %d/%d" % [Game.pc.watt(), Game.pc.capacity()])

@@ -360,7 +360,8 @@ func down(x: float, y: float, right: bool) -> void:
 		return
 	var hit := placed_at(x, y)
 	var grab := cable_at(Vector2(x, y))
-	if tool == "" and not grab.is_empty() and (hit.is_empty() or hit[0] in ["MB", "CASE"]):   # 선 정리: 선 아무 데나 잡아 끌면 그 자리가 꺾임 (부품 위에선 부품이 먼저)
+	var braced: bool = not hit.is_empty() and hit[0] == "BRACE" and pc.brace_ok() and not grab.is_empty() and grab[0] in messy()   # 다 맞춘 지지대 뒤에 가린 선: 정리할 게 남았으면 선 먼저
+	if tool == "" and not grab.is_empty() and (hit.is_empty() or hit[0] in ["MB", "CASE"] or braced):   # 선 정리: 선 아무 데나 잡아 끌면 그 자리가 꺾임 (부품 위에선 부품이 먼저)
 		var c: String = grab[0]
 		if not Game.pc.routes.has(c):
 			Game.pc.routes[c] = [messy_mid(c)]
@@ -1000,7 +1001,9 @@ func cable_pts(c: String) -> Array:
 
 ## 누른 곳의 선: [이름, 꺾인 점 번호, 새로 만들 점인지] · 없으면 []
 func cable_at(p: Vector2) -> Array:
-	for c in Game.pc.cables:
+	var order: Array = Game.pc.cables.keys()
+	order.sort_custom(func(a, b): return not Game.pc.ties.has(a) and Game.pc.ties.has(b))   # 겹친 곳에선 아직 안 만진 선부터 (다 정리한 선이 먼저 잡히지 않게)
+	for c in order:
 		if c == "front":
 			continue
 		var pts := cable_pts(c)
@@ -1011,6 +1014,8 @@ func cable_at(p: Vector2) -> Array:
 			continue
 		for i in pts.size() - 1:
 			if p.distance_to(Geometry2D.get_closest_point_to_segment(p, pts[i], pts[i + 1])) < 16:
+				if not Game.pc.routes.has(c):   # 처음 잡으면 처진 자리가 통째로 따라옴 (처짐이 꺾인 점으로 남지 않게)
+					return [c, 0, false]
 				if pts.size() - 2 >= MAX_BENDS:   # 너무 많으면 가까운 점을 잡음
 					return [c, clampi(i, 1, pts.size() - 2) - 1, false]
 				return [c, i, true]
@@ -1036,17 +1041,21 @@ func retie() -> void:
 
 
 func snag(c: String) -> String:
-	var pts := cable_pts(c)
+	var others := Game.pc.cables.keys().filter(func(o): return o != c and o != "front").map(cable_pts)
+	return snag_of(cable_pts(c), others)
+
+
+## 선 pts가 팬 앞을 지나거나 다른 선들과 교차하는지
+func snag_of(pts: Array, others: Array) -> String:
+	var fans := fan_rects()
 	for i in pts.size() - 1:
 		var n := int(pts[i].distance_to(pts[i + 1]) / 8.0) + 1
 		for k in n + 1:
 			var q: Vector2 = pts[i].lerp(pts[i + 1], float(k) / n)
-			if fan_rects().any(func(f): return inside(q.x, q.y, f)):
-				return "팬 앞을 지나요"
-	for o in Game.pc.cables:
-		if o == c or o == "front":
-			continue
-		var r := cable_pts(o)
+			for f in fans:
+				if inside(q.x, q.y, f):
+					return "팬 앞을 지나요"
+	for r in others:
 		var ends := [pts[0], pts[-1], r[0], r[-1]]
 		for i in pts.size() - 1:
 			for j in r.size() - 1:
@@ -1056,11 +1065,40 @@ func snag(c: String) -> String:
 	return ""
 
 
-## 선 정리 길잡이: 파워에서 옆으로 → 소켓 아래에서 위로 (ㄱ자, 팬 · 다른 선과 안 겹침)
+## 선 정리 길잡이: 파워에서 옆으로 → 소켓 아래에서 위로 (ㄱ자).
+## 다른 선(정리한 건 지금 길 · 앞 순서는 그 길잡이)과 겹치면, ㄱ자 모서리에서 가장 가까운 안 겹치는 자리로 꺾는 점을 옮김
+var guides := {}   # 상태 → 꺾는 점 (끄는 동안 매 프레임 다시 찾지 않게)
 func tidy_path(c: String) -> Array:
 	var a := cable_start(c)
-	var b := center(socket_rect(c))
-	return [a, Vector2(b.x, a.y), b]
+	var b: Vector2 = center(socket_rect(c)) + out_dir(c) * lift(c)   # 실제 선 끝(cable_pts)과 같은 자리
+	var others := []
+	for o in PSU_CABLES:
+		if o == c or not Game.pc.cables.has(o):
+			continue
+		if Game.pc.ties.has(o) and not Game.pc.snarl.has(o):
+			others.append(cable_pts(o))
+		elif PSU_CABLES.find(o) < PSU_CABLES.find(c):
+			others.append(tidy_path(o))
+	var key := hash([c, a, b, others, Game.pc.has("FAN0")])
+	if not guides.has(key):
+		guides[key] = guide_bend(a, b, others)
+	return [a, guides[key], b]
+
+
+func guide_bend(a: Vector2, b: Vector2, others: Array) -> Vector2:
+	var corner := Vector2(b.x, a.y)
+	if snag_of([a, corner, b], others) == "":
+		return corner
+	var spots := []
+	for x in range(CASE_AREA[0] + 20, CASE_AREA[2] - 10, 15):
+		for y in range(CASE_AREA[1] + 20, CASE_AREA[3] - 10, 15):
+			spots.append(Vector2(x, y))
+	spots.sort_custom(func(p, q): return p.distance_squared_to(corner) < q.distance_squared_to(corner))
+	for room in [12, 6, 0]:   # 손가락이 조금 빗나가도 되는 자리부터
+		for p in spots:
+			if [Vector2.ZERO, Vector2(room, 0), Vector2(-room, 0), Vector2(0, room), Vector2(0, -room)].all(func(d): return snag_of([a, p + d, b], others) == ""):
+				return p
+	return corner
 
 
 func messy_mid(c: String) -> Vector2:   # 축 처진 선의 가장 낮은 곳 (잡는 곳)
